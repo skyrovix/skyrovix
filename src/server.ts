@@ -3,6 +3,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { isAdSenseAllowedPath } from "./lib/adsense";
 
 // Periodically mark stale login sessions offline (every 5 minutes)
 if (typeof setInterval !== "undefined") {
@@ -102,14 +103,23 @@ export default {
         headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
         headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
 
-        if (url.hostname.includes("skyrovix.in") && normalized.status === 200) {
-          const html = await normalized.text();
-          const updatedHtml = html
-            .replaceAll('href="https://skyrovix.online"', 'href="https://skyrovix.in"')
-            .replaceAll('content="https://skyrovix.online"', 'content="https://skyrovix.in"')
-            .replaceAll('href="https://skyrovix.online/', 'href="https://skyrovix.in/')
-            .replaceAll('content="https://skyrovix.online/', 'content="https://skyrovix.in/');
-          return new Response(updatedHtml, {
+        const stripDisallowedAdSense = normalized.status >= 400 || !isAdSenseAllowedPath(url.pathname);
+        if ((url.hostname.includes("skyrovix.in") && normalized.status === 200) || stripDisallowedAdSense) {
+          let html = await normalized.text();
+          if (stripDisallowedAdSense) {
+            html = html.replace(
+              /<script[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/gi,
+              ""
+            );
+          }
+          if (url.hostname.includes("skyrovix.in")) {
+            html = html
+              .replaceAll('href="https://skyrovix.online"', 'href="https://skyrovix.in"')
+              .replaceAll('content="https://skyrovix.online"', 'content="https://skyrovix.in"')
+              .replaceAll('href="https://skyrovix.online/', 'href="https://skyrovix.in/')
+              .replaceAll('content="https://skyrovix.online/', 'content="https://skyrovix.in/');
+          }
+          return new Response(html, {
             status: normalized.status,
             headers,
           });

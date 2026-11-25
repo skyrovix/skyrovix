@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_navbar-layout/courses/$slug")({
         { title: `Learn ${name} Online | Interactive Coding Sandbox | Skyrovix` },
         { name: "description", content: `Master ${name} with step-by-step interactive lessons, inline sandbox editors, compiler tasks, and sequential progress tracking.` },
         { name: "keywords", content: `learn ${slug}, ${slug} course, ${slug} interactive editor, online ${slug} training, ${slug} certificate, skyrovix ${slug}` },
-        { name: "robots", content: "index, follow" },
+        { name: "robots", content: "noindex, nofollow" },
         { property: "og:type", content: "website" },
         { property: "og:title", content: `Learn ${name} Online | Interactive Coding Sandbox` },
         { property: "og:description", content: `Master ${name} with step-by-step interactive lessons, inline sandbox editors, compiler tasks, and sequential progress tracking.` },

@@ -89,7 +89,12 @@ export const Route = createFileRoute("/admin")({
     }
     throw redirect({ to: "/dashboard" });
   },
-  head: () => ({ meta: [{ title: "Admin — Skyrovix" }] }),
+  head: () => ({
+    meta: [
+      { title: "Admin — Skyrovix" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: AdminPanel,
 });
 

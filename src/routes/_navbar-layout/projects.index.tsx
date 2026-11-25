@@ -224,25 +224,7 @@ function ProjectsIndexPage() {
 
       {/* Grid container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
-        {isLoading ? (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3].map((n) => (
-              <Card key={n} className="rounded-2xl border border-border/40 p-5 animate-pulse bg-muted/10 h-72">
-                <div className="space-y-4">
-                  <div className="h-6 bg-muted rounded w-1/4" />
-                  <div className="h-8 bg-muted rounded w-3/4" />
-                  <div className="h-16 bg-muted rounded w-full" />
-                  <div className="h-4 bg-muted rounded w-1/2" />
-                </div>
-              </Card>
-            ))}
-          </div>
-        ) : isError ? (
-          <div className="text-center py-20 max-w-sm mx-auto space-y-3">
-            <AlertCircle className="size-10 text-destructive mx-auto" />
-            <p className="text-sm font-semibold text-destructive">Failed to fetch project challenges. Please reload.</p>
-          </div>
-        ) : filteredProjects.length === 0 ? (
+        {filteredProjects.length === 0 ? (
           <div className="text-center py-20 border border-dashed border-border/50 rounded-3xl">
             <Target className="size-12 mx-auto text-muted-foreground/35 mb-2" />
             <p className="text-sm font-semibold text-muted-foreground">No projects matching "{search}" were found.</p>

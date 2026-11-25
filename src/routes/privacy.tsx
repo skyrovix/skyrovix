@@ -77,7 +77,7 @@ function PrivacyPage() {
               </p>
               <div className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground font-medium bg-white/80 dark:bg-slate-900/80 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-800">
                 <Clock className="size-3.5 text-slate-500" />
-                <span>Last Updated: September 2026</span>
+                <span>Last Updated: November 2026</span>
               </div>
             </FadeUp>
           </div>
@@ -121,7 +121,7 @@ function PrivacyPage() {
             </div>
             <h2 className="text-sm font-bold text-slate-800 dark:text-white">How We Protect It</h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Encrypted PostgreSQL database, Row-Level Security, signed storage URLs, and a strict zero-data-selling guarantee.
+              Encrypted MySQL database, strict access controls, signed storage URLs, and a strict zero-data-selling guarantee.
             </p>
           </div>
         </div>
@@ -174,7 +174,7 @@ function PrivacyPage() {
           <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/40 p-4 text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-2.5">
             <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-emerald-600" />
             <div>
-              <strong>What We NEVER Collect:</strong> Skyrovix strictly never requests, processes, or stores your banking passwords, UPI MPIN, debit/credit card CVVs, or biometric credentials. All payment confirmations are verified via standard manual UTR reconciliation.
+              <strong>What We NEVER Collect:</strong> Skyrovix strictly never requests, processes, or stores your banking passwords, UPI MPIN, debit/credit card CVVs, or biometric credentials. All payments are securely processed via Cashfree Payment Gateway or verified UPI transaction references.
             </div>
           </div>
         </section>
@@ -260,9 +260,9 @@ function PrivacyPage() {
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
                 <ShieldCheck className="size-5 text-emerald-600" />
-                <h3 className="font-bold text-xs text-slate-800 dark:text-white">Row-Level Security (RLS)</h3>
+                <h3 className="font-bold text-xs text-slate-800 dark:text-white">Database Isolation &amp; Access Controls</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Our Supabase PostgreSQL databases enforce strict RLS policies. Students can only query their own application and submission records.
+                  Our MySQL databases enforce strict query isolation and token verification. Students can only access their own application and submission records.
                 </p>
               </div>
 
@@ -324,7 +324,7 @@ function PrivacyPage() {
           </div>
         </section>
 
-        {/* Section 5: Cookies & Analytics */}
+        {/* Section 5: Cookies, Google AdSense & Analytics */}
         <section className="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
@@ -332,15 +332,54 @@ function PrivacyPage() {
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-                5. Cookies & Session Management
+                5. Cookies, Third-Party Advertising (Google AdSense) &amp; Analytics
               </h2>
-              <p className="text-xs text-muted-foreground">How cookies are used to maintain your login session</p>
+              <p className="text-xs text-muted-foreground">How cookies, Google AdSense, and analytics services operate on skyrovix.in</p>
             </div>
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            Skyrovix uses only strictly essential session cookies and local storage tokens required for secure authentication, maintaining login state across navigation, and preserving UI preferences (such as dark mode). We do not deploy third-party advertising trackers or invasive behavioral cookies.
-          </p>
+          <div className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p>
+              Skyrovix uses essential session cookies and local storage tokens required for secure portal authentication, maintaining login state across navigation, and preserving interface preferences. We also use analytics tools (such as Google Analytics and Microsoft Clarity) to understand aggregate site traffic and improve educational resources.
+            </p>
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700 p-4 space-y-2">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-slate-800 dark:text-white">
+                Google AdSense &amp; Third-Party Advertising Cookies
+              </h3>
+              <ul className="space-y-1.5 list-disc pl-4 text-xs">
+                <li>
+                  <strong>Third-Party Vendors &amp; Google:</strong> Third-party vendors, including Google, use cookies to serve ads based on a user&apos;s prior visits to <strong className="text-foreground">skyrovix.in</strong> or other websites on the Internet.
+                </li>
+                <li>
+                  <strong>Personalized Advertising:</strong> Google&apos;s use of advertising cookies enables it and its partners to serve relevant advertisements to users based on their visit to Skyrovix and/or other sites across the web.
+                </li>
+                <li>
+                  <strong>Opt-Out &amp; Ad Preferences:</strong> Users may opt out of personalized advertising at any time by visiting{" "}
+                  <a
+                    href="https://adssettings.google.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 dark:text-blue-400 underline font-medium"
+                  >
+                    Google Ads Settings
+                  </a>
+                  . You may also opt out of third-party vendor cookie usage for personalized advertising by visiting{" "}
+                  <a
+                    href="https://www.aboutads.info/choices/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 dark:text-blue-400 underline font-medium"
+                  >
+                    www.aboutads.info/choices
+                  </a>
+                  .
+                </li>
+              </ul>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Note: Advertising scripts are displayed strictly on public educational and informational pages and are never placed on login, payment checkout, student dashboard, or administrative screens.
+            </p>
+          </div>
         </section>
 
         {/* Section 6: Grievance Officer & Contact */}

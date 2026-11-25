@@ -85,7 +85,7 @@ function ProjectDetailPage() {
   const [activeTab, setActiveTab] = useState("requirements");
 
   // 1. Fetch challenge details
-  const { data: project, isLoading: isProjectLoading } = useQuery({
+  const { data: dbProject, isLoading: isProjectLoading } = useQuery({
     queryKey: ["project-challenge", id],
     queryFn: async () => {
       const { data, error } = await (supabase as any)
@@ -98,6 +98,8 @@ function ProjectDetailPage() {
       return data || LOCAL_PROJECT_MAP[id] || LOCAL_PROJECT_MAP["proj1-fallback"];
     }
   });
+
+  const project = dbProject || LOCAL_PROJECT_MAP[id] || LOCAL_PROJECT_MAP["proj1-fallback"];
 
   // 2. Fetch user submission/application status
   const { data: submission, isLoading: isSubLoading } = useQuery({
@@ -236,7 +238,7 @@ function ProjectDetailPage() {
     );
   };
 
-  if (isProjectLoading || isSubLoading) {
+  if ((isProjectLoading || isSubLoading) && !project) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
         <Loader2 className="size-8 animate-spin text-blue-500" />

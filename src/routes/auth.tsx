@@ -17,7 +17,13 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
   }),
-  head: () => ({ meta: [{ title: "Sign in — Skyrovix Internship Portal" }, { name: "description", content: "Sign in or create your Skyrovix internship account." }] }),
+  head: () => ({
+    meta: [
+      { title: "Sign in — Skyrovix Internship Portal" },
+      { name: "description", content: "Sign in or create your Skyrovix internship account." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: AuthPage,
 });
 

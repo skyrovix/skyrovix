@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -13,6 +14,8 @@ import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { OrganizationJsonLd, WebsiteJsonLd, LeadershipJsonLd } from "@/components/JsonLd";
 import { MotionConfig } from "framer-motion";
+import { ADSENSE_CLIENT_ID, isAdSenseAllowedPath } from "@/lib/adsense";
+import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 
 const SITE_URL = "https://skyrovix.in";
 
@@ -98,8 +101,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      // Google AdSense Account Ownership Verification
-      { name: "google-adsense-account", content: "ca-pub-5755024838228586" },
       // Default title & description — overridden by each per-route head()
       { title: "Skyrovix Internship | Virtual Internship with Certificate & Real Projects" },
       { name: "description", content: "Join Skyrovix Virtual Internship Program and gain hands-on experience through real-world projects. Get an Offer Letter, Internship Certificate, mentor support, and industry-ready skills in Full Stack, AI, Python, Data Science, Cyber Security, Cloud, UI/UX, and more." },
@@ -237,17 +238,22 @@ function ExternalScripts() {
 }
 
 function RootShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const allowAdSense = isAdSenseAllowedPath(pathname);
+
   return (
     <html lang="en" dir="ltr" className="bg-[#faf8f2]" suppressHydrationWarning>
       <head suppressHydrationWarning>
         {/* Google AdSense official ownership verification meta tag - placed at top of <head> */}
-        <meta name="google-adsense-account" content="ca-pub-5755024838228586" />
-        {/* Google AdSense official script tag - placed at top of <head> for ownership verification */}
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5755024838228586"
-          crossOrigin="anonymous"
-        />
+        <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
+        {/* Load AdSense Auto Ads ONLY on content-rich public routes (excludes login, admin, dashboard, payment, error screens) */}
+        {allowAdSense && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
+            crossOrigin="anonymous"
+          />
+        )}
         <HeadContent />
       </head>
       <body className="min-h-screen bg-background font-sans antialiased">
@@ -257,6 +263,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <div className="w-full">
           {children}
         </div>
+        <CookieConsentBanner />
         <Scripts />
       </body>
     </html>

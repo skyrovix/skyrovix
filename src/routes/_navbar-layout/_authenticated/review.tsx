@@ -9,7 +9,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Star, Loader2, CheckCircle2, MessageSquare, Send, Sparkles, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/_navbar-layout/_authenticated/review")({
-  head: () => ({ meta: [{ title: "Write a Review — Skyrovix" }] }),
+  head: () => ({
+    meta: [
+      { title: "Write a Review — Skyrovix" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: ReviewPage,
 });
 

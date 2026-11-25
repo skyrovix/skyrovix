@@ -43,6 +43,7 @@ export const Route = createFileRoute("/reset-password")({
     meta: [
       { title: "Reset Password — Skyrovix Internship Portal" },
       { name: "description", content: "Create a new secure password for your Skyrovix portal account." },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: ResetPasswordPage,

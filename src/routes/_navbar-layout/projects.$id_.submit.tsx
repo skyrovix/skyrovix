@@ -20,6 +20,7 @@ export const Route = createFileRoute("/_navbar-layout/projects/$id_/submit")({
     meta: [
       { title: "Submit Project Solution | Skyrovix" },
       { name: "description", content: "Submit your Github repository, live demo, and PDF system documentation for evaluator review." },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: ProjectSubmitPage,

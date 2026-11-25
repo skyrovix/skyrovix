@@ -177,7 +177,7 @@ function CourseDetailsPage() {
   const queryClient = useQueryClient();
 
   // 1. Fetch course details
-  const { data: course, isLoading: isCourseLoading, isError } = useQuery({
+  const { data: dbCourse, isLoading: isCourseLoading, isError } = useQuery({
     queryKey: ["course-details", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -189,6 +189,20 @@ function CourseDetailsPage() {
       return data;
     },
   });
+
+  const normalizedSlug = slug.toLowerCase();
+  const hasKnownCourseContent = Boolean(INTERNSHIP_DETAILS[normalizedSlug] || COURSE_METADATA_FALLBACKS[normalizedSlug]);
+  const course = dbCourse ?? (hasKnownCourseContent ? {
+    id: `${normalizedSlug}-fallback`,
+    slug: normalizedSlug,
+    name: normalizedSlug.charAt(0).toUpperCase() + normalizedSlug.slice(1),
+    short_description: (COURSE_METADATA_FALLBACKS[normalizedSlug]?.tagline || INTERNSHIP_DETAILS[normalizedSlug]?.tagline || `Master ${normalizedSlug} through interactive lessons and projects.`),
+    difficulty: "Beginner to Intermediate",
+    duration_weeks: 8,
+    total_topics: 30,
+    total_tasks: 5,
+    quiz_marks: 100,
+  } : null);
 
   // 2. Fetch topics in course
   const { data: topics = [] } = useQuery({
@@ -293,7 +307,7 @@ function CourseDetailsPage() {
     return modules;
   };
 
-  if (isCourseLoading) {
+  if (isCourseLoading && !course) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
         <Loader2 className="size-8 animate-spin text-blue-500" />
@@ -302,7 +316,7 @@ function CourseDetailsPage() {
     );
   }
 
-  if (isError || !course) {
+  if ((isError && !course) || !course) {
     return (
       <div className="max-w-md mx-auto py-20 text-center space-y-4">
         <h2 className="text-xl font-bold text-destructive">Course Not Found</h2>

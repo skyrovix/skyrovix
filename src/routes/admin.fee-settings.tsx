@@ -25,7 +25,7 @@ export const Route = createFileRoute("/admin/fee-settings")({
       .maybeSingle();
     if (role?.role !== "admin") throw redirect({ to: "/dashboard" });
   },
-  head: () => ({ meta: [{ title: "Fee Settings — Skyrovix Admin" }] }),
+  head: () => ({ meta: [{ title: "Fee Settings — Skyrovix Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminFeeSettingsPage,
 });
 

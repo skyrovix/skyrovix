@@ -7,10 +7,12 @@ Disallow: /dashboard
 Disallow: /dashboard/
 Disallow: /auth
 Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /payment/
 Disallow: /api/
 
 Sitemap: https://skyrovix.in/sitemap.xml
-Sitemap: https://www.skyrovix.in/sitemap.xml
 
 # Google AdSense & Ads.txt Crawlers
 User-agent: Mediapartners-Google

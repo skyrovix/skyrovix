@@ -193,12 +193,7 @@ function CoursesIndexPage() {
 
       {/* ─── Courses Grid ─── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {isCoursesLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <Loader2 className="size-8 animate-spin text-blue-500" />
-            <p className="text-xs text-muted-foreground">Loading courses...</p>
-          </div>
-        ) : filteredCourses.length === 0 ? (
+        {filteredCourses.length === 0 ? (
           <div className="text-center py-20 border border-dashed border-border/60 rounded-3xl">
             <BookOpen className="size-12 mx-auto text-muted-foreground/30 mb-3" />
             <p className="text-sm font-semibold text-muted-foreground">No courses found matching "{search}"</p>

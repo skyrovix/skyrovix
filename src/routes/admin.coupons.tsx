@@ -25,7 +25,7 @@ export const Route = createFileRoute("/admin/coupons")({
       .maybeSingle();
     if (role?.role !== "admin") throw redirect({ to: "/dashboard" });
   },
-  head: () => ({ meta: [{ title: "Coupons & Discounts — Skyrovix Admin" }] }),
+  head: () => ({ meta: [{ title: "Coupons & Discounts — Skyrovix Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminCouponsPage,
 });
 

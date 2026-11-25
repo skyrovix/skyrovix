@@ -25,7 +25,7 @@ export const Route = createFileRoute("/admin/payment-verification")({
       .maybeSingle();
     if (role?.role !== "admin") throw redirect({ to: "/dashboard" });
   },
-  head: () => ({ meta: [{ title: "Payment Verification — Skyrovix Admin" }] }),
+  head: () => ({ meta: [{ title: "Payment Verification — Skyrovix Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminPaymentVerificationPage,
 });
 

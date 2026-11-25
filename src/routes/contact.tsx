@@ -59,11 +59,9 @@ const ITEMS: ContactInfoItem[] = [
   { icon: Mail, label: "Email", value: COMPANY.email, href: `mailto:${COMPANY.email}` },
   {
     icon: Globe,
-    label: "Websites",
-    links: [
-      { label: "www.skyrovix.in", href: "https://www.skyrovix.in" },
-      { label: "www.skyrovix.in", href: "https://www.skyrovix.in" },
-    ],
+    label: "Official Website",
+    value: "www.skyrovix.in",
+    href: "https://skyrovix.in",
   },
   { icon: MapPin, label: "Location", value: "India (Remote-First)", href: null },
   { icon: Clock, label: "Response Time", value: "1–2 business days", href: null },

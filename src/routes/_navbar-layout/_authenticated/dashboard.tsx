@@ -161,7 +161,12 @@ export const Route = createFileRoute("/_navbar-layout/_authenticated/dashboard")
   validateSearch: (search: Record<string, unknown>): { tab?: string } => ({
     tab: typeof search.tab === "string" ? search.tab : undefined,
   }),
-  head: () => ({ meta: [{ title: "Dashboard — Skyrovix" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dashboard — Skyrovix" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   errorComponent: ({ error, reset }: { error: any; reset: () => void }) => {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
