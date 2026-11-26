@@ -2528,16 +2528,16 @@ function SubmissionsSection() {
                   )}
                   {viewingSub.deployed_url && (
                     <a href={viewingSub.deployed_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2.5 rounded-xl border border-border/50 hover:bg-accent/40 text-primary font-medium transition">
-                      <ExternalLink className="size-4" /> Live Deployed URL
+                      <ExternalLink className="size-4" /> Live Website / Demo URL
                     </a>
                   )}
                   {viewingSub.pdf_url && (
-                    <a href={viewingSub.pdf_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2.5 rounded-xl border border-border/50 hover:bg-accent/40 text-primary font-medium transition">
+                    <a href={encodeURI(decodeURI(viewingSub.pdf_url))} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2.5 rounded-xl border border-border/50 hover:bg-accent/40 text-primary font-medium transition">
                       <FileText className="size-4" /> Project PDF Document
                     </a>
                   )}
                   {viewingSub.screenshot_url && (
-                    <a href={viewingSub.screenshot_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2.5 rounded-xl border border-border/50 hover:bg-accent/40 text-primary font-medium transition">
+                    <a href={encodeURI(decodeURI(viewingSub.screenshot_url))} target="_blank" rel="noreferrer" className="flex items-center gap-2 p-2.5 rounded-xl border border-border/50 hover:bg-accent/40 text-primary font-medium transition">
                       <ExternalLink className="size-4" /> Output Screenshot
                     </a>
                   )}
@@ -2614,16 +2614,16 @@ function SubmissionsSection() {
                             )}
                             {item.deployed_url && (
                               <a href={item.deployed_url} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                                <ExternalLink className="size-3" /> Live Demo
+                                <ExternalLink className="size-3" /> Live URL
                               </a>
                             )}
                             {item.pdf_url && (
-                              <a href={item.pdf_url} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                              <a href={encodeURI(decodeURI(item.pdf_url))} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1">
                                 <FileText className="size-3" /> PDF
                               </a>
                             )}
                             {item.screenshot_url && (
-                              <a href={item.screenshot_url} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                              <a href={encodeURI(decodeURI(item.screenshot_url))} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1">
                                 <ExternalLink className="size-3" /> Screenshot
                               </a>
                             )}
@@ -2954,9 +2954,9 @@ function SubmissionCard({
       {/* Submitted Links & Notes */}
       <div className="mt-2.5 flex flex-wrap gap-3 text-xs">
         {sub.github_url && <a href={sub.github_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline font-medium"><ExternalLink className="size-3" /> GitHub</a>}
-        {sub.deployed_url && <a href={sub.deployed_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline font-medium"><ExternalLink className="size-3" /> Live Demo</a>}
-        {sub.pdf_url && <a href={sub.pdf_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline font-medium"><FileText className="size-3" /> PDF Report</a>}
-        {sub.screenshot_url && <a href={sub.screenshot_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline font-medium"><ExternalLink className="size-3" /> Screenshot</a>}
+        {sub.deployed_url && <a href={sub.deployed_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline font-medium"><ExternalLink className="size-3" /> Live URL</a>}
+        {sub.pdf_url && <a href={encodeURI(decodeURI(sub.pdf_url))} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline font-medium"><FileText className="size-3" /> PDF Report</a>}
+        {sub.screenshot_url && <a href={encodeURI(decodeURI(sub.screenshot_url))} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-primary hover:underline font-medium"><ExternalLink className="size-3" /> Screenshot</a>}
         {sub.notes && <p className="w-full text-muted-foreground mt-1 bg-muted/30 p-2 rounded-xl border border-border/20">{sub.notes}</p>}
       </div>
 
@@ -3461,10 +3461,11 @@ function VerificationSection() {
   const { data: pendingApps } = useQuery({
     queryKey: ["admin-verification-pending"],
     queryFn: async () => {
-      const [appsRes, subsRes, certsRes] = await Promise.all([
+      const [appsRes, subsRes, certsRes, tasksRes] = await Promise.all([
         supabase.from("applications").select("*").order("created_at", { ascending: false }),
-        supabase.from("submissions").select("application_id, status"),
+        supabase.from("submissions").select("application_id, status, task_id, task_number, task_title"),
         supabase.from("certificates").select("application_id"),
+        supabase.from("tasks").select("id, domain, task_number"),
       ]);
 
       const certSet = new Set(certsRes.data?.map((c: any) => c.application_id) || []);
@@ -3473,24 +3474,54 @@ function VerificationSection() {
         if (!appSubs.has(s.application_id)) appSubs.set(s.application_id, []);
         appSubs.get(s.application_id)!.push(s);
       });
+      const domainTasksMap = new Map<string, Array<{ id: string; task_number: number }>>();
+      (tasksRes.data || []).forEach((t: any) => {
+        if (!domainTasksMap.has(t.domain)) domainTasksMap.set(t.domain, []);
+        domainTasksMap.get(t.domain)!.push(t);
+      });
 
       const list = (appsRes.data || []).filter((app: any) => {
         if (app.submission_status === "rejected") return false;
         if (certSet.has(app.id) && (app.submission_status === "approved" || app.status === "completed")) return false;
 
-        const subs = appSubs.get(app.id) || [];
-        const approvedCount = subs.filter((s: any) => s.status === "approved").length;
+        const subs = (appSubs.get(app.id) || []).filter((s: any) => {
+          if (s.status !== "approved") return false;
+          const num = s.task_number !== null && s.task_number !== undefined ? Number(s.task_number) : null;
+          const tid = String(s.task_id || "").toLowerCase();
+          const title = String(s.task_title || "").toLowerCase();
+          return num !== 999 && !tid.endsWith("-lor") && !title.includes("claim lor") && !title.includes("certificate on linkedin");
+        });
+
+        const domainSlug = String(app.domain || "").toLowerCase();
         const taskLimits: Record<number, number> = app.domain === "fullstack"
           ? { 1: 5, 2: 8, 3: 25, 6: 50 }
           : { 1: 5, 2: 8, 3: 10, 6: 12 };
         const requiredDomainTasks = (app.total_tasks && app.total_tasks > 0)
-          ? app.total_tasks
+          ? Number(app.total_tasks)
           : (taskLimits[app.duration ?? 1] ?? 5);
-        const requiredTotalTasks = requiredDomainTasks + 1; // Task 0 (LinkedIn) + Domain Tasks 1..limit
 
-        const isTasksDone = app.all_tasks_verified === true || (approvedCount >= requiredTotalTasks);
+        const isLinkedinApproved = subs.some((s: any) => {
+          const num = s.task_number !== null && s.task_number !== undefined ? Number(s.task_number) : null;
+          const tid = String(s.task_id || "").toLowerCase();
+          const title = String(s.task_title || "").toLowerCase();
+          return num === 0 || tid === "0" || tid === `${domainSlug}-0` || tid === "29bfaac4-e233-47de-9dd9-59b7cb8b9a52" || tid.endsWith("-0") || title.includes("offer letter");
+        });
 
-        // Only show in completion verification queue if all tasks are approved and certificate not yet issued
+        const dbTasksForDomain = domainTasksMap.get(app.domain) || [];
+        let approvedDomainCount = 0;
+        for (let num = 1; num <= requiredDomainTasks; num++) {
+          const matchedTask = dbTasksForDomain.find((t) => Number(t.task_number) === num);
+          const ok = subs.some((s: any) => {
+            const sNum = s.task_number !== null && s.task_number !== undefined ? Number(s.task_number) : null;
+            const sId = String(s.task_id || "").toLowerCase();
+            return sNum === num || sId === String(num) || sId === `${domainSlug}-${num}` || (matchedTask && sId === String(matchedTask.id).toLowerCase());
+          });
+          if (ok) approvedDomainCount++;
+        }
+
+        const isTasksDone = isLinkedinApproved && requiredDomainTasks > 0 && approvedDomainCount >= requiredDomainTasks;
+
+        // Only show in completion verification queue if all required tasks are genuinely approved and certificate not yet issued
         return isTasksDone && !certSet.has(app.id);
       });
 

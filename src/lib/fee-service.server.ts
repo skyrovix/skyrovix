@@ -337,18 +337,14 @@ export async function checkAllTasksVerified(
   }
   const app = appRes.rows[0];
 
-  // 1. Check if application is already verified or unlocked or completed
-  const isMarkedVerified = Boolean(
-    app.all_tasks_verified === true ||
-    app.all_tasks_verified === 1 ||
-    String(app.all_tasks_verified) === "true" ||
-    app.certificate_payment_unlocked === true ||
-    app.certificate_payment_unlocked === 1 ||
-    String(app.certificate_payment_unlocked) === "true" ||
-    app.status === "completed"
+  // 1. Only short-circuit if the internship is already completed AND its certificate has been issued
+  const hasCertificateGenerated = Boolean(
+    app.certificate_generated === true ||
+    app.certificate_generated === 1 ||
+    String(app.certificate_generated) === "true"
   );
 
-  if (isMarkedVerified) {
+  if (app.status === "completed" && hasCertificateGenerated) {
     const total = Number(app.total_tasks) > 0 ? Number(app.total_tasks) + 1 : 6;
     return {
       isCompleted: true,
@@ -377,7 +373,7 @@ export async function checkAllTasksVerified(
 
   const domainTasks: Array<{ id: string; task_number: number; title?: string }> = reqTasksRes.rows;
 
-  // Fetch all approved submissions for this application
+  // Fetch all approved submissions for this application (exclude Task 999 / LOR post from prerequisite count)
   const approvedRes = await queryFn(
     `SELECT DISTINCT id, task_id, task_number, task_title FROM public.submissions 
      WHERE application_id = $1 
@@ -385,35 +381,41 @@ export async function checkAllTasksVerified(
     [applicationId]
   );
 
+  const prerequisiteSubs = approvedRes.rows.filter((r: any) => {
+    const num = r.task_number !== null && r.task_number !== undefined ? Number(r.task_number) : null;
+    const tid = String(r.task_id || "").toLowerCase();
+    const title = String(r.task_title || "").toLowerCase();
+    return num !== 999 && !tid.endsWith("-lor") && !title.includes("claim lor") && !title.includes("certificate on linkedin");
+  });
+
   const approvedTaskIds = new Set(
-    approvedRes.rows.filter((r: any) => r.task_id).map((r: any) => String(r.task_id).toLowerCase())
+    prerequisiteSubs.filter((r: any) => r.task_id).map((r: any) => String(r.task_id).toLowerCase())
   );
   const approvedTaskNumbers = new Set(
-    approvedRes.rows
+    prerequisiteSubs
       .filter((r: any) => r.task_number !== null && r.task_number !== undefined)
       .map((r: any) => Number(r.task_number))
   );
   const approvedTitles = new Set(
-    approvedRes.rows
+    prerequisiteSubs
       .filter((r: any) => r.task_title)
       .map((r: any) => String(r.task_title).toLowerCase().trim())
   );
 
-  // Check Task 0 (LinkedIn) approval
+  // Check Task 0 (Offer Letter LinkedIn Post) approval
   const isLinkedinApproved =
     approvedTaskNumbers.has(0) ||
-    approvedRes.rows.some((r: any) => {
+    prerequisiteSubs.some((r: any) => {
       const title = String(r.task_title || "").toLowerCase();
       const tid = String(r.task_id || "").toLowerCase();
       return (
-        title.includes("linkedin") ||
         title.includes("offer letter") ||
         tid.endsWith("-0") ||
         tid === "29bfaac4-e233-47de-9dd9-59b7cb8b9a52"
       );
     });
 
-  // Check domain tasks: each task 1..limit
+  // Check domain tasks: every distinct task 1..limit MUST be approved
   const missingDomainTasks: number[] = [];
   let domainApprovedCount = 0;
 
@@ -429,13 +431,6 @@ export async function checkAllTasksVerified(
     } else {
       missingDomainTasks.push(num);
     }
-  }
-
-  // If approved count matches or exceeds required limit directly through distinct approved submissions
-  const totalApprovedSubs = approvedRes.rows.length;
-  if (totalApprovedSubs >= limit && missingDomainTasks.length > 0) {
-    missingDomainTasks.length = 0;
-    domainApprovedCount = limit;
   }
 
   const missingTaskNumbers: number[] = [...missingDomainTasks];

@@ -547,59 +547,15 @@ function Dashboard() {
   const internLimit = getAppTaskLimit(app?.domain, app?.duration, app?.total_tasks, app?.plan_type);
   const internTotal = internLimit > 0 ? internLimit : (internTasks?.length ?? 0);
 
-  // Check approved domain tasks by matching task id from DB, task number, or domain-taskNumber slug
-  const isDomainTaskApproved = (task: { id: string; task_number: number }) => {
-    return Boolean(
-      internSubmissions?.some((s: any) => {
-        if (s.status !== "approved") return false;
-        const sId = String(s.task_id ?? "");
-        return (
-          sId === String(task.id) ||
-          sId === String(task.task_number) ||
-          sId === `${app?.domain}-${task.task_number}`
-        );
-      })
-    );
-  };
-
-  const approvedDomainCount = useMemo(() => {
-    if (!internTasks || internTasks.length === 0) {
-      return (
-        internSubmissions?.filter((s: any) => {
-          if (s.status !== "approved") return false;
-          const sId = String(s.task_id ?? "").toLowerCase();
-          return !sId.includes("linkedin") && !sId.includes("lor") && sId !== "0" && sId !== "999";
-        }).length ?? 0
-      );
-    }
-    return internTasks.filter(isDomainTaskApproved).length;
-  }, [internTasks, internSubmissions, app?.domain]);
-
-  const allDomainTasksApproved = Boolean(
-    internTasks &&
-    internTasks.length > 0 &&
-    internTasks.every(isDomainTaskApproved)
+  const mainCompletion = useMemo(
+    () => getAppCompletionSummary(app, internSubmissions ?? [], internTotal, internTasks ?? []),
+    [app, internSubmissions, internTotal, internTasks]
   );
 
-  // Track approved status for Task 0 (LinkedIn Profile)
-  const isLinkedinDone = Boolean(
-    internSubmissions?.some((s: any) => {
-      if (s.status !== "approved") return false;
-      const sId = String(s.task_id ?? "").toLowerCase();
-      const sTitle = String(s.task_title ?? "").toLowerCase();
-      return (
-        sId === "0" ||
-        sId === `${app?.domain}-0` ||
-        sId === "29bfaac4-e233-47de-9dd9-59b7cb8b9a52" ||
-        sId.includes("linkedin") ||
-        sId.includes("offer-letter") ||
-        sTitle.includes("linkedin") ||
-        sTitle.includes("offer letter")
-      );
-    })
-  );
-
-  const isAllRequiredTasksDone = Boolean(isLinkedinDone && allDomainTasksApproved);
+  const approvedDomainCount = mainCompletion.approvedDomainCount;
+  const allDomainTasksApproved = Boolean(app && internSubmissions !== undefined && mainCompletion.allDomainTasksApproved);
+  const isLinkedinDone = mainCompletion.isLinkedinDone;
+  const isAllRequiredTasksDone = Boolean(app && internSubmissions !== undefined && mainCompletion.isAllTasksDone);
 
   const internApproved = approvedDomainCount;
   const internPending = Math.max(0, internTotal - approvedDomainCount);
@@ -680,13 +636,8 @@ function Dashboard() {
   const requiredTasks = Number(app?.total_tasks) || 5;
   const isTasksCompleted = Boolean(
     app &&
-    isAllRequiredTasksDone &&
-    (
-      Boolean(app.all_tasks_verified) ||
-      Boolean(app.certificate_payment_unlocked) ||
-      app.status === "completed" ||
-      allDomainTasksApproved
-    )
+    internSubmissions !== undefined &&
+    isAllRequiredTasksDone
   );
 
   type CertPaymentState =
@@ -749,14 +700,16 @@ function Dashboard() {
   const currentStep = timelineSteps.findIndex((s) => !s.done);
 
   // Certificate Payment Popup & Unlock Modal states
-  const [showCertUnlockModal, setShowCertUnlockModal] = useState(true);
+  const [showCertUnlockModal, setShowCertUnlockModal] = useState(false);
   const [certUnlockDismissed, setCertUnlockDismissed] = useState(false);
   const [showCertPaymentPopup, setShowCertPaymentPopup] = useState(false);
 
   const isCertUnlockEligible = Boolean(
     app &&
+    internSubmissions !== undefined &&
     isTasksCompleted &&
     !isCertPaymentVerified &&
+    !certificate &&
     (certPaymentState === "PAYMENT_REQUIRED" || certPaymentState === "RESUBMISSION_REQUIRED" || certPaymentState === "REJECTED") &&
     certFeeAmount > 0
   );
@@ -770,10 +723,12 @@ function Dashboard() {
     setShowCertPaymentPopup(true);
   };
 
-  // Auto-show celebratory popup when tasks are completed and certificate payment is required
+  // Auto-show celebratory popup ONLY when ALL required tasks are truly approved and certificate payment is required
   useEffect(() => {
     if (isCertUnlockEligible && !certUnlockDismissed) {
       setShowCertUnlockModal(true);
+    } else if (!isCertUnlockEligible) {
+      setShowCertUnlockModal(false);
     }
   }, [isCertUnlockEligible, certUnlockDismissed]);
 
@@ -1181,9 +1136,10 @@ function Dashboard() {
                   const d = getDomain(a.domain);
                   const isCurrent = app?.id === a.id;
                   const aSubs = allAppSubmissions?.filter((s: any) => s.application_id === a.id) ?? [];
-                  const aApproved = aSubs.filter((s: any) => s.status === "approved").length;
                   const aTotal = getAppTaskLimit(a.domain, a.duration, a.total_tasks, a.plan_type);
-                  const isCompleted = a.all_tasks_verified || a.certificate_payment_unlocked || a.status === "completed" || (aApproved >= aTotal && aTotal > 0);
+                  const aSummary = getAppCompletionSummary(a, aSubs, aTotal, a.id === app?.id ? (internTasks ?? []) : []);
+                  const aApproved = aSummary.approvedDomainCount;
+                  const isCompleted = aSummary.isAllTasksDone;
                   const aCert = allAppCerts?.find((c: any) => c.application_id === a.id);
                   return (
                     <button
@@ -1263,7 +1219,7 @@ function Dashboard() {
             isAppFeeRequired={isAppFeeRequired}
             appFeeAmount={appFeeAmount}
             appFeePayment={appPayment}
-            hasCertificate={Boolean(cert || app.certificate_generated)}
+            hasCertificate={Boolean(cert)}
             certificate={cert}
             app={app}
             lorDoc={lorDoc}
@@ -1303,8 +1259,9 @@ function Dashboard() {
         }
         const dd = getDomain(da.domain);
         const daSubs = allAppSubmissions?.filter((s: any) => s.application_id === da.id) ?? [];
-        const daApproved = daSubs.filter((s: any) => s.status === "approved").length;
         const daTotal = getAppTaskLimit(da.domain, da.duration, da.total_tasks, da.plan_type);
+        const daSummary = getAppCompletionSummary(da, daSubs, daTotal, da.id === app?.id ? (internTasks ?? []) : []);
+        const daApproved = daSummary.approvedDomainCount;
         const daCert = allAppCerts?.find((c: any) => c.application_id === da.id) ?? null;
         
         const daAppPayment = (allPaymentRecords as any[])?.find((p) => p.application_id === da.id && p.payment_type === "application") ?? null;
@@ -1314,10 +1271,7 @@ function Dashboard() {
           daAppPayment?.status === "approved" ||
           da.application_fee_status === "approved"
         );
-        const daTasksCompleted = Boolean(
-          da.all_tasks_verified === true ||
-          (daApproved >= daTotal && daApproved > 0)
-        );
+        const daTasksCompleted = daSummary.isAllTasksDone;
 
         const daIsPremium = Boolean(
           da.plan_type?.trim().toLowerCase() === "premium" &&
@@ -1506,13 +1460,14 @@ function Dashboard() {
                     onGenerateCert={() => handleGenerateFreeCert(da.id)}
                     generatingCert={generatingCert}
                     onOpenCertPayment={() => handleOpenCertPayment(da)}
+                    isTasksCompleted={daTasksCompleted}
                   />
                 )}
               </div>
             </div>
 
-            {/* Quest Log / Tasks Section for Ongoing & Approved Internships (not for completed) */}
-            {da.status !== "completed" && (
+            {/* Quest Log / Tasks Section (stays accessible while awaiting Task 999 Certificate LinkedIn Post -> LOR) */}
+            {(da.status !== "completed" || !daLorDoc) && (
               <div className="space-y-4 pt-2">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-bold font-display flex items-center gap-2 text-foreground">
@@ -1532,7 +1487,7 @@ function Dashboard() {
                   isAppFeeRequired={daIsAppFeeRequired}
                   appFeeAmount={appFeeAmount}
                   appFeePayment={daAppPayment}
-                  hasCertificate={Boolean(daCert || da.certificate_generated)}
+                  hasCertificate={Boolean(daCert)}
                   certificate={daCert}
                   app={da}
                   lorDoc={daLorDoc}
@@ -1725,9 +1680,10 @@ function Dashboard() {
                   const d = getDomain(a.domain);
                   const isCurrent = app?.id === a.id;
                   const aSubs = allAppSubmissions?.filter((s: any) => s.application_id === a.id) ?? [];
-                  const aApproved = aSubs.filter((s: any) => s.status === "approved").length;
                   const aTotal = getAppTaskLimit(a.domain, a.duration, a.total_tasks, a.plan_type);
-                  const isCompleted = a.all_tasks_verified || a.certificate_payment_unlocked || a.status === "completed" || (aApproved >= aTotal && aTotal > 0);
+                  const aSummary = getAppCompletionSummary(a, aSubs, aTotal, a.id === app?.id ? (internTasks ?? []) : []);
+                  const aApproved = aSummary.approvedDomainCount;
+                  const isCompleted = aSummary.isAllTasksDone;
                   const aCert = allAppCerts?.find((c: any) => c.application_id === a.id);
                   return (
                     <button
@@ -1815,7 +1771,7 @@ function Dashboard() {
               isAppFeeRequired={isAppFeeRequired}
               appFeeAmount={appFeeAmount}
               appFeePayment={appPayment}
-              hasCertificate={Boolean(cert || app.certificate_generated)}
+              hasCertificate={Boolean(cert)}
               certificate={cert}
               app={app}
               lorDoc={lorDoc}
@@ -1888,9 +1844,10 @@ function Dashboard() {
                 {appsList.filter(a => a.id !== app.id).map((a) => {
                   const d = getDomain(a.domain);
                   const aSubs = allAppSubmissions?.filter((s: any) => s.application_id === a.id) ?? [];
-                  const aApproved = aSubs.filter((s: any) => s.status === "approved").length;
                   const aCert = allAppCerts?.find((c: any) => c.application_id === a.id) ?? null;
                   const appTaskCount = getAppTaskLimit(a.domain, a.duration, a.total_tasks, a.plan_type);
+                  const aSummary = getAppCompletionSummary(a, aSubs, appTaskCount, a.id === app?.id ? (internTasks ?? []) : []);
+                  const aApproved = aSummary.approvedDomainCount;
                   return (
                     <div key={a.id} onClick={() => setDetailView({ type: "app", id: a.id })}
                       className="w-full text-left rounded-2xl border border-border/60 bg-white/80 p-4 backdrop-blur-xl transition-all hover:shadow-md hover:bg-white group cursor-pointer shadow-sm">
@@ -1934,7 +1891,7 @@ function Dashboard() {
                         >
                           Switch to this Internship
                         </Button>
-                        {aApproved >= appTaskCount && !aCert && (
+                        {aSummary.isAllTasksDone && !aCert && (
                           <Button
                             size="sm"
                             className="rounded-xl h-8 text-xs font-bold brand-gradient text-white shadow-sm"
@@ -2001,6 +1958,7 @@ function Dashboard() {
               onGenerateCert={() => handleGenerateFreeCert(app.id)}
               generatingCert={generatingCert}
               onOpenCertPayment={() => handleOpenCertPayment(app)}
+              isTasksCompleted={isTasksCompleted}
             />
           </div>
         );
@@ -2097,8 +2055,9 @@ function Dashboard() {
         const da = selectedApp;
         const dd = getDomain(da.domain);
         const daSubs = allAppSubmissions?.filter((s: any) => s.application_id === da.id) ?? [];
-        const daApproved = daSubs.filter((s: any) => s.status === "approved").length;
         const daTotal = getAppTaskLimit(da.domain, da.duration, da.total_tasks, da.plan_type);
+        const daSummary = getAppCompletionSummary(da, daSubs, daTotal, da.id === app?.id ? (internTasks ?? []) : []);
+        const daApproved = daSummary.approvedDomainCount;
         const daCert = allAppCerts?.find((c: any) => c.application_id === da.id) ?? null;
         const daAppPayment = (allPaymentRecords as any[])?.find((p) => p.application_id === da.id && p.payment_type === "application") ?? null;
         const daCertPayment = (allPaymentRecords as any[])?.find((p) => p.application_id === da.id && p.payment_type === "certificate") ?? null;
@@ -2107,10 +2066,7 @@ function Dashboard() {
           daAppPayment?.status === "approved" ||
           da.application_fee_status === "approved"
         );
-        const daTasksCompleted = Boolean(
-          da.all_tasks_verified === true ||
-          (daApproved >= daTotal && daApproved > 0)
-        );
+        const daTasksCompleted = daSummary.isAllTasksDone;
 
         const daIsPremium = Boolean(
           da.plan_type?.trim().toLowerCase() === "premium" &&
@@ -2279,13 +2235,14 @@ function Dashboard() {
                     onGenerateCert={() => handleGenerateFreeCert(da.id)}
                     generatingCert={generatingCert}
                     onOpenCertPayment={() => handleOpenCertPayment(da)}
+                    isTasksCompleted={daTasksCompleted}
                   />
                 )}
               </div>
             </div>
 
-            {/* Quest Log / Tasks Section for Ongoing & Approved Internships (not for completed) */}
-            {da.status !== "completed" && (
+            {/* Quest Log / Tasks Section (stays accessible while awaiting Task 999 Certificate LinkedIn Post -> LOR) */}
+            {(da.status !== "completed" || !daLorDoc) && (
               <div className="space-y-4 pt-2">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-bold font-display flex items-center gap-2 text-foreground">
@@ -2305,7 +2262,7 @@ function Dashboard() {
                   isAppFeeRequired={daIsAppFeeRequired}
                   appFeeAmount={appFeeAmount}
                   appFeePayment={daAppPayment}
-                  hasCertificate={Boolean(daCert || da.certificate_generated)}
+                  hasCertificate={Boolean(daCert)}
                   certificate={daCert}
                   app={da}
                   lorDoc={daLorDoc}
@@ -3313,15 +3270,84 @@ function Dashboard() {
             onSuccess={() => {
               setShowCertPaymentPopup(false);
               setCertPaymentApp(null);
+              setShowCertUnlockModal(false);
+              setCertUnlockDismissed(true);
               qc.invalidateQueries({ queryKey: ["my-applications"] });
               qc.invalidateQueries({ queryKey: ["user-payments"] });
-              toast.success("Certificate payment completed! Your certificate is being verified.");
+              qc.invalidateQueries({ queryKey: ["all-payments"] });
+              qc.invalidateQueries({ queryKey: ["all-payment-records"] });
+              qc.invalidateQueries({ queryKey: ["all-certs"] });
+              qc.invalidateQueries({ queryKey: ["all-submissions"] });
+              toast.success("Certificate payment completed! Your verified certificate has been issued.");
+              navigate({ search: { tab: "certificates" } as any });
             }}
           />
         );
       })()}
     </div>
   );
+}
+
+function getAppCompletionSummary(
+  targetApp: any,
+  subs: any[],
+  totalLimit: number,
+  dbTasks: Array<{ id: string; task_number: number }> = []
+) {
+  const safeSubs = Array.isArray(subs) ? subs : [];
+  const approvedSubs = safeSubs.filter((s: any) => s.status === "approved");
+  const domainSlug = String(targetApp?.domain ?? "").toLowerCase();
+
+  const nonLorApproved = approvedSubs.filter((s: any) => {
+    const num = s.task_number !== null && s.task_number !== undefined ? Number(s.task_number) : null;
+    const tid = String(s.task_id ?? "").toLowerCase();
+    const title = String(s.task_title ?? "").toLowerCase();
+    return num !== 999 && !tid.endsWith("-lor") && !title.includes("claim lor") && !title.includes("certificate on linkedin");
+  });
+
+  const isLinkedinDone = nonLorApproved.some((s: any) => {
+    const num = s.task_number !== null && s.task_number !== undefined ? Number(s.task_number) : null;
+    const tid = String(s.task_id ?? "").toLowerCase();
+    const title = String(s.task_title ?? "").toLowerCase();
+    return (
+      num === 0 ||
+      tid === "0" ||
+      tid === `${domainSlug}-0` ||
+      tid === "29bfaac4-e233-47de-9dd9-59b7cb8b9a52" ||
+      tid.endsWith("-0") ||
+      title.includes("offer letter")
+    );
+  });
+
+  const effectiveTotal = Math.max(0, Number(totalLimit) || 0);
+  let approvedDomainCount = 0;
+
+  for (let num = 1; num <= effectiveTotal; num++) {
+    const matchedTask = dbTasks.find((t) => Number(t.task_number) === num);
+    const isTaskApproved = nonLorApproved.some((s: any) => {
+      const sNum = s.task_number !== null && s.task_number !== undefined ? Number(s.task_number) : null;
+      const sId = String(s.task_id ?? "").toLowerCase();
+      return (
+        sNum === num ||
+        sId === String(num) ||
+        sId === `${domainSlug}-${num}` ||
+        (matchedTask && sId === String(matchedTask.id).toLowerCase())
+      );
+    });
+    if (isTaskApproved) {
+      approvedDomainCount++;
+    }
+  }
+
+  const allDomainTasksApproved = effectiveTotal > 0 && approvedDomainCount >= effectiveTotal;
+  const isAllTasksDone = Boolean(isLinkedinDone && allDomainTasksApproved);
+
+  return {
+    isLinkedinDone,
+    approvedDomainCount,
+    allDomainTasksApproved,
+    isAllTasksDone,
+  };
 }
 
 function LoadingSkeleton() {
@@ -4266,6 +4292,7 @@ function LockedCertificateCard({
   onGenerateCert,
   generatingCert = false,
   onOpenCertPayment,
+  isTasksCompleted,
 }: {
   app: any;
   internApproved: number;
@@ -4276,15 +4303,14 @@ function LockedCertificateCard({
   onGenerateCert?: () => void;
   generatingCert?: boolean;
   onOpenCertPayment?: () => void;
+  isTasksCompleted?: boolean;
 }) {
   const navigate = useNavigate();
   const domain = getDomain(app?.domain);
-  const isTasksDone = Boolean(
-    Boolean(app?.all_tasks_verified) ||
-    Boolean(app?.certificate_payment_unlocked) ||
-    app?.status === "completed" ||
-    (internTotal > 0 && internApproved >= internTotal)
-  );
+  const isTasksDone =
+    typeof isTasksCompleted === "boolean"
+      ? isTasksCompleted
+      : Boolean(app?.status === "completed" || (internTotal > 0 && internApproved >= internTotal));
   const isOfferActive = Boolean(certFeeConfig?.offer_enabled ?? false);
   const isOfferEligible = Boolean(
     app?.certificate_offer_eligible === true ||

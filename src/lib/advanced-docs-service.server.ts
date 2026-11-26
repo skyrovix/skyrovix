@@ -944,6 +944,23 @@ export async function submitCertificateLinkedInPostAndClaimLorServer(input: {
     throw new Error("Application not found.");
   }
   const app = appQuery.rows[0];
+
+  // Enforce sequential flow: Certificate MUST be issued before Task 999 / LOR claim
+  const certCheckQuery = await dbQuery(
+    `SELECT id FROM certificates WHERE application_id = $1 LIMIT 1`,
+    [applicationId]
+  );
+  const hasIssuedCert =
+    (certCheckQuery.rows && certCheckQuery.rows.length > 0) ||
+    app.certificate_generated === true ||
+    app.certificate_generated === 1 ||
+    String(app.certificate_generated) === "true";
+  if (!hasIssuedCert) {
+    throw new Error(
+      "Your Internship Certificate must be paid for and issued before you can submit your certificate LinkedIn post and unlock your LOR."
+    );
+  }
+
   const domainNorm = app.domain || "fullstack";
   const domainName = getFullDomainName(domainNorm);
   const planType: "standard" | "premium" =

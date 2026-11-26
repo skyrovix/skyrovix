@@ -680,7 +680,13 @@ export async function saveUploadedFile(
   buffer: Buffer
 ): Promise<{ path: string; publicUrl: string }> {
   const safeBucket = bucket.replace(/[^a-zA-Z0-9_-]/g, "");
-  const cleanPath = relativePath.replace(/^(\.\.(\/|\\|$))+/, "").replace(/^\/+/, "");
+  const cleanPath = relativePath
+    .replace(/^(\.\.(\/|\\|$))+/, "")
+    .replace(/^\/+/, "")
+    .split(/[/\\]+/)
+    .filter(Boolean)
+    .map((seg) => seg.replace(/[^a-zA-Z0-9._-]/g, "_"))
+    .join("/");
 
   const allowedExts = new Set([
     ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg",

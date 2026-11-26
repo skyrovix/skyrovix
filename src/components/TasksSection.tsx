@@ -43,6 +43,7 @@ import {
   Send,
   Crown,
   Download,
+  Globe,
   Eye,
 } from "lucide-react";
 
@@ -214,6 +215,39 @@ function SkeletonCard() {
 }
 
 /* ─────────── MAIN COMPONENT ─────────── */
+function isLiveUrlOnlyDomain(slug?: string | null): boolean {
+  const norm = (slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return [
+    "fullstack",
+    "fullstackdevelopment",
+    "mern",
+    "mernstack",
+    "mernstackdevelopment",
+    "mean",
+    "meanstack",
+    "meanstackdevelopment",
+    "uiux",
+    "uiuxdesign",
+    "flutter",
+    "flutterdevelopment",
+    "mobileapp",
+    "mobileappdevelopment",
+    "mobiledevelopment",
+    "android",
+    "androiddevelopment",
+    "reactnative",
+  ].includes(norm);
+}
+
+function toSafeAssetUrl(url?: string | null): string {
+  if (!url) return "";
+  try {
+    return encodeURI(decodeURI(url.trim()));
+  } catch {
+    return url.trim();
+  }
+}
+
 export function TasksSection({
   domainSlug,
   submissions: rawSubmissions,
@@ -564,7 +598,7 @@ export function TasksSection({
     // 2. Certificate fee paid (if required) & verified Certificate is actually issued/generated
     // 3. ONLY THEN unlock Task 999 to submit LinkedIn post and claim LOR
     const isCertificateIssued = Boolean(hasCertificate);
-    const isLorUnlocked = Boolean(isLorDone || (isAllRequiredTasksDone && isCertificateIssued));
+    const isLorUnlocked = Boolean(isLorDone || (isAllRequiredTasksDone && !isCertPaymentRequired && isCertificateIssued));
     const isLorLocked = isLorDone ? false : (isAppFeeLocked || !isLorUnlocked);
 
     let lorLockReason = "";
@@ -572,11 +606,11 @@ export function TasksSection({
       if (isAppFeeLocked) {
         lorLockReason = "Your internship tasks will unlock after your application fee payment is verified by the admin.";
       } else if (!isAllRequiredTasksDone) {
-        lorLockReason = "Complete all previous domain tasks and get admin approval first.";
+        lorLockReason = "Complete all previous tasks (LinkedIn Offer Letter post + all domain projects) and get admin approval first.";
       } else if (isCertPaymentRequired) {
-        lorLockReason = "Pay certificate fee to unlock your Certificate first.";
+        lorLockReason = "Complete your certificate fee payment first to issue your Certificate.";
       } else if (!isCertificateIssued) {
-        lorLockReason = "Generate and issue your verified Internship Certificate first to unlock this LOR task.";
+        lorLockReason = "Your Certificate must be issued first to unlock this Certificate LinkedIn Post & LOR task.";
       }
     }
 
@@ -594,6 +628,21 @@ export function TasksSection({
 
     return [linkedinMeta, ...domainTasks, certLorMeta];
   }, [allTasks, rawSubmissions, taskIdMap, domainSlug, isAppFeeLocked, submissionStatus, startDate, duration, hasCertificate, lorDoc, isCertPaymentRequired]);
+
+  const requiredTasksOnly = useMemo(
+    () => tasksWithMeta.filter((t: any) => !t.isLorTask),
+    [tasksWithMeta]
+  );
+
+  const isAllRequiredTasksDone = useMemo(
+    () => requiredTasksOnly.length > 0 && requiredTasksOnly.every((t) => t.status === "completed"),
+    [requiredTasksOnly]
+  );
+
+  const isLorTaskCompleted = useMemo(() => {
+    const lorTask = tasksWithMeta.find((t: any) => t.isLorTask);
+    return Boolean(lorTask && lorTask.status === "completed");
+  }, [tasksWithMeta]);
 
   const stats = useMemo(() => {
     const completed = tasksWithMeta.filter((t) => t.status === "completed").length;
@@ -759,40 +808,62 @@ export function TasksSection({
         </div>
       )}
 
-      {/* Certificate Payment & Completion Banner */}
-      {stats.total > 0 && stats.completed >= stats.total && (
+      {/* Certificate Payment & Completion Sequential Banner */}
+      {isAllRequiredTasksDone && (
         <div className={`mb-6 rounded-2xl border p-5 sm:p-6 shadow-sm transition-all ${
           isCertPaymentRequired
             ? "border-[#f95c4b]/30 bg-gradient-to-br from-[#f95c4b]/10 via-white to-[#ee9590]/5"
-            : "border-emerald-300/80 bg-gradient-to-br from-emerald-50/80 to-white"
+            : !hasCertificate
+              ? "border-blue-300/80 bg-gradient-to-br from-blue-50/80 to-white"
+              : !isLorTaskCompleted
+                ? "border-amber-300/80 bg-gradient-to-br from-amber-50/80 to-white"
+                : "border-emerald-300/80 bg-gradient-to-br from-emerald-50/80 to-white"
         }`}>
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div className={`grid size-11 place-items-center rounded-2xl shrink-0 shadow-sm ${
                 isCertPaymentRequired
                   ? "brand-gradient text-white shadow-md shadow-[#f95c4b]/20"
-                  : "bg-emerald-500 text-white"
+                  : !hasCertificate
+                    ? "bg-blue-600 text-white"
+                    : !isLorTaskCompleted
+                      ? "bg-amber-500 text-white"
+                      : "bg-emerald-500 text-white"
               }`}>
                 <Award className="size-6" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge className="bg-emerald-600 text-white border-0 text-[10px] font-bold">
-                    🎉 ALL TASKS VERIFIED ({stats.completed}/{stats.total})
+                    🎉 ALL REQUIRED TASKS VERIFIED ({requiredTasksOnly.length}/{requiredTasksOnly.length})
                   </Badge>
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
-                    {isCertPaymentRequired ? "Certificate Payment Required" : "Certificate Ready"}
+                    {isCertPaymentRequired
+                      ? "Step 2: Certificate Payment Required"
+                      : !hasCertificate
+                        ? "Step 3: Issue Certificate"
+                        : !isLorTaskCompleted
+                          ? "Step 4: Post Certificate on LinkedIn & Claim LOR"
+                          : "Internship Complete · Certificate & LOR Issued"}
                   </span>
                 </div>
                 <h3 className="font-bold text-base text-[#181619] mt-0.5">
                   {isCertPaymentRequired
                     ? `Pay Certificate Fee (₹${certFeeAmount}) to Issue Certificate`
-                    : "Congratulations! Your Certificate is Ready"}
+                    : !hasCertificate
+                      ? "Payment Verified! Issue Your Certificate Next"
+                      : !isLorTaskCompleted
+                        ? "Certificate Issued! Submit Certificate LinkedIn Post Below to Unlock Your LOR"
+                        : "Congratulations! Certificate & LOR Are Both Issued"}
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-xl">
                   {isCertPaymentRequired
-                    ? `All your tasks have been verified by your mentor! Complete your certificate fee payment of ₹${certFeeAmount} to immediately generate and download your verified credential.`
-                    : "All your tasks and verification are complete! You can now generate and download your official credential."}
+                    ? `All your tasks have been verified by your mentor! Complete your certificate fee payment of ₹${certFeeAmount} to issue your verified Certificate and unlock your LOR task.`
+                    : !hasCertificate
+                      ? "Go to the Certificates tab to generate and issue your verified Certificate. Once issued, the Certificate LinkedIn Post task will unlock for your LOR."
+                      : !isLorTaskCompleted
+                        ? "Your Internship Certificate has been issued! Share your certificate post on LinkedIn using the unlocked task below to immediately issue and download your official LOR."
+                        : "All tasks, certificate verification, and your Letter of Recommendation (LOR) are complete!"}
                 </p>
               </div>
             </div>
@@ -1022,44 +1093,82 @@ function TaskSubmitDialog({
       }
       setLoading(true);
       const fd = new FormData(form);
-      const githubUrl = String(fd.get("github_url") || "");
+      const liveUrlOnly = isLiveUrlOnlyDomain(domain?.slug);
+      const rawGithub = liveUrlOnly ? "" : String(fd.get("github_url") || "").trim();
+      const rawDeployed = String(fd.get("deployed_url") || "").trim();
       const pdfFile = fd.get("pdf") as File | null;
       const screenshotFile = fd.get("screenshot") as File | null;
       const notes = String(fd.get("notes") || "");
 
-      if (task.taskNumber !== 0 && !githubUrl && !pdfFile?.size && !screenshotFile?.size) {
-        setLoading(false);
-        return toast.error("Provide at least a GitHub link, a project PDF, or a screenshot");
+      let githubUrl = "";
+      if (rawGithub) {
+        githubUrl = /^https?:\/\//i.test(rawGithub) ? rawGithub : `https://${rawGithub}`;
+        try {
+          new URL(githubUrl);
+        } catch {
+          setLoading(false);
+          return toast.error("Please enter a valid GitHub repository URL");
+        }
+      }
+
+      let deployedUrl = "";
+      if (rawDeployed) {
+        deployedUrl = /^https?:\/\//i.test(rawDeployed) ? rawDeployed : `https://${rawDeployed}`;
+        try {
+          new URL(deployedUrl);
+        } catch {
+          setLoading(false);
+          return toast.error(
+            task.taskNumber === 0
+              ? "Please enter a valid LinkedIn post URL"
+              : "Please enter a valid Live Website / Demo URL (e.g., https://your-app.vercel.app or https://username.github.io/project)"
+          );
+        }
       }
 
       if (task.taskNumber === 0) {
-        const raw = String(fd.get("deployed_url") || "").trim();
-        if (!raw) { setLoading(false); return toast.error("Please enter your LinkedIn post URL"); }
-        const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-        try { new URL(normalized); } catch { setLoading(false); return toast.error("Please enter a valid URL"); }
-        fd.set("deployed_url", normalized);
+        if (!deployedUrl) {
+          setLoading(false);
+          return toast.error("Please enter your LinkedIn post URL");
+        }
+        fd.set("deployed_url", deployedUrl);
+      } else if (liveUrlOnly) {
+        if (!deployedUrl && !pdfFile?.size && !screenshotFile?.size) {
+          setLoading(false);
+          return toast.error("Provide at least a Live Website / Demo URL (Vercel, GitHub Pages, etc.), a project PDF, or a screenshot");
+        }
+      } else if (!githubUrl && !deployedUrl && !pdfFile?.size && !screenshotFile?.size) {
+        setLoading(false);
+        return toast.error("Provide at least a GitHub link, Live URL, project PDF, or screenshot");
       }
+
+      const sanitizeFileName = (name: string) =>
+        name
+          .trim()
+          .replace(/[^a-zA-Z0-9._-]/g, "_")
+          .replace(/_+/g, "_");
 
       let pdfUrl = "";
       let screenshotUrl = "";
 
       if (pdfFile?.size) {
-        const path = `${user.id}/${taskId}/${Date.now()}_${pdfFile.name}`;
+        const safePdfName = sanitizeFileName(pdfFile.name || "report.pdf");
+        const path = `${user.id}/${taskId}/${Date.now()}_${safePdfName}`;
         const { data: upload, error: uploadErr } = await supabase.storage.from("task-submissions").upload(path, pdfFile);
         if (uploadErr) { setLoading(false); return toast.error("Failed to upload PDF: " + uploadErr.message); }
         const { data: pub } = supabase.storage.from("task-submissions").getPublicUrl(upload.path);
-        pdfUrl = pub.publicUrl;
+        pdfUrl = (upload as any)?.publicUrl || pub.publicUrl;
       }
 
       if (screenshotFile?.size) {
-        const path = `${user.id}/${taskId}/${Date.now()}_${screenshotFile.name}`;
+        const safeImgName = sanitizeFileName(screenshotFile.name || "screenshot.png");
+        const path = `${user.id}/${taskId}/${Date.now()}_${safeImgName}`;
         const { data: upload, error: uploadErr } = await supabase.storage.from("task-submissions").upload(path, screenshotFile);
         if (uploadErr) { setLoading(false); return toast.error("Failed to upload screenshot: " + uploadErr.message); }
         const { data: pub } = supabase.storage.from("task-submissions").getPublicUrl(upload.path);
-        screenshotUrl = pub.publicUrl;
+        screenshotUrl = (upload as any)?.publicUrl || pub.publicUrl;
       }
 
-      const deployedUrl = String(fd.get("deployed_url") || "");
       const payload: Record<string, any> = {
         application_id: appId,
         student_id: user.id,
@@ -1336,20 +1445,56 @@ function TaskSubmitDialog({
             </div>
           ) : (
             <>
-              {/* GitHub */}
-              <div className="space-y-1.5">
-                <Label className="text-sm font-semibold flex items-center gap-1.5">
-                  <Code className="size-3.5 text-primary" /> GitHub Repository
-                  <span className="text-xs font-normal text-muted-foreground ml-1">(optional)</span>
-                </Label>
-                <Input
-                  name="github_url"
-                  type="url"
-                  placeholder="https://github.com/your-username/project"
-                  className="h-10 rounded-xl text-sm"
-                  defaultValue={submission?.github_url ?? ""}
-                />
-              </div>
+              {isLiveUrlOnlyDomain(domain?.slug) ? (
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold flex items-center gap-1.5">
+                    <Globe className="size-3.5 text-primary" /> Live Website / Demo URL
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary ml-1">Vercel / GitHub Pages / Live Link</span>
+                  </Label>
+                  <Input
+                    name="deployed_url"
+                    type="url"
+                    placeholder="https://your-project.vercel.app or https://username.github.io/project"
+                    className="h-10 rounded-xl text-sm"
+                    defaultValue={submission?.deployed_url ?? ""}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Submit your deployed live URL (Vercel, GitHub Pages, Netlify, Figma, or App Demo) — Git source code is not required for this domain.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* GitHub */}
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold flex items-center gap-1.5">
+                      <Code className="size-3.5 text-primary" /> GitHub Repository
+                      <span className="text-xs font-normal text-muted-foreground ml-1">(optional)</span>
+                    </Label>
+                    <Input
+                      name="github_url"
+                      type="url"
+                      placeholder="https://github.com/your-username/project"
+                      className="h-10 rounded-xl text-sm"
+                      defaultValue={submission?.github_url ?? ""}
+                    />
+                  </div>
+
+                  {/* Optional Live URL */}
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-semibold flex items-center gap-1.5">
+                      <Globe className="size-3.5 text-primary" /> Live Website / Demo URL
+                      <span className="text-xs font-normal text-muted-foreground ml-1">(optional)</span>
+                    </Label>
+                    <Input
+                      name="deployed_url"
+                      type="url"
+                      placeholder="https://your-project.vercel.app or https://username.github.io/project"
+                      className="h-10 rounded-xl text-sm"
+                      defaultValue={submission?.deployed_url ?? ""}
+                    />
+                  </div>
+                </>
+              )}
 
               {/* PDF */}
               <div className="space-y-1.5">
@@ -1382,7 +1527,9 @@ function TaskSubmitDialog({
               </div>
 
               <p className="text-[11px] text-muted-foreground rounded-lg bg-muted/40 px-3 py-2">
-                ✦ Provide at least one: GitHub link, project PDF, or screenshot.
+                {isLiveUrlOnlyDomain(domain?.slug)
+                  ? "✦ Provide at least one: Live Website / Demo URL (Vercel, GitHub Pages, etc.), project PDF, or screenshot."
+                  : "✦ Provide at least one: GitHub link, Live URL, project PDF, or screenshot."}
               </p>
             </>
           )}
@@ -1583,6 +1730,50 @@ function TaskCard({
 
         {/* Action Area / Footer */}
         <div className="border-t border-border/40 p-5 mt-4">
+          {submission && (submission.deployed_url || submission.github_url || submission.screenshot_url || submission.pdf_url) && (
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {submission.deployed_url && (
+                <a
+                  href={toSafeAssetUrl(submission.deployed_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border/50 bg-secondary/40 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-secondary/70 transition"
+                >
+                  <ExternalLink className="size-3" /> {isLor ? "LinkedIn Post" : "Live URL"}
+                </a>
+              )}
+              {submission.github_url && (
+                <a
+                  href={toSafeAssetUrl(submission.github_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border/50 bg-secondary/40 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-secondary/70 transition"
+                >
+                  <ExternalLink className="size-3" /> GitHub
+                </a>
+              )}
+              {submission.screenshot_url && (
+                <a
+                  href={toSafeAssetUrl(submission.screenshot_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border/50 bg-secondary/40 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-secondary/70 transition"
+                >
+                  <Image className="size-3" /> Screenshot
+                </a>
+              )}
+              {submission.pdf_url && (
+                <a
+                  href={toSafeAssetUrl(submission.pdf_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border/50 bg-secondary/40 px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-secondary/70 transition"
+                >
+                  <FileText className="size-3" /> PDF
+                </a>
+              )}
+            </div>
+          )}
           {isLor && status === "completed" ? (
             <div className="space-y-2.5">
               <div className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-amber-500/15 border border-amber-500/30 py-2.5 px-2 text-xs font-bold text-amber-900 dark:text-amber-300 text-center">

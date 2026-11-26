@@ -45,18 +45,61 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
   // 1. Static Uploads Serving (/uploads/*)
   if (pathname.startsWith("/uploads/")) {
     try {
-      const relPath = pathname.replace(/^\/uploads\//, "");
-      const fullPath = path.resolve(process.cwd(), "public", "uploads", relPath);
-      const uploadsRoot = path.resolve(process.cwd(), "public", "uploads");
-
-      if (!fullPath.startsWith(uploadsRoot)) {
-        return new Response("Forbidden", { status: 403 });
+      const rawRelPath = pathname.replace(/^\/uploads\//, "");
+      let decodedRelPath = rawRelPath;
+      try {
+        decodedRelPath = decodeURIComponent(rawRelPath);
+      } catch {
+        decodedRelPath = rawRelPath;
       }
 
-      const fileBuffer = await fs.readFile(fullPath);
+      const candidateRoots = [
+        path.resolve(process.cwd(), "public", "uploads"),
+        path.resolve(process.cwd(), ".output", "public", "uploads"),
+      ];
+
+      let fileBuffer: Buffer | null = null;
+      let resolvedPath = "";
+
+      for (const uploadsRoot of candidateRoots) {
+        const tryPaths = [
+          path.resolve(uploadsRoot, decodedRelPath),
+          path.resolve(uploadsRoot, rawRelPath),
+        ];
+        // Also try sanitized fallback in case URL was stored unsanitized but file was sanitized
+        const sanitizedRel = decodedRelPath
+          .split(/[/\\]+/)
+          .filter(Boolean)
+          .map((seg) => seg.replace(/[^a-zA-Z0-9._-]/g, "_"))
+          .join("/");
+        if (sanitizedRel && sanitizedRel !== decodedRelPath) {
+          tryPaths.push(path.resolve(uploadsRoot, sanitizedRel));
+        }
+
+        for (const candidate of tryPaths) {
+          const relToRoot = path.relative(uploadsRoot, candidate);
+          if (relToRoot.startsWith("..") || path.isAbsolute(relToRoot)) {
+            continue;
+          }
+          try {
+            fileBuffer = await fs.readFile(candidate);
+            resolvedPath = candidate;
+            break;
+          } catch {
+            // Try next candidate
+          }
+        }
+        if (fileBuffer) break;
+      }
+
+      if (!fileBuffer) {
+        return new Response("Not found", { status: 404 });
+      }
+
+      const fullPath = resolvedPath;
       const contentType = getMimeType(fullPath);
 
-      return new Response(fileBuffer, {
+      return new Response(new Uint8Array(fileBuffer), {
         status: 200,
         headers: {
           "Content-Type": contentType,
