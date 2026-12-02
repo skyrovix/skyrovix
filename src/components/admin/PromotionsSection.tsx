@@ -31,9 +31,18 @@ function Portal({ children }: { children: React.ReactNode }) {
 
 const defaultForm = {
   code: "", description: "", discount_type: "percentage" as "percentage" | "fixed" | "free",
-  discount_value: 10, max_uses: 0, min_amount: 0, max_discount_amount: "",
+  discount_value: 10, applies_to: "both" as "both" | "course" | "internship" | "certificate" | "application" | "premium_plan",
+  single_use_per_user: true,
+  max_uses: 0, min_amount: 0, max_discount_amount: "",
   expires_at: "", applicable_domains: [] as string[],
 };
+
+function toMysqlDatetimeLocal(val?: string | null): string | null {
+  if (!val) return null;
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 19).replace("T", " ");
+}
 
 export function PromotionsSection() {
   const qc = useQueryClient();
@@ -172,23 +181,26 @@ export function PromotionsSection() {
     setEditId(c.id);
     setForm({
       code: c.code,
-      description: c.description,
+      description: c.description || "",
       discount_type: (c.discount_type as any) ?? "percentage",
-      discount_value: c.discount_value,
-      max_uses: c.max_uses,
-      min_amount: c.min_amount ?? 0,
+      discount_value: Number(c.discount_value || 0),
+      applies_to: ((c.applies_to as any) || "both"),
+      single_use_per_user: c.single_use_per_user !== false,
+      max_uses: Number(c.max_uses || 0),
+      min_amount: Number(c.min_amount ?? 0),
       max_discount_amount: c.max_discount_amount?.toString() ?? "",
       expires_at: c.expires_at ? new Date(c.expires_at).toISOString().slice(0, 16) : "",
-      applicable_domains: c.applicable_domains ?? [],
+      applicable_domains: Array.isArray(c.applicable_domains) ? c.applicable_domains : [],
     });
     setDialogOpen(true);
   };
 
   const toggleActive = async (c: CouponRow) => {
-    const { error } = await (supabase.from("coupons" as any) as any).update({ is_active: !c.is_active }).eq("id", c.id);
+    const { error } = await (supabase.from("coupons" as any) as any).update({ is_active: c.is_active ? 0 : 1 }).eq("id", c.id);
     if (error) { toast.error(error.message); return; }
     toast.success(`Coupon ${c.is_active ? "deactivated" : "activated"}`);
     qc.invalidateQueries({ queryKey: ["admin-coupons"] });
+    qc.invalidateQueries({ queryKey: ["admin-coupons-list"] });
   };
 
   const deleteCoupon = async (c: CouponRow) => {
@@ -197,6 +209,7 @@ export function PromotionsSection() {
     if (error) { toast.error(error.message); return; }
     toast.success("Coupon deleted");
     qc.invalidateQueries({ queryKey: ["admin-coupons"] });
+    qc.invalidateQueries({ queryKey: ["admin-coupons-list"] });
   };
 
   const copyCode = (code: string) => {
@@ -213,28 +226,35 @@ export function PromotionsSection() {
         code: form.code.trim().toUpperCase(),
         description: form.description.trim(),
         discount_type: form.discount_type,
-        discount_value: form.discount_value,
-        max_uses: form.max_uses,
-        min_amount: form.min_amount,
+        discount_value: form.discount_type === "free" ? 100 : Number(form.discount_value || 0),
+        applies_to: form.applies_to || "both",
+        single_use_per_user: form.single_use_per_user ? 1 : 0,
+        max_uses: Number(form.max_uses || 0),
+        min_amount: Number(form.min_amount || 0),
         max_discount_amount: form.max_discount_amount ? parseFloat(form.max_discount_amount) : null,
-        expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null,
+        expires_at: toMysqlDatetimeLocal(form.expires_at),
         applicable_domains: form.applicable_domains.length > 0 ? form.applicable_domains : null,
       };
 
       if (editId) {
         const { error } = await (supabase.from("coupons" as any) as any).update(payload).eq("id", editId);
         if (error) throw error;
-        toast.success("Coupon updated");
+        toast.success("Coupon updated across both platforms");
       } else {
+        payload.is_active = 1;
         const { error } = await (supabase.from("coupons" as any) as any).insert(payload);
         if (error) throw error;
-        toast.success("Coupon created");
+        toast.success("Coupon created for selected platform(s)");
       }
       setDialogOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-coupons"] });
+      qc.invalidateQueries({ queryKey: ["admin-coupons-list"] });
     } catch (err: any) {
-      if (err?.code === "23505") toast.error("A coupon with this code already exists");
-      else toast.error(err?.message || "Failed to save coupon");
+      if (err?.code === "23505" || String(err?.message || "").includes("Duplicate")) {
+        toast.error("A coupon with this code already exists");
+      } else {
+        toast.error(err?.message || "Failed to save coupon");
+      }
     } finally {
       setSaving(false);
     }
@@ -334,7 +354,18 @@ export function PromotionsSection() {
                       </Badge>
                       {isExpired && <Badge className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">Expired</Badge>}
                       <Badge className="text-[10px] bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300">
-                        {c.discount_type === "percentage" ? `${c.discount_value}% OFF` : `₹${c.discount_value} OFF`}
+                        {c.discount_type === "free" || (c.discount_type === "percentage" && Number(c.discount_value) >= 100)
+                          ? "100% FREE"
+                          : c.discount_type === "percentage"
+                          ? `${c.discount_value}% OFF`
+                          : `₹${c.discount_value} OFF`}
+                      </Badge>
+                      <Badge variant="outline" className="text-[10px] uppercase tracking-wider">
+                        {(c.applies_to || "both") === "both"
+                          ? "Internship + Course"
+                          : c.applies_to === "course"
+                          ? "Course Only"
+                          : c.applies_to || "both"}
                       </Badge>
                     </div>
                     {c.description && <p className="text-xs text-muted-foreground mt-2">{c.description}</p>}
@@ -413,21 +444,51 @@ export function PromotionsSection() {
               </div>
               <div className="col-span-2 sm:col-span-1">
                 <Label>Discount Type</Label>
-                <Select value={form.discount_type} onValueChange={(v) => setForm((f) => ({ ...f, discount_type: v as "percentage" | "fixed" }))}>
+                <Select
+                  value={form.discount_type}
+                  onValueChange={(v) =>
+                    setForm((f) => ({
+                      ...f,
+                      discount_type: v as "percentage" | "fixed" | "free",
+                      discount_value: v === "free" ? 100 : f.discount_value,
+                    }))
+                  }
+                >
                   <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="percentage">Percentage (%)</SelectItem>
                     <SelectItem value="fixed">Fixed Amount (₹)</SelectItem>
+                    <SelectItem value="free">100% Free Waiver</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <Label>Discount Value</Label>
                 <Input
-                  type="number" min={1} value={form.discount_value}
+                  type="number"
+                  min={0}
+                  disabled={form.discount_type === "free"}
+                  value={form.discount_type === "free" ? 100 : form.discount_value}
                   onChange={(e) => setForm((f) => ({ ...f, discount_value: parseInt(e.target.value) || 0 }))}
                   required className="mt-1"
                 />
+              </div>
+              <div>
+                <Label>Applies To (Platform)</Label>
+                <Select
+                  value={form.applies_to}
+                  onValueChange={(v) => setForm((f) => ({ ...f, applies_to: v as any }))}
+                >
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="both">Both Platforms (Internship + Course)</SelectItem>
+                    <SelectItem value="course">Skyrovix Course Only (skyrovix.online)</SelectItem>
+                    <SelectItem value="internship">Internship Only (All Fees)</SelectItem>
+                    <SelectItem value="certificate">Internship Certificate Fee</SelectItem>
+                    <SelectItem value="application">Internship Application Fee</SelectItem>
+                    <SelectItem value="premium_plan">Internship Premium Plan</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <Label>Max Discount (₹, optional)</Label>

@@ -81,6 +81,39 @@ export default {
         return await handleCashfreeWebhook(request);
       }
 
+      // Forward unified multi-platform routes to shared-api (127.0.0.1:4000) when called via Internship origin
+      const SHARED_API_PREFIXES = [
+        "/api/auth/sso-",
+        "/api/admin/unified-overview",
+        "/api/admin/courses",
+        "/api/admin/enrollments",
+        "/api/admin/announcements",
+        "/api/admin/capstones",
+        "/api/admin/reports",
+        "/api/admin/students",
+        "/api/admin/coupons",
+        "/api/admin/task-reminders",
+      ];
+      if (SHARED_API_PREFIXES.some((p) => url.pathname.startsWith(p))) {
+        const sharedBase = (process.env.SHARED_API_URL || "http://127.0.0.1:4000").replace(/\/+$/, "");
+        const targetUrl = `${sharedBase}${url.pathname}${url.search}`;
+        const fwdHeaders = new Headers(request.headers);
+        fwdHeaders.delete("host");
+        const body =
+          request.method === "GET" || request.method === "HEAD"
+            ? undefined
+            : await request.arrayBuffer();
+        const upstreamRes = await fetch(targetUrl, {
+          method: request.method,
+          headers: fwdHeaders,
+          body,
+        });
+        return new Response(upstreamRes.body, {
+          status: upstreamRes.status,
+          headers: upstreamRes.headers,
+        });
+      }
+
       const { handleMysqlServerApi } = await import("./lib/server-api-router.server");
       const apiResponse = await handleMysqlServerApi(request, url);
       if (apiResponse) {
@@ -103,9 +136,16 @@ export default {
         headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
         headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
 
-        const stripDisallowedAdSense = normalized.status >= 400 || !isAdSenseAllowedPath(url.pathname);
+        let html = await normalized.text();
+        const isSoftNotFound =
+          (html.includes(">404</h1>") && html.includes("Page not found")) ||
+          html.includes("Project Challenge Not Found") ||
+          html.includes("Course Not Found");
+        const stripDisallowedAdSense =
+          normalized.status >= 400 ||
+          isSoftNotFound ||
+          !isAdSenseAllowedPath(url.pathname);
         if ((url.hostname.includes("skyrovix.in") && normalized.status === 200) || stripDisallowedAdSense) {
-          let html = await normalized.text();
           if (stripDisallowedAdSense) {
             html = html.replace(
               /<script[^>]*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^>]*><\/script>/gi,
@@ -125,7 +165,7 @@ export default {
           });
         }
 
-        return new Response(normalized.body, {
+        return new Response(html, {
           status: normalized.status,
           headers,
         });

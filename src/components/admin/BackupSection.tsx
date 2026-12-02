@@ -27,6 +27,7 @@ import {
   updateAutoBackupConfig,
   createSafetyBackup,
   getAuditLogs,
+  getBackupCoverageSummary,
   validateBackupFile,
   restoreFromUpload,
   type BackupRecord,
@@ -65,10 +66,10 @@ function timeAgo(iso: string) {
 }
 
 const typeConfig: Record<BackupType, { label: string; icon: any; color: string; desc: string }> = {
-  database: { label: "Database", icon: Database, color: "text-blue-500 bg-blue-50 dark:bg-blue-950/30", desc: "Export complete database as SQL" },
-  csv: { label: "All Data (CSV)", icon: FileSpreadsheet, color: "text-purple-600 bg-purple-50 dark:bg-purple-950/30", desc: "Export all 53 tables as individual CSV files (ZIP)" },
-  files: { label: "Uploaded Files", icon: FolderArchive, color: "text-amber-500 bg-amber-50 dark:bg-amber-950/30", desc: "Compress and download uploaded assets" },
-  full: { label: "Full Backup", icon: FileArchive, color: "text-emerald-500 bg-emerald-50 dark:bg-emerald-950/30", desc: "Complete system backup with everything" },
+  database: { label: "Complete SQL", icon: Database, color: "text-blue-500 bg-blue-50 dark:bg-blue-950/30", desc: "Export schema + data for every live table as SQL" },
+  csv: { label: "All Data (CSV)", icon: FileSpreadsheet, color: "text-purple-600 bg-purple-50 dark:bg-purple-950/30", desc: "Export all Internship, Course & Shared tables as CSV ZIP" },
+  files: { label: "Uploaded Files", icon: FolderArchive, color: "text-amber-500 bg-amber-50 dark:bg-amber-950/30", desc: "Compress and download all student & system uploads" },
+  full: { label: "Full System Backup", icon: FileArchive, color: "text-emerald-500 bg-emerald-50 dark:bg-emerald-950/30", desc: "All-in-one ZIP: Complete SQL + All CSVs + Uploads + Settings" },
 };
 
 export function BackupSection() {
@@ -107,6 +108,12 @@ export function BackupSection() {
   const { data: auditLogs } = useQuery({
     queryKey: ["admin-backup-audit"],
     queryFn: () => getAuditLogs(),
+  });
+
+  const { data: coverage, refetch: refetchCoverage } = useQuery({
+    queryKey: ["admin-backup-coverage"],
+    refetchInterval: 60_000,
+    queryFn: () => getBackupCoverageSummary(),
   });
 
   const backups = useMemo(() => backupsData || [], [backupsData]);
@@ -154,7 +161,7 @@ export function BackupSection() {
           description: `${result.name} (${formatBytes(result.size)})`,
         });
       }
-      await Promise.all([refetchBackups(), refetchStorage()]);
+      await Promise.all([refetchBackups(), refetchStorage(), refetchCoverage()]);
     } catch (e: any) {
       toast.error(`Backup error: ${e.message}`);
     } finally {
@@ -169,7 +176,7 @@ export function BackupSection() {
       const result = await deleteBackup({ data: { backupId, userEmail, userName } });
       if (result.success) {
         toast.success("Backup deleted");
-        await Promise.all([refetchBackups(), refetchStorage()]);
+        await Promise.all([refetchBackups(), refetchStorage(), refetchCoverage()]);
       } else {
         toast.error(`Delete failed: ${result.error}`);
       }
@@ -224,7 +231,7 @@ export function BackupSection() {
       const result = await restoreBackup({ data: { backupId, userEmail, userName, safetyBackupId: safety.backupId || "" } });
       if (result.success) {
         toast.success("Restore completed", { description: result.details });
-        await Promise.all([refetchBackups(), refetchStorage()]);
+        await Promise.all([refetchBackups(), refetchStorage(), refetchCoverage()]);
       } else {
         toast.error(`Restore failed: ${result.error}`);
       }
@@ -322,6 +329,53 @@ export function BackupSection() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Backup Options */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Unified All-Platform Coverage Overview */}
+          <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-50/40 via-white to-blue-50/30 dark:from-emerald-950/15 dark:via-slate-900 dark:to-slate-900 shadow-sm">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <Shield className="size-4 text-emerald-600" />
+                  All-Data Unified Coverage (skyrovix.in + skyrovix.online)
+                </CardTitle>
+                <CardDescription>
+                  Automatically discovers and backs up every live table and uploaded file across both platforms
+                </CardDescription>
+              </div>
+              <Badge className="bg-emerald-600/10 text-emerald-700 border-emerald-500/20 font-bold text-xs">
+                {coverage ? `${coverage.totalTables} Tables • ${coverage.totalRows.toLocaleString("en-IN")} Rows` : "Scanning DB..."}
+              </Badge>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+                <div className="rounded-xl border border-border/50 bg-white/80 dark:bg-slate-900/60 p-3">
+                  <p className="text-[10px] font-bold uppercase text-muted-foreground">Users &amp; Auth</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">{(coverage?.groups.sharedAuth ?? 0).toLocaleString("en-IN")}</p>
+                  <p className="text-[10px] text-muted-foreground">Profiles &amp; Roles</p>
+                </div>
+                <div className="rounded-xl border border-border/50 bg-white/80 dark:bg-slate-900/60 p-3">
+                  <p className="text-[10px] font-bold uppercase text-[#f95c4b]">Internship</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">{(coverage?.groups.internship ?? 0).toLocaleString("en-IN")}</p>
+                  <p className="text-[10px] text-muted-foreground">Apps, Tasks, Certs</p>
+                </div>
+                <div className="rounded-xl border border-border/50 bg-white/80 dark:bg-slate-900/60 p-3">
+                  <p className="text-[10px] font-bold uppercase text-indigo-600">Courses</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">{(coverage?.groups.course ?? 0).toLocaleString("en-IN")}</p>
+                  <p className="text-[10px] text-muted-foreground">Catalog, Progress</p>
+                </div>
+                <div className="rounded-xl border border-border/50 bg-white/80 dark:bg-slate-900/60 p-3">
+                  <p className="text-[10px] font-bold uppercase text-emerald-600">Finance &amp; Rewards</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">{(coverage?.groups.financeAndRewards ?? 0).toLocaleString("en-IN")}</p>
+                  <p className="text-[10px] text-muted-foreground">Orders, Coupons, Pts</p>
+                </div>
+                <div className="rounded-xl border border-border/50 bg-white/80 dark:bg-slate-900/60 p-3 col-span-2 sm:col-span-1">
+                  <p className="text-[10px] font-bold uppercase text-amber-600">Upload Assets</p>
+                  <p className="text-base font-extrabold text-foreground mt-0.5">{(coverage?.uploadFilesCount ?? 0).toLocaleString("en-IN")}</p>
+                  <p className="text-[10px] text-muted-foreground">{formatBytes(coverage?.uploadFilesSize ?? 0)}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Backup Options */}
           <Card className="border-border/50 shadow-sm">
             <CardHeader className="pb-3">
@@ -477,7 +531,20 @@ export function BackupSection() {
                             <div className={`p-1 rounded-md ${cfg.color}`}>
                               <Icon className="size-3.5" />
                             </div>
-                            <span className="text-xs font-medium truncate">{backup.name}</span>
+                            <div className="min-w-0">
+                              <span className="text-xs font-medium truncate block">{backup.name}</span>
+                              {(backup.tables_count || backup.rows_count || backup.files_count) && (
+                                <span className="text-[10px] text-slate-400 block truncate">
+                                  {[
+                                    backup.tables_count ? `${backup.tables_count} tables` : null,
+                                    backup.rows_count ? `${backup.rows_count.toLocaleString("en-IN")} rows` : null,
+                                    backup.files_count ? `${backup.files_count} files` : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" • ")}
+                                </span>
+                              )}
+                            </div>
                           </div>
                           <div className="hidden md:block">
                             <Badge variant="outline" className="text-[10px] font-medium capitalize border-border/50">

@@ -9,6 +9,7 @@ import {
   type CashfreeCustomerDetails,
 } from "./cashfree.server";
 import { checkIsAdmin, checkAllTasksVerified } from "./fee-service.server";
+import { advanceAndMaybeQualifyReferralTx, consumeCheckoutVoucherTx, evaluateCheckoutDiscountServer } from "./earn-learn.server";
 import { generateCertId, getDomain } from "./constants";
 
 export interface CashfreeOrderRecord {
@@ -64,6 +65,7 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
       customerEmail: string;
       customerPhone: string;
       couponCode?: string | null;
+      loyaltyTierId?: string | null;
       returnUrl?: string | null;
     }) => d
   )
@@ -77,6 +79,7 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
       customerEmail,
       customerPhone,
       couponCode,
+      loyaltyTierId,
       returnUrl: rawReturnUrl,
     } = data;
 
@@ -143,7 +146,7 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
           const isPremiumPlan = d.plan_type === "premium";
           if (isPremiumPlan) {
             calculatedAmount = Number(d.plan_fee) > 0 ? Number(d.plan_fee) : livePremAmount;
-            serviceTitle = `Skyrovix Full Stack Intensive Track Certificate (25/50 Projects + LOR) — ${d.domain || "Full Stack"}`;
+            serviceTitle = `Skyrovix Premium Track Certificate (15/20 Projects + LOR) — ${d.domain || "Full Stack"}`;
           } else {
             calculatedAmount = liveCertAmount;
             serviceTitle = `Skyrovix Certificate — ${d.domain || d.course || "Internship"}`;
@@ -163,7 +166,7 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
         }
       }
 
-      // Apply coupon discount if provided
+      // Apply coupon or Earn & Learn referral/loyalty discount if provided
       if (couponCode && couponCode.trim()) {
         const cRes = await dbQuery(
           "SELECT * FROM public.coupons WHERE LOWER(code) = LOWER($1) AND is_active = true",
@@ -183,6 +186,29 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
           }
           if (discountAmount > calculatedAmount) discountAmount = calculatedAmount;
           calculatedAmount = Math.max(0, calculatedAmount - discountAmount);
+        } else {
+          const evalRes = await evaluateCheckoutDiscountServer({
+            code: couponCode.trim(),
+            loyaltyTierId,
+            userId,
+            target: "certificate",
+            originalAmount: calculatedAmount,
+          });
+          if (evalRes.valid && evalRes.discountAmount > 0) {
+            discountAmount = evalRes.discountAmount;
+            calculatedAmount = evalRes.finalAmount;
+          }
+        }
+      } else if (loyaltyTierId && userId) {
+        const evalRes = await evaluateCheckoutDiscountServer({
+          loyaltyTierId,
+          userId,
+          target: "certificate",
+          originalAmount: calculatedAmount,
+        });
+        if (evalRes.valid && evalRes.discountAmount > 0) {
+          discountAmount = evalRes.discountAmount;
+          calculatedAmount = evalRes.finalAmount;
         }
       }
 
@@ -199,12 +225,57 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
       }
     } else if (productType === "course" && courseId) {
       const courseRes = await dbQuery(
-        "SELECT title, price FROM public.courses WHERE id = $1",
+        "SELECT title, price, slug FROM public.courses WHERE id = $1",
         [courseId]
       );
       if (courseRes.rows.length > 0) {
         serviceTitle = `Course: ${courseRes.rows[0].title}`;
         calculatedAmount = Number(courseRes.rows[0].price ?? 499);
+        if (couponCode?.trim() || (loyaltyTierId && userId)) {
+          if (couponCode?.trim()) {
+            const cRes = await dbQuery(
+              "SELECT * FROM public.coupons WHERE LOWER(code) = LOWER($1) AND is_active = true",
+              [couponCode.trim()]
+            );
+            if (cRes.rows.length > 0) {
+              const c = cRes.rows[0];
+              if (c.discount_type === "free" || (c.discount_type === "percentage" && Number(c.discount_value) >= 100)) {
+                discountAmount = calculatedAmount;
+              } else if (c.discount_type === "percentage") {
+                discountAmount = (calculatedAmount * Number(c.discount_value)) / 100;
+              } else {
+                discountAmount = Number(c.discount_value);
+              }
+              if (discountAmount > calculatedAmount) discountAmount = calculatedAmount;
+              calculatedAmount = Math.max(0, calculatedAmount - discountAmount);
+            } else {
+              const evalRes = await evaluateCheckoutDiscountServer({
+                code: couponCode.trim(),
+                loyaltyTierId,
+                userId,
+                target: "course",
+                originalAmount: calculatedAmount,
+                domainOrCourseSlug: courseRes.rows[0].slug,
+              });
+              if (evalRes.valid && evalRes.discountAmount > 0) {
+                discountAmount = evalRes.discountAmount;
+                calculatedAmount = evalRes.finalAmount;
+              }
+            }
+          } else if (loyaltyTierId && userId) {
+            const evalRes = await evaluateCheckoutDiscountServer({
+              loyaltyTierId,
+              userId,
+              target: "course",
+              originalAmount: calculatedAmount,
+              domainOrCourseSlug: courseRes.rows[0].slug,
+            });
+            if (evalRes.valid && evalRes.discountAmount > 0) {
+              discountAmount = evalRes.discountAmount;
+              calculatedAmount = evalRes.finalAmount;
+            }
+          }
+        }
       }
     } else if (productType === "premium_plan") {
       serviceTitle = "Skyrovix Premium Internship Plan (3/6 Months)";
@@ -253,6 +324,29 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
           }
           if (discountAmount > calculatedAmount) discountAmount = calculatedAmount;
           calculatedAmount = Math.max(0, calculatedAmount - discountAmount);
+        } else {
+          const evalRes = await evaluateCheckoutDiscountServer({
+            code: couponCode.trim(),
+            loyaltyTierId,
+            userId,
+            target: "premium_plan",
+            originalAmount: calculatedAmount,
+          });
+          if (evalRes.valid && evalRes.discountAmount > 0) {
+            discountAmount = evalRes.discountAmount;
+            calculatedAmount = evalRes.finalAmount;
+          }
+        }
+      } else if (loyaltyTierId && userId) {
+        const evalRes = await evaluateCheckoutDiscountServer({
+          loyaltyTierId,
+          userId,
+          target: "premium_plan",
+          originalAmount: calculatedAmount,
+        });
+        if (evalRes.valid && evalRes.discountAmount > 0) {
+          discountAmount = evalRes.discountAmount;
+          calculatedAmount = evalRes.finalAmount;
         }
       }
 
@@ -394,14 +488,14 @@ export const verifyPaymentOrderServer = createServerFn({ method: "POST" })
           `UPDATE public.applications
            SET plan_payment_status = 'paid',
                plan_type = 'premium',
-               total_tasks = CASE
-                 WHEN domain = 'fullstack' AND duration = 6 THEN 50
-                 WHEN domain = 'fullstack' AND duration = 3 THEN 25
-                 WHEN duration = 6 THEN 12
-                 WHEN duration = 3 THEN 10
-                 WHEN duration = 2 THEN 8
-                 ELSE 5
-               END,
+                 total_tasks = CASE
+                   WHEN LOWER(domain) IN ('fullstack', 'mernstack', 'meanstack', 'mobileapp', 'uiux', 'flutter', 'flutterdevelopment', 'androiddevelopment', 'reactnative') AND duration = 6 THEN 20
+                   WHEN LOWER(domain) IN ('fullstack', 'mernstack', 'meanstack', 'mobileapp', 'uiux', 'flutter', 'flutterdevelopment', 'androiddevelopment', 'reactnative') AND duration = 3 THEN 15
+                   WHEN duration = 6 THEN 12
+                   WHEN duration = 3 THEN 10
+                   WHEN duration = 2 THEN 8
+                   ELSE 5
+                 END,
                plan_payment_id = COALESCE(plan_payment_id, $1),
                plan_paid_at = COALESCE(plan_paid_at, now()),
                status = 'approved',
@@ -561,6 +655,14 @@ export const verifyPaymentOrderServer = createServerFn({ method: "POST" })
             [applicationId]
           );
           appForEmail = appRes.rows[0];
+
+          await advanceAndMaybeQualifyReferralTx(client, {
+            referredUserId: existingOrder.user_id || appForEmail?.user_id,
+            applicationId,
+            newStatus: "internship_completed",
+            notes: "Certificate verified & generated via Cashfree payment",
+            actorId: existingOrder.user_id,
+          });
         } else if (existingOrder.product_type === "application" && existingOrder.entity_id) {
           const applicationId = existingOrder.entity_id;
           await client.query(
@@ -591,6 +693,14 @@ export const verifyPaymentOrderServer = createServerFn({ method: "POST" })
             [applicationId]
           );
           appForEmail = appRes.rows[0];
+
+          await advanceAndMaybeQualifyReferralTx(client, {
+            referredUserId: existingOrder.user_id || appForEmail?.user_id,
+            applicationId,
+            newStatus: "internship_started",
+            notes: "Application fee verified via Cashfree payment",
+            actorId: existingOrder.user_id,
+          });
         } else if (existingOrder.product_type === "premium_plan" && existingOrder.entity_id) {
           const applicationId = existingOrder.entity_id;
           await client.query(
@@ -598,8 +708,8 @@ export const verifyPaymentOrderServer = createServerFn({ method: "POST" })
              SET plan_payment_status = 'paid',
                  plan_type = 'premium',
                  total_tasks = CASE
-                   WHEN domain = 'fullstack' AND duration = 6 THEN 50
-                   WHEN domain = 'fullstack' AND duration = 3 THEN 25
+                   WHEN LOWER(domain) IN ('fullstack', 'mernstack', 'meanstack', 'mobileapp', 'uiux', 'flutter', 'flutterdevelopment', 'androiddevelopment', 'reactnative') AND duration = 6 THEN 20
+                   WHEN LOWER(domain) IN ('fullstack', 'mernstack', 'meanstack', 'mobileapp', 'uiux', 'flutter', 'flutterdevelopment', 'androiddevelopment', 'reactnative') AND duration = 3 THEN 15
                    WHEN duration = 6 THEN 12
                    WHEN duration = 3 THEN 10
                    WHEN duration = 2 THEN 8
@@ -637,6 +747,49 @@ export const verifyPaymentOrderServer = createServerFn({ method: "POST" })
             [applicationId]
           );
           appForEmail = appRes.rows[0];
+
+          await advanceAndMaybeQualifyReferralTx(client, {
+            referredUserId: existingOrder.user_id || appForEmail?.user_id,
+            applicationId,
+            newStatus: "internship_started",
+            notes: "Premium plan verified via Cashfree payment",
+            actorId: existingOrder.user_id,
+          });
+        } else if (existingOrder.product_type === "course" && existingOrder.entity_id && existingOrder.user_id) {
+          const courseId = existingOrder.entity_id;
+          const existingEnroll = await client.query(
+            "SELECT id FROM public.enrollments WHERE user_id = $1 AND course_id = $2 LIMIT 1",
+            [existingOrder.user_id, courseId]
+          );
+          if (existingEnroll.rows.length === 0) {
+            await client.query(
+              `INSERT INTO public.enrollments (id, user_id, course_id, coupon_code, discount_amount, amount_paid)
+               VALUES ($1, $2, $3, $4, $5, $6)`,
+              [
+                crypto.randomUUID(),
+                existingOrder.user_id,
+                courseId,
+                existingOrder.coupon_code || null,
+                Number(existingOrder.discount_amount || 0),
+                Number(existingOrder.amount || 0),
+              ]
+            );
+          }
+          await advanceAndMaybeQualifyReferralTx(client, {
+            referredUserId: existingOrder.user_id,
+            newStatus: "internship_completed",
+            notes: "Paid course enrollment verified via Cashfree",
+            actorId: existingOrder.user_id,
+          });
+        }
+
+        if (existingOrder.coupon_code) {
+          await consumeCheckoutVoucherTx(client, {
+            code: existingOrder.coupon_code,
+            userId: existingOrder.user_id || null,
+            orderId,
+            platform: existingOrder.product_type === "course" ? "course" : "internship",
+          });
         }
       }
 

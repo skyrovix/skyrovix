@@ -89,6 +89,8 @@ export interface CouponValidationResult {
   discountAmount: number;
   originalAmount: number;
   finalAmount: number;
+  source?: string;
+  label?: string;
   error?: string;
 }
 
@@ -278,7 +280,7 @@ export const createCouponAdmin = createServerFn({ method: "POST" })
     description?: string;
     discountType: "percentage" | "fixed" | "free";
     discountValue: number;
-    appliesTo: "certificate" | "application" | "both" | "premium_plan";
+    appliesTo: "both" | "course" | "certificate" | "application" | "premium_plan" | "internship";
     usageLimit: number;
     singleUsePerUser: boolean;
     expiresAt?: string | null;
@@ -332,6 +334,12 @@ export const submitApplicationServer = createServerFn({ method: "POST" })
     year: string;
     photoUrl?: string | null;
     couponCode?: string | null;
+    referralCode?: string | null;
+    campaignSlug?: string | null;
+    sourcePlatform?: string | null;
+    attributionToken?: string | null;
+    landingUrl?: string | null;
+    loyaltyTierId?: string | null;
     country?: string | null;
     state?: string | null;
     district?: string | null;

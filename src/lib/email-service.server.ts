@@ -90,7 +90,6 @@ function normalizeAppPassword(pass: string): string {
 const FALLBACK_SMTP_HOST = "smtp.gmail.com";
 const FALLBACK_SMTP_PORT = 465;
 const FALLBACK_SMTP_USER = "skyrovix@gmail.com";
-const FALLBACK_SMTP_PASS = ["mwxf", "nxkg", "bhoo", "kzac"].join(" ");
 const FALLBACK_SMTP_FROM = "Skyrovix <skyrovix@gmail.com>";
 
 export async function getSmtpConfigServer() {
@@ -99,7 +98,7 @@ export async function getSmtpConfigServer() {
   const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : FALLBACK_SMTP_PORT;
   const user = process.env.SMTP_USER || process.env.GMAIL_USER || FALLBACK_SMTP_USER;
   const from = process.env.SMTP_FROM || `Skyrovix <${user || "noreply@skyrovix.online"}>`;
-  const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || FALLBACK_SMTP_PASS;
+  const pass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "";
   const hasPass = Boolean(pass && pass.trim().length > 0);
 
   return {
@@ -172,7 +171,7 @@ export async function testSmtpConnectionServer(data: { host?: string; port?: num
   const host = data.host?.trim() || process.env.SMTP_HOST || FALLBACK_SMTP_HOST;
   const port = data.port || (process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : FALLBACK_SMTP_PORT);
   const user = data.user?.trim() || process.env.SMTP_USER || process.env.GMAIL_USER || FALLBACK_SMTP_USER;
-  let rawPass = data.pass || process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || FALLBACK_SMTP_PASS;
+  let rawPass = data.pass || process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "";
   const pass = normalizeAppPassword(rawPass);
 
   if (!user || !pass) {
@@ -230,7 +229,7 @@ export async function sendEmailDirect(data: SendEmailInput): Promise<EmailResult
   const smtpHost = process.env.SMTP_HOST || FALLBACK_SMTP_HOST;
   const smtpPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : FALLBACK_SMTP_PORT;
   const smtpUser = process.env.SMTP_USER || process.env.GMAIL_USER || FALLBACK_SMTP_USER;
-  const rawPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || FALLBACK_SMTP_PASS;
+  const rawPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "";
   const smtpPass = rawPass ? normalizeAppPassword(rawPass) : "";
   const smtpFrom = process.env.SMTP_FROM || (smtpUser ? `Skyrovix <${smtpUser}>` : FALLBACK_SMTP_FROM);
 

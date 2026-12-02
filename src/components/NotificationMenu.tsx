@@ -162,6 +162,20 @@ export function NotificationMenu() {
     refetchInterval: 3000,
   });
 
+  const { data: userProjectNotifs } = useQuery({
+    queryKey: ["notif-project-alerts", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const { data } = await (supabase.from as any)("project_notifications")
+        .select("*")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      return data ?? [];
+    },
+    refetchInterval: 5000,
+  });
+
   const { data: userCerts } = useQuery({
     queryKey: ["notif-certs", user?.id, userApps?.map((a: any) => a.id)],
     enabled: Boolean(user?.id),
@@ -284,24 +298,46 @@ export function NotificationMenu() {
           timeAgo: formattedDate,
           type: "task_approved",
           read: readIds.includes(projApprId),
-          link: { to: "/dashboard", search: { tab: "tasks" } },
+          link: { to: "/dashboard", search: { tab: "projects" } },
           createdAt: new Date(evaluatedDate).getTime(),
         });
-      } else if (psub.status === "rejected") {
+      } else if (psub.status === "rejected" || psub.status === "revision_required") {
         const projRejId = `proj-rej-${psub.id}-${psub.evaluated_at || 'v1'}`;
-        const notesClean = psub.notes ? psub.notes.replace(/\[Rejection Notes\]\s*/i, "").split("\n\n")[0] : "Please check submission notes and resubmit.";
+        const notesClean = psub.notes ? psub.notes.replace(/\[Rejection Notes\]\s*/i, "").split("\n\n")[0] : "Please check feedback and resubmit.";
         notifications.push({
           id: projRejId,
-          title: `Project Needs Revision ⚠️`,
-          message: `Your project submission for "${projTitle}" requires revision. Reason: "${notesClean}"`,
+          title: psub.status === "revision_required" ? "Project Revision Requested" : `Project Needs Revision ⚠️`,
+          message: `Your project submission for "${projTitle}" requires attention. ${notesClean}`,
           timeAgo: formattedDate,
           type: "admin_feedback",
           read: readIds.includes(projRejId),
-          link: { to: "/dashboard", search: { tab: "tasks" } },
+          link: { to: "/dashboard", search: { tab: "projects" } },
           createdAt: new Date(evaluatedDate).getTime() + 1000,
           feedbackText: notesClean,
         });
       }
+    });
+  }
+
+  // 2c. Dedicated Project Notifications (enrollment, review started, certs, etc.)
+  if (userProjectNotifs && userProjectNotifs.length > 0) {
+    userProjectNotifs.forEach((pn: any) => {
+      const pnId = `pnotif-${pn.id}`;
+      const nt = String(pn.notif_type || "");
+      const mappedType: NotificationItem["type"] =
+        nt.includes("cert") ? "certificate" :
+        nt.includes("revision") ? "task_rejected" :
+        nt.includes("approved") || nt.includes("enrollment") ? "task_approved" : "system";
+      notifications.push({
+        id: pnId,
+        title: pn.title,
+        message: pn.message,
+        timeAgo: pn.created_at ? new Date(pn.created_at).toLocaleDateString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Recently",
+        type: mappedType,
+        read: Boolean(pn.is_read) || readIds.includes(pnId),
+        link: { to: "/dashboard", search: { tab: "projects" } },
+        createdAt: new Date(pn.created_at).getTime(),
+      });
     });
   }
 

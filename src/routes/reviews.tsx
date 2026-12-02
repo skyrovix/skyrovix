@@ -225,7 +225,7 @@ function ReviewsPage() {
                 <span className="brand-text">Students Say</span>
               </h1>
               <p className="text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed break-words">
-                Over 10,000 students have completed Skyrovix internships. Here's what they experienced — in their own words.
+                Over 1,000 students have enrolled in Skyrovix internships. Here's what they experienced — in their own words.
               </p>
             </FadeUp>
 

@@ -1,4 +1,5 @@
 import { dbQuery, withTransaction } from "@/lib/db.server";
+import { isPremiumSupportedDomain } from "@/lib/constants";
 import type { AdminStudentAccount, AdminCourseItem, CourseStudentEnrollment } from "./admin-service";
 
 type DeleteResult = { success: boolean; error?: string };
@@ -877,8 +878,8 @@ export async function updateAdminPremiumPaymentServer(data: {
       // Calculate total tasks for premium plan
       let totalTasks = app.total_tasks;
       if (isPaidOrFree) {
-        if (app.domain === "fullstack" && app.duration === 6) totalTasks = 50;
-        else if (app.domain === "fullstack" && app.duration === 3) totalTasks = 25;
+        if (isPremiumSupportedDomain(app.domain) && app.duration === 6) totalTasks = 20;
+        else if (isPremiumSupportedDomain(app.domain) && app.duration === 3) totalTasks = 15;
         else if (app.duration === 6) totalTasks = 12;
         else if (app.duration === 3) totalTasks = 10;
         else if (app.duration === 2) totalTasks = 8;
@@ -1037,8 +1038,8 @@ export async function activateFreePremiumCouponServer(data: {
 
     // 2. Compute total tasks
     let totalTasks = app.total_tasks;
-    if (app.domain === "fullstack" && app.duration === 6) totalTasks = 50;
-    else if (app.domain === "fullstack" && app.duration === 3) totalTasks = 25;
+    if (isPremiumSupportedDomain(app.domain) && app.duration === 6) totalTasks = 20;
+    else if (isPremiumSupportedDomain(app.domain) && app.duration === 3) totalTasks = 15;
     else if (app.duration === 6) totalTasks = 12;
     else if (app.duration === 3) totalTasks = 10;
     else if (app.duration === 2) totalTasks = 8;

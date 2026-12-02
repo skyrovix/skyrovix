@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { getProjectDetailFn, submitProjectWorkFn, type ProjectChallengeItem } from "@/lib/projects";
 import { supabase } from "@/lib/db-client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
@@ -9,326 +10,456 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import {
-  Github, Globe, Video, FileText, ArrowLeft, Loader2,
-  AlertTriangle, UploadCloud, Info, CheckCircle2, ShieldCheck, ExternalLink
+  ArrowLeft,
+  CheckCircle2,
+  FileText,
+  Figma,
+  Github,
+  Globe,
+  Image as ImageIcon,
+  Link2,
+  Loader2,
+  AlertTriangle,
+  UploadCloud,
+  Video,
+  Sparkles,
 } from "lucide-react";
-import { FadeUp } from "@/components/motion";
 
 export const Route = createFileRoute("/_navbar-layout/projects/$id_/submit")({
   head: () => ({
     meta: [
       { title: "Submit Project Solution | Skyrovix" },
-      { name: "description", content: "Submit your Github repository, live demo, and PDF system documentation for evaluator review." },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: ProjectSubmitPage,
 });
 
+function isDesignProject(domainSlug?: string | null, industry?: string | null): boolean {
+  const s = `${domainSlug || ""} ${industry || ""}`.toLowerCase();
+  return s.includes("uiux") || s.includes("ui/ux") || s.includes("graphic");
+}
+
+function isLiveRequiredProject(domainSlug?: string | null, industry?: string | null): boolean {
+  const s = `${domainSlug || ""} ${industry || ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return (
+    s.includes("fullstack") ||
+    s.includes("mern") ||
+    s.includes("mean") ||
+    s.includes("uiux") ||
+    s.includes("mobile") ||
+    s.includes("flutter") ||
+    s.includes("android") ||
+    s.includes("reactnative")
+  );
+}
+
 function ProjectSubmitPage() {
   const { id } = Route.useParams();
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
 
+  const [projectTitle, setProjectTitle] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
   const [demoUrl, setDemoUrl] = useState("");
+  const [projectDescription, setProjectDescription] = useState("");
+  const [technologiesStr, setTechnologiesStr] = useState("");
+  const [docUrl, setDocUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
+  const [figmaUrl, setFigmaUrl] = useState("");
+  const [portfolioUrl, setPortfolioUrl] = useState("");
   const [notes, setNotes] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [screenshotFiles, setScreenshotFiles] = useState<File[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
 
-  // Auth Guard
   useEffect(() => {
     if (!loading && !user) {
-      toast.info("Please sign in to access the project submission form.");
+      toast.info("Please sign in to submit your project.");
       navigate({ to: "/auth", search: { redirect: `/projects/${id}/submit` } });
     }
   }, [user, loading, navigate, id]);
 
-  // 1. Fetch challenge details
-  const { data: project, isLoading: isProjectLoading } = useQuery({
-    queryKey: ["submit-project", id],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("project_challenges")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    }
+  const { data, isLoading } = useQuery({
+    queryKey: ["project-detail-submit", id, user?.id || "guest"],
+    enabled: Boolean(user?.id),
+    queryFn: async () => await getProjectDetailFn({ data: { id } }),
   });
 
-  // 2. Fetch user submission record
-  const { data: submission, isLoading: isSubLoading } = useQuery({
-    queryKey: ["submit-submission", project?.id, user?.id],
-    enabled: !!project?.id && !!user?.id,
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("project_submissions")
-        .select("*")
-        .eq("project_id", project!.id)
-        .eq("user_id", user!.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data ?? null;
-    }
-  });
+  const project: ProjectChallengeItem | null = (data?.project as ProjectChallengeItem) || null;
+  const submission: any = data?.submission || null;
+  const evaluation: any = data?.evaluation || null;
 
-  // Autofill form if they have already submitted/applied
   useEffect(() => {
-    if (submission) {
-      if (submission.github_url !== "pending_submission") {
-        setGithubUrl(submission.github_url || "");
-      }
-      setDemoUrl(submission.demo_url || "");
-      setVideoUrl(submission.video_url || "");
-      setNotes(submission.notes || "");
-    }
-  }, [submission]);
+    if (!project) return;
+    setProjectTitle(submission?.project_title || project.title || "");
+    setGithubUrl(submission?.github_url && submission.github_url !== "pending_submission" ? submission.github_url : "");
+    setDemoUrl(submission?.demo_url || "");
+    setProjectDescription(submission?.project_description || "");
+    setTechnologiesStr(
+      Array.isArray(submission?.technologies_used) && submission.technologies_used.length > 0
+        ? submission.technologies_used.join(", ")
+        : (project.technologies || []).join(", ")
+    );
+    setDocUrl(submission?.doc_url || "");
+    setVideoUrl(submission?.video_url || "");
+    setFigmaUrl(submission?.figma_url || "");
+    setPortfolioUrl(submission?.portfolio_url || "");
+    setNotes(submission?.notes || "");
+  }, [project, submission]);
 
-  // PDF Upload Action
-  const uploadPdfFile = async (docFile: File): Promise<string> => {
-    setUploadingDoc(true);
-    const fileExt = docFile.name.split(".").pop();
-    const fileName = `${Date.now()}.${fileExt}`;
-    const filePath = `${user!.id}/documentation/${fileName}`;
-
-    // Upload to local storage bucket "project-submissions"
-    const { data, error } = await supabase.storage
+  const uploadSingleFile = async (file: File, folder: string): Promise<{ fileName: string; fileUrl: string; fileSize: number }> => {
+    const safeName = file.name.trim().replace(/[^a-zA-Z0-9._-]/g, "_");
+    const relPath = `${user!.id}/${folder}/${Date.now()}_${safeName}`;
+    const { data: upData, error } = await supabase.storage
       .from("project-submissions")
-      .upload(filePath, docFile, { cacheControl: "3600", upsert: true });
-
+      .upload(relPath, file, { upsert: true });
     if (error) {
-      console.warn("Storage upload failed, fallback to local URL.", error);
-      setUploadingDoc(false);
-      return `/uploads/project-submissions/${filePath}`;
+      throw new Error(`Upload failed for ${file.name}: ${error.message}`);
     }
-
-    const { data: { publicUrl } } = supabase.storage
-      .from("project-submissions")
-      .getPublicUrl(filePath);
-
-    setUploadingDoc(false);
-    return publicUrl;
+    const { data: pub } = supabase.storage.from("project-submissions").getPublicUrl(upData?.path || relPath);
+    return {
+      fileName: safeName,
+      fileUrl: (upData as any)?.publicUrl || pub.publicUrl,
+      fileSize: file.size,
+    };
   };
 
-  // Submit Mutation
-  const submitSolutionMutation = useMutation({
+  const submitMutation = useMutation({
     mutationFn: async () => {
-      if (!githubUrl.trim().toLowerCase().includes("github.com")) {
-        throw new Error("Please enter a valid GitHub Repository link (must contain github.com)");
+      if (!project) throw new Error("Project details not loaded.");
+      const uploadedFiles: Array<{
+        fileType: "documentation" | "screenshot" | "asset";
+        fileName: string;
+        fileUrl: string;
+        fileSize?: number;
+      }> = [];
+
+      let resolvedDocUrl = docUrl.trim();
+      const screenshotUrls: string[] = Array.isArray(submission?.screenshots_json)
+        ? [...submission.screenshots_json]
+        : [];
+
+      if (docFile || screenshotFiles.length > 0) {
+        setUploadingFiles(true);
+        try {
+          if (docFile) {
+            const uploadedDoc = await uploadSingleFile(docFile, "docs");
+            resolvedDocUrl = uploadedDoc.fileUrl;
+            uploadedFiles.push({
+              fileType: "documentation",
+              fileName: uploadedDoc.fileName,
+              fileUrl: uploadedDoc.fileUrl,
+              fileSize: uploadedDoc.fileSize,
+            });
+          }
+          for (const imgFile of screenshotFiles) {
+            const uploadedImg = await uploadSingleFile(imgFile, "screenshots");
+            screenshotUrls.push(uploadedImg.fileUrl);
+            uploadedFiles.push({
+              fileType: "screenshot",
+              fileName: uploadedImg.fileName,
+              fileUrl: uploadedImg.fileUrl,
+              fileSize: uploadedImg.fileSize,
+            });
+          }
+        } finally {
+          setUploadingFiles(false);
+        }
       }
 
-      let docUrl = submission?.doc_url || "";
-      if (file) {
-        docUrl = await uploadPdfFile(file);
-      }
+      const technologiesUsed = technologiesStr
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
 
-      // Update or Upsert the submission details
-      const { data, error } = await (supabase as any)
-        .from("project_submissions")
-        .upsert({
-          project_id: project!.id,
-          user_id: user!.id,
-          github_url: githubUrl,
-          demo_url: demoUrl || null,
-          doc_url: docUrl || null,
-          video_url: videoUrl || null,
-          notes: notes || null,
-          status: "pending",
-          updated_at: new Date().toISOString()
-        }, { onConflict: "project_id,user_id" })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      return await submitProjectWorkFn({
+        data: {
+          projectId: project.id,
+          projectTitle: projectTitle.trim(),
+          projectDescription: projectDescription.trim(),
+          technologiesUsed,
+          githubUrl: githubUrl.trim() || undefined,
+          demoUrl: demoUrl.trim() || undefined,
+          docUrl: resolvedDocUrl || undefined,
+          videoUrl: videoUrl.trim() || undefined,
+          figmaUrl: figmaUrl.trim() || undefined,
+          portfolioUrl: portfolioUrl.trim() || undefined,
+          screenshots: screenshotUrls,
+          notes: notes.trim() || undefined,
+          uploadedFiles,
+        },
+      });
     },
-    onSuccess: () => {
-      toast.success("Solution submitted successfully for review!");
-      queryClient.invalidateQueries({ queryKey: ["project-submission", project?.id, user?.id] });
-      queryClient.invalidateQueries({ queryKey: ["submit-submission", project?.id, user?.id] });
-      navigate({ to: `/projects/${id}` });
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["project-detail", id] });
+      qc.invalidateQueries({ queryKey: ["my-projects-dashboard"] });
+      qc.invalidateQueries({ queryKey: ["project-catalog"] });
+      toast.success(
+        res.isResubmission
+          ? `Revision #${res.revisionCount} submitted successfully!`
+          : "Project submitted successfully! Admin has been notified."
+      );
+      navigate({ to: "/dashboard", search: { tab: "projects" } });
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to submit project solution.");
-    }
+      toast.error(err?.message || "Failed to submit project.");
+    },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!githubUrl.trim()) return toast.warning("GitHub URL is required.");
-    submitSolutionMutation.mutate();
-  };
-
-  if (loading || isProjectLoading || isSubLoading) {
+  if (loading || isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
-        <Loader2 className="size-8 animate-spin text-blue-500" />
-        <p className="text-sm text-muted-foreground">Loading submission dashboard...</p>
+      <div className="min-h-[65vh] flex items-center justify-center bg-[#FAF8F5]">
+        <Loader2 className="size-8 animate-spin text-[#7c3aed]" />
       </div>
     );
   }
 
   if (!project) return null;
 
+  const isDesign = isDesignProject(project.domain_slug, project.industry);
+  const liveRequired = isLiveRequiredProject(project.domain_slug, project.industry);
+  const isRevision = submission?.status === "revision_required" || submission?.status === "rejected";
+
   return (
-    <div className="w-full min-h-screen bg-[#fafbfc] dark:bg-[#070a13] text-foreground pb-20 pt-8 sm:pt-12">
-      <div className="max-w-xl mx-auto px-4">
-        
-        {/* Back Link */}
-        <div className="mb-6">
-          <Link to="/projects/$id" params={{ id }} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-4" /> Back to Project Details
+    <div className="w-full min-h-screen bg-[#FAF8F5] text-[#0f172a] py-10 px-4">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            to="/projects/$id"
+            params={{ id: project.id }}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0f172a]"
+          >
+            <ArrowLeft className="size-3.5" /> Back to Project Specification
           </Link>
+          <Badge className="rounded-xl bg-purple-50 text-[#7c3aed] border-purple-200 text-xs font-bold">
+            {project.domain_name}
+          </Badge>
         </div>
 
-        <FadeUp>
-          <Card className="border border-border/50 bg-white/70 dark:bg-[#0f172a]/70 backdrop-blur shadow-xl rounded-2xl">
-            <CardHeader className="pb-4 border-b border-border/20 bg-muted/10">
-              <CardTitle className="text-lg font-extrabold flex items-center gap-2">
-                Submit Solution
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Challenge ID: {project.project_id} &bull; {project.title}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              
-              <form onSubmit={handleSubmit} className="space-y-6">
-                
-                {/* GitHub link input */}
+        {isRevision && evaluation?.feedback && (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3">
+            <AlertTriangle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-xs text-amber-900 space-y-1">
+              <p className="font-extrabold">Revision Feedback from Reviewer</p>
+              <p className="leading-relaxed">{evaluation.feedback}</p>
+            </div>
+          </div>
+        )}
+
+        <Card className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-[#0f172a] to-[#1e1b4b] text-white p-6">
+            <CardTitle className="text-xl font-extrabold flex items-center gap-2">
+              <Sparkles className="size-5 text-[#f95c4b]" />
+              {isRevision ? "Resubmit Project Solution" : "Submit Project Solution"}
+            </CardTitle>
+            <CardDescription className="text-slate-300 text-xs mt-1">
+              Challenge: {project.title} ({project.project_id})
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="p-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitMutation.mutate();
+              }}
+              className="space-y-5"
+            >
+              {/* Project Title */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-[#0f172a]">Project Title *</Label>
+                <Input
+                  required
+                  value={projectTitle}
+                  onChange={(e) => setProjectTitle(e.target.value)}
+                  placeholder="Your implemented project title"
+                  className="rounded-xl h-10 text-sm"
+                />
+              </div>
+
+              {/* Project Description */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-[#0f172a]">Project Description & Architecture Overview *</Label>
+                <Textarea
+                  required
+                  rows={4}
+                  value={projectDescription}
+                  onChange={(e) => setProjectDescription(e.target.value)}
+                  placeholder="Describe what you built, architecture decisions, key features, and challenges solved..."
+                  className="rounded-xl text-sm"
+                />
+              </div>
+
+              {/* Technologies Used */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-[#0f172a]">Technologies Used (comma-separated) *</Label>
+                <Input
+                  required
+                  value={technologiesStr}
+                  onChange={(e) => setTechnologiesStr(e.target.value)}
+                  placeholder="React, TypeScript, Node.js, MySQL, Tailwind CSS"
+                  className="rounded-xl h-10 text-sm"
+                />
+              </div>
+
+              {/* GitHub & Live Deployment URLs */}
+              <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="githubUrl" className="text-xs font-bold text-foreground flex items-center gap-1">
-                    <Github className="size-4" /> GitHub Repository URL <span className="text-rose-500">*</span>
+                  <Label className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                    <Github className="size-3.5 text-[#7c3aed]" />
+                    GitHub Repository URL {isDesign ? "(optional)" : "*"}
                   </Label>
                   <Input
-                    id="githubUrl"
                     type="url"
+                    required={!isDesign}
                     value={githubUrl}
                     onChange={(e) => setGithubUrl(e.target.value)}
-                    placeholder="https://github.com/username/repository"
-                    className="rounded-xl text-xs h-10 border-border/50"
-                    required
+                    placeholder="https://github.com/username/project"
+                    className="rounded-xl h-10 text-sm"
                   />
-                  <p className="text-[10px] text-muted-foreground">Make sure the repository is public and contains your solution code.</p>
                 </div>
 
-                {/* Demo link input */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="demoUrl" className="text-xs font-bold text-foreground flex items-center gap-1">
-                    <Globe className="size-4 text-blue-500" /> Live Demo URL
+                  <Label className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                    <Globe className="size-3.5 text-[#f95c4b]" />
+                    Live Deployment URL {liveRequired && !isDesign ? "* (Compulsory)" : "(recommended)"}
                   </Label>
                   <Input
-                    id="demoUrl"
                     type="url"
+                    required={liveRequired && !isDesign}
                     value={demoUrl}
                     onChange={(e) => setDemoUrl(e.target.value)}
-                    placeholder="https://your-app.vercel.app"
-                    className="rounded-xl text-xs h-10 border-border/50"
+                    placeholder="https://your-project.vercel.app"
+                    className="rounded-xl h-10 text-sm"
                   />
                 </div>
+              </div>
 
-                {/* System documentation PDF upload */}
-                <div className="space-y-2">
-                  <Label className="text-xs font-bold text-foreground flex items-center gap-1">
-                    <FileText className="size-4 text-blue-500" /> System Design & Documentation (PDF)
-                  </Label>
-                  
-                  <div className="flex flex-col items-center justify-center border border-dashed border-border/60 rounded-xl p-6 bg-muted/10 hover:bg-muted/20 transition-colors relative cursor-pointer">
-                    <UploadCloud className="size-8 text-blue-500/70 mb-2" />
-                    <span className="text-xs text-muted-foreground font-semibold">
-                      {file ? file.name : "Choose PDF file or drag it here"}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/60 mt-1">PDF file format only (Max 10MB)</span>
-                    <input
-                      type="file"
-                      accept=".pdf"
-                      onChange={(e) => setFile(e.target.files?.[0] || null)}
-                      className="absolute inset-0 opacity-0 cursor-pointer"
-                    />
-                  </div>
-                  {submission?.doc_url && (
-                    <div className="flex justify-between items-center text-[10px] bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 border border-emerald-500/10 p-2.5 rounded-lg">
-                      <span className="font-semibold truncate pr-2">Current document active</span>
-                      <a href={submission.doc_url} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-0.5 font-bold">
-                        View <ExternalLink className="size-3" />
-                      </a>
+              {/* UI/UX & Graphic Design Extra Fields */}
+              {isDesign && (
+                <div className="rounded-2xl border border-purple-200 bg-purple-50/40 p-4 space-y-4">
+                  <p className="text-xs font-extrabold text-[#7c3aed] flex items-center gap-1.5">
+                    <Figma className="size-4" /> UI/UX & Graphic Design Showcase Links
+                  </p>
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-bold text-[#0f172a]">Figma URL *</Label>
+                      <Input
+                        type="url"
+                        required={!portfolioUrl && !demoUrl}
+                        value={figmaUrl}
+                        onChange={(e) => setFigmaUrl(e.target.value)}
+                        placeholder="https://www.figma.com/file/..."
+                        className="rounded-xl h-10 text-sm bg-white"
+                      />
                     </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-bold text-[#0f172a] flex items-center gap-1">
+                        <Link2 className="size-3.5" /> Portfolio / Behance / Dribbble URL
+                      </Label>
+                      <Input
+                        type="url"
+                        value={portfolioUrl}
+                        onChange={(e) => setPortfolioUrl(e.target.value)}
+                        placeholder="https://www.behance.net/gallery/..."
+                        className="rounded-xl h-10 text-sm bg-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Documentation URL or PDF File Upload */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                    <FileText className="size-3.5 text-slate-600" /> Documentation URL (or upload PDF)
+                  </Label>
+                  <Input
+                    type="url"
+                    value={docUrl}
+                    onChange={(e) => setDocUrl(e.target.value)}
+                    placeholder="https://docs.google.com/... or Notion URL"
+                    className="rounded-xl h-10 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                    <UploadCloud className="size-3.5 text-[#7c3aed]" /> Documentation PDF Upload
+                  </Label>
+                  <Input
+                    type="file"
+                    accept=".pdf,.txt,.zip"
+                    onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+                    className="rounded-xl h-10 text-xs cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {/* Project Screenshots & Optional Demo Video */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                    <ImageIcon className="size-3.5 text-[#f95c4b]" /> Project Screenshots (PNG/JPG/WEBP)
+                  </Label>
+                  <Input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    multiple
+                    onChange={(e) => setScreenshotFiles(Array.from(e.target.files || []))}
+                    className="rounded-xl h-10 text-xs cursor-pointer"
+                  />
+                  {screenshotFiles.length > 0 && (
+                    <p className="text-[11px] text-emerald-700 font-semibold">
+                      {screenshotFiles.length} screenshot(s) ready to upload
+                    </p>
                   )}
                 </div>
 
-                {/* Video Demo link */}
                 <div className="space-y-1.5">
-                  <Label htmlFor="videoUrl" className="text-xs font-bold text-foreground flex items-center gap-1">
-                    <Video className="size-4 text-rose-500" /> Video Presentation URL
+                  <Label className="text-xs font-bold text-[#0f172a] flex items-center gap-1.5">
+                    <Video className="size-3.5 text-slate-600" /> Demo Video URL (optional)
                   </Label>
                   <Input
-                    id="videoUrl"
                     type="url"
                     value={videoUrl}
                     onChange={(e) => setVideoUrl(e.target.value)}
-                    placeholder="https://youtube.com/... or Loom link"
-                    className="rounded-xl text-xs h-10 border-border/50"
+                    placeholder="https://www.loom.com/share/... or YouTube"
+                    className="rounded-xl h-10 text-sm"
                   />
                 </div>
+              </div>
 
-                {/* Notes to evaluator */}
-                <div className="space-y-1.5">
-                  <Label htmlFor="notes" className="text-xs font-bold text-foreground">
-                    Notes for Evaluators
-                  </Label>
-                  <Textarea
-                    id="notes"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Add credentials, key highlights, or comments for the evaluation team..."
-                    className="rounded-xl text-xs min-h-[90px] border-border/50"
-                  />
-                </div>
+              {/* Additional Notes */}
+              <div className="space-y-1.5">
+                <Label className="text-xs font-bold text-[#0f172a]">Additional Reviewer Notes (optional)</Label>
+                <Textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Test credentials, setup highlights, or changes made in this revision..."
+                  className="rounded-xl text-sm"
+                />
+              </div>
 
-                {/* Notice info */}
-                <div className="rounded-xl border border-blue-500/10 bg-blue-500/5 p-3.5 text-xs text-muted-foreground flex gap-2.5">
-                  <Info className="size-4 text-blue-500 shrink-0 mt-0.5" />
-                  <p className="leading-relaxed text-[10px]">
-                    Submitting this solution initiates the evaluation lifecycle. You can re-submit modifications at any time prior to the grading phase.
-                  </p>
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-3 pt-2">
-                  <Button
-                    type="button"
-                    asChild
-                    variant="outline"
-                    className="flex-1 rounded-xl text-xs h-11 border-border/50 hover:bg-muted/80"
-                  >
-                    <Link to="/projects/$id" params={{ id }}>
-                      Cancel
-                    </Link>
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={submitSolutionMutation.isPending || uploadingDoc}
-                    className="flex-1 rounded-xl text-xs h-11 brand-gradient text-white border-0 font-semibold shadow hover:opacity-95"
-                  >
-                    {submitSolutionMutation.isPending || uploadingDoc ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      "Submit Solution"
-                    )}
-                  </Button>
-                </div>
-
-              </form>
-
-            </CardContent>
-          </Card>
-        </FadeUp>
-
+              <Button
+                type="submit"
+                disabled={submitMutation.isPending || uploadingFiles}
+                className="w-full h-12 rounded-xl bg-gradient-to-r from-[#f95c4b] to-[#7c3aed] text-white font-extrabold text-sm shadow-md hover:opacity-95 cursor-pointer"
+              >
+                {submitMutation.isPending || uploadingFiles ? (
+                  <><Loader2 className="size-4 animate-spin mr-2" /> {uploadingFiles ? "Uploading files..." : "Submitting Project..."}</>
+                ) : (
+                  <><CheckCircle2 className="size-4 mr-2" /> {isRevision ? "Resubmit Project for Review" : "Submit Project for Evaluation"}</>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

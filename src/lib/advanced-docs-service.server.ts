@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { dbQuery } from "./db.server";
-import { getDomain } from "./constants";
+import { getDomain, isPremiumSupportedDomain } from "./constants";
 import type { AdvancedDocType, AdvancedDocMetadata, AdvancedDocData } from "@/components/advanced-pdf-docs";
 
 export const ADVANCED_DOC_DOMAINS = ["fullstack", "mernstack", "meanstack"] as const;
@@ -176,7 +176,7 @@ export async function getStudentAdvancedDocsDataServer(
     [applicationId]
   );
   const approvedTasks = Number(subQuery.rows?.[0]?.approved_count) || 0;
-  const totalTasks = Number(app.total_tasks) || (planType === "premium" && domainNorm === "fullstack" ? (durationMonths === 6 ? 50 : (durationMonths === 3 ? 25 : 5)) : 5);
+  const totalTasks = Number(app.total_tasks) || (planType === "premium" && isPremiumSupportedDomain(domainNorm) ? (durationMonths === 6 ? 20 : (durationMonths === 3 ? 15 : 5)) : 5);
 
   const isCompleted =
     app.status === "completed" ||
@@ -489,7 +489,7 @@ export async function getAdminAdvancedDocsDataServer(filters?: {
     const domainName = getFullDomainName(domainNorm);
     const approvedTasks = Number(r.approved_tasks) || 0;
     const planType = r.plan_type?.trim().toLowerCase() === "premium" ? "premium" : "standard";
-    const totalTasks = Number(r.total_tasks) || (planType === "premium" && domainNorm === "fullstack" ? (Number(r.duration) === 6 ? 50 : (Number(r.duration) === 3 ? 25 : 5)) : 5);
+    const totalTasks = Number(r.total_tasks) || (planType === "premium" && isPremiumSupportedDomain(domainNorm) ? (Number(r.duration) === 6 ? 50 : (Number(r.duration) === 3 ? 25 : 5)) : 5);
     const isCompleted =
       r.status === "completed" ||
       r.all_tasks_verified === 1 ||
@@ -656,7 +656,7 @@ export async function adminGenerateDocumentServer(input: {
     [applicationId]
   );
   const approvedTasks = Number(subQuery.rows?.[0]?.approved_count) || 0;
-  const totalTasks = Number(app.total_tasks) || (planType === "premium" && domainNorm === "fullstack" ? (durationMonths === 6 ? 50 : (durationMonths === 3 ? 25 : 5)) : 5);
+  const totalTasks = Number(app.total_tasks) || (planType === "premium" && isPremiumSupportedDomain(domainNorm) ? (durationMonths === 6 ? 20 : (durationMonths === 3 ? 15 : 5)) : 5);
   const isCompleted =
     app.status === "completed" ||
     app.all_tasks_verified === 1 ||

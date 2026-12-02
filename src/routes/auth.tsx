@@ -8,9 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Logo } from "@/components/Logo";
 import { toast } from "sonner";
-import { GraduationCap, Sparkles, ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
+import { GraduationCap, Sparkles, ArrowRight, Loader2, Eye, EyeOff, Gift } from "lucide-react";
 import { useLoginTracker } from "@/lib/use-login-tracker";
 import { getProductionAuthRedirectUrl, getPublicSiteUrl, getForgotPasswordUrl } from "@/lib/constants";
+import { attachReferralAfterSignupFn, getStoredReferralAttribution, saveReferralAttribution } from "@/lib/earn-learn";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -34,11 +35,16 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
+  const [referralCodeInput, setReferralCodeInput] = useState("");
   const { startTracking } = useLoginTracker();
 
   const checkRoleAndRedirect = async (userId: string, userEmail?: string, appMetadata?: any) => {
     const email = (userEmail || "").trim().toLowerCase();
-    if (email === "hariharan@skyrovix.com" || appMetadata?.role === "admin") {
+    const role = String(appMetadata?.role || "").trim().toLowerCase();
+    if (
+      email === "hariharan@skyrovix.com" ||
+      ["super_admin", "admin", "mentor", "finance_admin", "support"].includes(role)
+    ) {
       window.location.href = "/admin";
       return;
     }
@@ -55,12 +61,30 @@ function AuthPage() {
       }
       if (dirty) window.history.replaceState({}, "", url.pathname + (url.search ? url.search : "") + url.hash);
 
+      const urlRef = url.searchParams.get("ref");
+      const attr = getStoredReferralAttribution();
+      if (urlRef) {
+        const cleanRef = urlRef.trim().toUpperCase();
+        setReferralCodeInput(cleanRef);
+        saveReferralAttribution({
+          referralCode: cleanRef,
+          campaignSlug: url.searchParams.get("c") || attr?.campaignSlug || null,
+          sourcePlatform: url.searchParams.get("platform") || attr?.sourcePlatform || null,
+        });
+      } else if (attr?.referralCode) {
+        setReferralCodeInput(attr.referralCode);
+      }
+
       // Fast check from local storage
       const stored = localStorage.getItem("skyrovix_auth_session");
       if (stored) {
         try {
           const u = JSON.parse(stored).user;
-          if (u?.email === "hariharan@skyrovix.com" || u?.app_metadata?.role === "admin") {
+          const r = String(u?.app_metadata?.role || "").toLowerCase();
+          if (
+            u?.email === "hariharan@skyrovix.com" ||
+            ["super_admin", "admin", "mentor", "finance_admin", "support"].includes(r)
+          ) {
             window.location.href = "/admin";
             return;
           }
@@ -103,12 +127,46 @@ function AuthPage() {
   const signUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    const fullName = String(fd.get("name") || "").trim();
+    const email = String(fd.get("email") || "").trim();
+    const manualRefCode = String(fd.get("referralCode") || referralCodeInput || "").trim().toUpperCase();
     setLoading(true);
     const { data, error } = await supabase.auth.signUp({
-      email: String(fd.get("email")),
+      email,
       password: String(fd.get("password")),
-      options: { emailRedirectTo: getProductionAuthRedirectUrl(), data: { full_name: String(fd.get("name")) } },
+      options: { emailRedirectTo: getProductionAuthRedirectUrl(), data: { full_name: fullName } },
     });
+
+    if (!error && data?.user?.id) {
+      const attr = getStoredReferralAttribution();
+      const effectiveRefCode = manualRefCode || attr?.referralCode || null;
+      if (effectiveRefCode || attr?.campaignSlug) {
+        if (manualRefCode) {
+          saveReferralAttribution({
+            referralCode: manualRefCode,
+            campaignSlug: attr?.campaignSlug || null,
+            sourcePlatform: attr?.sourcePlatform || "direct",
+          });
+        }
+        try {
+          await attachReferralAfterSignupFn({
+            data: {
+              referredUserId: data.user.id,
+              referredEmail: email,
+              referredName: fullName,
+              referralCode: effectiveRefCode,
+              campaignSlug: attr?.campaignSlug || null,
+              sourcePlatform: attr?.sourcePlatform || "direct",
+              attributionToken: attr?.attributionToken || null,
+              landingUrl: attr?.landingUrl || (typeof window !== "undefined" ? window.location.href : null),
+            },
+          });
+        } catch (refErr) {
+          console.warn("[Auth signUp] Referral attach skipped:", refErr);
+        }
+      }
+    }
+
     setLoading(false);
     if (error) return toast.error(error.message);
 
@@ -285,6 +343,19 @@ function AuthPage() {
                         {showSignUpPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
                     </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <Gift className="size-3.5 text-primary" /> Referral Code (Optional)
+                    </Label>
+                    <Input
+                      name="referralCode"
+                      type="text"
+                      value={referralCodeInput}
+                      onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                      placeholder="e.g. SKY2026A101 (get referral discount)"
+                      className="mt-1.5 h-11 rounded-xl border-border/60 bg-white font-mono uppercase tracking-wider text-xs"
+                    />
                   </div>
                   <Button type="submit" className="w-full brand-gradient text-white border-0 h-11 rounded-2xl font-bold gap-1.5 shadow-lg shadow-[#07284a]/15 mt-2" disabled={loading}>
                     {loading ? <Loader2 className="size-4 animate-spin" /> : <>Register Account <GraduationCap className="size-4" /></>}

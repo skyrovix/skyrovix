@@ -5,12 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DOMAINS, DURATIONS, durationConfig, getDomainTaskCount, generateInternId, getDomain, getAvailableDurations } from "@/lib/constants";
+import { DOMAINS, DURATIONS, durationConfig, getDomainTaskCount, generateInternId, getDomain, getAvailableDurations, isPremiumSupportedDomain } from "@/lib/constants";
 import { validateCoupon } from "@/lib/coupons";
 import { supabase } from "@/lib/db-client";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { getPublicFeeSettings, submitApplicationServer, type PublicFeeSettings } from "@/lib/fee-service";
+import { getStoredReferralAttribution } from "@/lib/earn-learn";
 import { toast } from "sonner";
 import { Loader2, CheckCircle2, Sparkles, IndianRupee, Crown, Lock, Check, ShieldCheck, Gift } from "lucide-react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -74,7 +75,7 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
     if (!couponCode.trim()) return;
     setValidatingCoupon(true);
     try {
-      const result = await validateCoupon(couponCode.trim(), applyDomain || undefined);
+      const result = await validateCoupon(couponCode.trim(), applyDomain || undefined, baseFee, user?.id);
       if (result.valid) {
         setCouponApplied({
           code: result.code!,
@@ -82,10 +83,10 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
           discountValue: Number(result.discountValue || 0),
           discount: result.discountType === "percentage" ? `${result.discountValue}% OFF` : `₹${result.discountValue} OFF`,
         });
-        toast.success(`Coupon applied! ${result.discountType === "percentage" ? `${result.discountValue}%` : `₹${result.discountValue}`} discount`);
+        toast.success(`${result.label || "Code"} applied! Save ₹${result.discountAmount}`);
       } else {
         setCouponApplied(null);
-        toast.error(result.error || "Invalid coupon");
+        toast.error(result.error || "Invalid coupon or referral code");
       }
     } catch {
       toast.error("Failed to validate coupon");
@@ -126,13 +127,15 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
 
   const handleDurationChange = (val: number) => {
     setApplyDuration(val);
-    if (!isPremiumPlanGlobalEnabled || currentDomain !== "fullstack" || (val !== 3 && val !== 6)) {
+    if (isPremiumPlanGlobalEnabled && isPremiumSupportedDomain(currentDomain) && (val === 3 || val === 6)) {
+      setPlanType("premium");
+    } else {
       setPlanType("standard");
     }
   };
 
   const isPremiumEligible =
-    isPremiumPlanGlobalEnabled && currentDomain === "fullstack" && (applyDuration === 3 || applyDuration === 6);
+    isPremiumPlanGlobalEnabled && isPremiumSupportedDomain(currentDomain) && (applyDuration === 3 || applyDuration === 6);
   const isPremiumTrack = isPremiumEligible && planType === "premium";
   const standardFee = feeSettings?.applicationFee?.isEnabled && feeSettings.applicationFee.amount > 0
     ? feeSettings.applicationFee.amount
@@ -174,9 +177,8 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
     const currentDomain = defaultDomain || applyDomain;
     const effectivePlan =
       isPremiumPlanGlobalEnabled &&
-      currentDomain === "fullstack" &&
-      (applyDuration === 3 || applyDuration === 6) &&
-      planType === "premium"
+      isPremiumSupportedDomain(currentDomain) &&
+      (applyDuration === 3 || applyDuration === 6)
         ? "premium"
         : "standard";
 
@@ -230,6 +232,7 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
       const studentFullName = String(fd.get("full_name"));
       const studentPhone = String(fd.get("phone"));
 
+      const attr = getStoredReferralAttribution();
       const appResult = await submitApplicationServer({
         data: {
           userId: currentUser.id,
@@ -245,6 +248,9 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
           year: String(fd.get("year")),
           photoUrl: photo_url,
           couponCode: couponApplied?.code ?? null,
+          referralCode: attr?.referralCode ?? null,
+          campaignSlug: attr?.campaignSlug ?? null,
+          sourcePlatform: attr?.sourcePlatform ?? null,
           country,
           state,
           district,
@@ -524,7 +530,7 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
                 value={applyDomain}
                 onValueChange={(val) => {
                   setApplyDomain(val);
-                  if (isPremiumPlanGlobalEnabled && val === "fullstack" && (applyDuration === 3 || applyDuration === 6)) {
+                  if (isPremiumPlanGlobalEnabled && isPremiumSupportedDomain(val) && (applyDuration === 3 || applyDuration === 6)) {
                     setPlanType("premium");
                   } else {
                     setPlanType("standard");
@@ -543,235 +549,101 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
               </Select>
             </div>
           )}
-          <div className="col-span-2">
-            <Label className="text-xs sm:text-sm font-semibold">
-              Internship Duration
-            </Label>
-            <div className="mt-1 grid gap-1.5 sm:gap-2 grid-cols-2 sm:grid-cols-4">
-              {availableDurations.map((d) => (
-                <button
-                  key={d.value}
-                  type="button"
-                  onClick={() => handleDurationChange(d.value)}
-                  className={`rounded-xl border p-2 sm:p-3 text-left transition-all cursor-pointer ${
-                    applyDuration === d.value
-                      ? "border-[#f95c4b] bg-[#f95c4b]/10 dark:border-[#ee9590] dark:bg-[#f95c4b]/15 ring-1 ring-[#f95c4b]/30"
-                      : "border-border/60 bg-white/50 dark:bg-[#0f172a]/50 hover:border-border"
-                  }`}
-                >
-                  <p className="text-xs sm:text-sm font-semibold">{d.label}</p>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">{d.desc}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* ─── Choose Your Internship Plan Section ─── */}
-          <div className="col-span-2 border-t border-border/40 pt-3 mt-1">
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
-                  <Sparkles className="size-4 text-primary" /> Internship Plan &amp; Benefits
-                </h4>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {isPremiumPlanGlobalEnabled && currentDomain === "fullstack" && (applyDuration === 3 || applyDuration === 6)
-                    ? `₹${premiumFee} Full Stack Intensive Track with 25/50 Real-World Deployed Projects & LOR for Selected Students.`
-                    : `₹${standardFee} Common Standard Track with sequential tasks, mentor review & official certificate.`}
-                </p>
-              </div>
-              {isPremiumTrack && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-indigo-600 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-white shadow-xs">
-                  <Crown className="size-3" /> Full Stack Intensive
-                </span>
-              )}
-            </div>
-
-            {isPremiumPlanGlobalEnabled && currentDomain === "fullstack" ? (
-              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
-                {/* Standard Plan Card */}
-                <div
-                  onClick={() => setPlanType("standard")}
-                  className={`rounded-2xl border p-3.5 transition-all cursor-pointer flex flex-col justify-between ${
-                    !isPremiumTrack
-                      ? "border-[#f95c4b] bg-gradient-to-br from-[#f95c4b]/5 via-white to-orange-50/30 dark:from-[#f95c4b]/10 dark:via-slate-900 dark:to-slate-800 ring-2 ring-[#f95c4b]/25 shadow-sm"
-                      : "border-border/60 bg-white/40 dark:bg-slate-900/40 hover:border-border"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="size-7 rounded-lg bg-blue-600/10 text-[#f95c4b] dark:text-blue-400 flex items-center justify-center font-bold text-xs">
-                          S
-                        </div>
-                        <span className="font-bold text-sm text-foreground">Standard Track (₹{standardFee} Common)</span>
-                      </div>
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                        ₹{standardFee}
-                      </span>
-                    </div>
-
-                    <p className="text-[11px] font-semibold text-foreground mt-2">
-                      {applyDuration === 1
-                        ? "5 structured tasks"
-                        : applyDuration === 2
-                        ? "8 structured tasks"
-                        : applyDuration === 3
-                        ? "10 structured tasks"
-                        : "12 structured tasks"}
-                    </p>
-
-                    <ul className="mt-2 space-y-1 text-[10.5px] text-muted-foreground leading-snug">
-                      <li className="flex items-center gap-1.5">
-                        <Check className="size-3 text-emerald-600 shrink-0" />
-                        <span>Official Offer Letter &amp; Student ID Card</span>
-                      </li>
-                      <li className="flex items-center gap-1.5">
-                        <Check className="size-3 text-emerald-600 shrink-0" />
-                        <span>Task verification &amp; mentor evaluation</span>
-                      </li>
-                      <li className="flex items-center gap-1.5">
-                        <Check className="size-3 text-emerald-600 shrink-0" />
-                        <span>QR-Verified Certificate upon completion &amp; approval</span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="mt-3 pt-2 border-t border-border/40 flex items-center justify-between text-[10.5px]">
-                    <span className="text-muted-foreground">Standard Curriculum:</span>
-                    <span className="font-semibold text-foreground">₹{standardFee} Common</span>
-                  </div>
-                </div>
-
-                {/* Full Stack 3M & 6M Premium Intensive Track Card */}
-                <div
-                  onClick={() => {
-                    if (applyDuration === 1 || applyDuration === 2) {
-                      toast.info(`Select 3-Month or 6-Month duration above to unlock the ₹${premiumFee} Intensive Track with 25/50 Projects & LOR.`);
-                      return;
-                    }
+          <div className="col-span-2 grid gap-3 sm:grid-cols-2 border-t border-border/40 pt-3 mt-1 w-full min-w-0">
+            <div className="min-w-0 w-full">
+              <Label className="text-xs sm:text-sm font-semibold">
+                Internship Plan <span className="text-[#f95c4b]">*</span>
+              </Label>
+              <Select
+                value={isPremiumTrack ? "premium" : "standard"}
+                onValueChange={(val) => {
+                  if (val === "premium") {
                     setPlanType("premium");
-                  }}
-                  className={`rounded-2xl border p-3.5 transition-all flex flex-col justify-between ${
-                    applyDuration === 1 || applyDuration === 2
-                      ? "border-border/40 bg-slate-100/50 dark:bg-slate-900/30 opacity-60 cursor-not-allowed"
-                      : isPremiumTrack
-                      ? "border-indigo-500 bg-gradient-to-br from-indigo-50/70 via-purple-50/30 to-white dark:from-indigo-950/40 dark:via-purple-950/20 dark:to-slate-900 ring-2 ring-indigo-500/40 shadow-md cursor-pointer"
-                      : "border-border/60 bg-white/40 dark:bg-slate-900/40 hover:border-indigo-300 dark:hover:border-indigo-800 cursor-pointer"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="size-7 rounded-lg bg-gradient-to-br from-amber-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                          <Crown className="size-4" />
-                        </div>
-                        <span className="font-bold text-sm text-foreground flex items-center gap-1">
-                          Full Stack Intensive Track (3M / 6M)
-                        </span>
-                      </div>
-                      <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">
-                        ₹{premiumFee}
-                      </span>
-                    </div>
-
-                    {applyDuration === 1 || applyDuration === 2 ? (
-                      <div className="mt-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[10.5px] text-amber-800 dark:text-amber-300 flex items-start gap-1.5 leading-snug">
-                        <Lock className="size-3.5 shrink-0 mt-0.5 text-amber-600" />
-                        <span>Select 3-Month (25 tasks) or 6-Month (50 tasks) above to unlock the ₹{premiumFee} Track with LOR.</span>
-                      </div>
+                    if (applyDuration < 3) setApplyDuration(3);
+                  } else {
+                    setPlanType("standard");
+                    if (isPremiumPlanGlobalEnabled && isPremiumSupportedDomain(currentDomain) && applyDuration >= 3) {
+                      setApplyDuration(1);
+                    }
+                  }
+                }}
+                required
+              >
+                <SelectTrigger className="mt-1 w-full min-w-0 max-w-full overflow-hidden rounded-xl h-10 text-sm">
+                  <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden text-left [&_span]:truncate [&_span]:block">
+                    {isPremiumTrack ? (
+                      <Crown className="size-3.5 text-amber-500 shrink-0" />
                     ) : (
-                      <>
-                        <p className="text-[11px] font-semibold text-foreground mt-2">
-                          {applyDuration === 3 ? "25 Real-World Deployed Projects" : "50 Real-World Deployed Projects"}
-                        </p>
-
-                        <ul className="mt-2 space-y-1 text-[10.5px] text-muted-foreground leading-snug">
-                          <li className="flex items-center gap-1.5">
-                            <Check className="size-3 text-indigo-600 shrink-0 font-bold" />
-                            <span className="font-bold text-foreground">
-                              {applyDuration === 3 ? "25 Real-World Deployment Tasks (Live URL)" : "50 Real-World Deployment Tasks (Live URL)"}
-                            </span>
-                          </li>
-                          <li className="flex items-center gap-1.5">
-                            <Check className="size-3 text-amber-600 shrink-0 font-bold" />
-                            <span className="font-bold text-foreground">
-                              Letter of Recommendation (LOR) for Selected Top Performers
-                            </span>
-                          </li>
-                          <li className="flex items-center gap-1.5">
-                            <Check className="size-3 text-indigo-600 shrink-0 font-bold" />
-                            <span className="font-bold text-foreground">Complete Architecture Blueprints &amp; Live Deployment</span>
-                          </li>
-                          <li className="flex items-center gap-1.5">
-                            <Check className="size-3 text-indigo-600 shrink-0 font-bold" />
-                            <span className="font-bold text-foreground">Curated Course References &amp; Top YouTube Channel Guides</span>
-                          </li>
-                          <li className="flex items-center gap-1.5">
-                            <Check className="size-3 text-indigo-600 shrink-0" />
-                            <span>Production Deployment Verified Credential</span>
-                          </li>
-                        </ul>
-                      </>
+                      <Sparkles className="size-3.5 text-[#f95c4b] shrink-0" />
                     )}
+                    <SelectValue placeholder="Select Internship Plan" />
                   </div>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="standard">
+                    {isPremiumPlanGlobalEnabled && isPremiumSupportedDomain(currentDomain)
+                      ? `Standard Plan (1–2M · ₹${standardFee})`
+                      : `Standard Plan (1–6M · ₹${standardFee})`}
+                  </SelectItem>
+                  {isPremiumPlanGlobalEnabled && isPremiumSupportedDomain(currentDomain) && (
+                    <SelectItem value="premium">
+                      Premium Plan (3–6M · 15/20 Tasks · ₹{premiumFee})
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
 
-                  <div className="mt-3 pt-2 border-t border-border/40 flex items-center justify-between text-[10.5px]">
-                    <span className="text-muted-foreground">Full Stack Exclusive Fee:</span>
-                    <span className="font-black text-indigo-600 dark:text-indigo-400">₹{premiumFee} Only</span>
-                  </div>
-                </div>
+            <div className="min-w-0 w-full">
+              <Label className="text-xs sm:text-sm font-semibold">
+                Internship Duration <span className="text-[#f95c4b]">*</span>
+              </Label>
+              <Select
+                value={String(applyDuration)}
+                onValueChange={(val) => handleDurationChange(Number(val))}
+                required
+              >
+                <SelectTrigger className="mt-1 w-full min-w-0 max-w-full overflow-hidden rounded-xl h-10 text-sm">
+                  <SelectValue placeholder="Select Duration" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableDurations.map((d) => {
+                    const supportsPremium = isPremiumPlanGlobalEnabled && isPremiumSupportedDomain(currentDomain);
+                    const isDurPremium = supportsPremium && (d.value === 3 || d.value === 6);
+                    const count = durationConfig(d.value, currentDomain, isDurPremium ? "premium" : "standard").tasks;
+                    return (
+                      <SelectItem key={d.value} value={String(d.value)}>
+                        {d.label} — {count} Tasks{supportsPremium ? (isDurPremium ? " (Premium)" : " (Standard)") : ""}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className={`sm:col-span-2 rounded-xl border px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+              isPremiumTrack
+                ? "border-amber-500/35 bg-amber-50/50 dark:bg-amber-950/20 text-foreground"
+                : "border-[#f95c4b]/25 bg-[#f95c4b]/[0.04] dark:bg-[#f95c4b]/10 text-foreground"
+            }`}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1 font-semibold">
+                  <Check className={`size-3 shrink-0 ${isPremiumTrack ? "text-amber-600" : "text-emerald-600"}`} />
+                  {dur.tasks} {isPremiumTrack ? "Live Deployed Projects" : "Structured Projects"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Check className={`size-3 shrink-0 ${isPremiumTrack ? "text-amber-600" : "text-emerald-600"}`} />
+                  Offer Letter &amp; ID
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Check className={`size-3 shrink-0 ${isPremiumTrack ? "text-amber-600" : "text-emerald-600"}`} />
+                  {isPremiumTrack ? "QR Certificate + LOR" : "QR Certificate"}
+                </span>
               </div>
-            ) : (
-              <div className="space-y-2.5">
-                {/* Standard Plan Card for non-fullstack */}
-                <div className="rounded-2xl border border-[#f95c4b]/30 bg-gradient-to-br from-[#f95c4b]/5 via-white to-orange-50/20 dark:from-[#f95c4b]/10 dark:via-slate-900 dark:to-slate-800 p-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="size-8 rounded-xl bg-[#f95c4b]/15 text-[#f95c4b] flex items-center justify-center font-bold text-sm">
-                        S
-                      </div>
-                      <div>
-                        <span className="font-bold text-sm text-foreground">Standard Curriculum Track</span>
-                        <p className="text-[11px] text-muted-foreground">
-                          {applyDuration === 1 ? "1 Month · 5 Structured Tasks" :
-                           applyDuration === 2 ? "2 Months · 8 Structured Tasks" :
-                           applyDuration === 3 ? "3 Months · 10 Structured Tasks" :
-                           "6 Months · 12 Structured Tasks"}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                      ₹{standardFee}
-                    </span>
-                  </div>
-
-                  <ul className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10.5px] text-muted-foreground border-t border-border/40 pt-2.5">
-                    <li className="flex items-center gap-1.5">
-                      <Check className="size-3 text-emerald-600 shrink-0" />
-                      <span>Official Offer Letter &amp; ID</span>
-                    </li>
-                    <li className="flex items-center gap-1.5">
-                      <Check className="size-3 text-emerald-600 shrink-0" />
-                      <span>Sequential Task Verification</span>
-                    </li>
-                    <li className="flex items-center gap-1.5">
-                      <Check className="size-3 text-emerald-600 shrink-0" />
-                      <span>MSME-Registered Certificate</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-muted/50 border border-border/40 text-[11px] text-muted-foreground flex items-center gap-2">
-                  <Sparkles className="size-3.5 text-amber-500 shrink-0" />
-                  <span>
-                    <strong>Fee:</strong> Common registration fee is ₹{standardFee} for all standard domains.
-                    {isPremiumPlanGlobalEnabled && (
-                      <> The ₹{premiumFee} fee applies strictly to Full Stack 3M &amp; 6M intensive tracks (25/50 tasks + LOR).</>
-                    )}
-                  </span>
-                </div>
-              </div>
-            )}
+              <span className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold text-white ${isPremiumTrack ? "bg-amber-500" : "bg-emerald-500"}`}>
+                {isPremiumTrack ? `Premium · ₹${premiumFee}` : `Standard · ₹${standardFee}`}
+              </span>
+            </div>
           </div>
 
           <div>
@@ -781,18 +653,24 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
 
           <div className="col-span-2">
             {couponApplied ? (
-              <div className="flex items-center justify-between rounded-xl border border-green-200 dark:border-green-800/30 bg-green-50 dark:bg-green-950/20 p-2.5 sm:p-3">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="size-3.5 sm:size-4 text-green-500" />
-                  <span className="text-[11px] sm:text-xs font-semibold text-green-700 dark:text-green-300">Coupon {couponApplied.code} — {couponApplied.discount}</span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between rounded-xl border border-green-200 dark:border-green-800/30 bg-green-50 dark:bg-green-950/20 p-2.5 sm:p-3">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="size-3.5 sm:size-4 text-green-500" />
+                    <span className="text-[11px] sm:text-xs font-semibold text-green-700 dark:text-green-300">Code {couponApplied.code} — {couponApplied.discount}</span>
+                  </div>
+                  <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={handleRemoveCoupon}>Remove</Button>
                 </div>
-                <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={handleRemoveCoupon}>Remove</Button>
+                <div className="flex items-center justify-between px-2 text-[11px] text-muted-foreground">
+                  <span>Original Fee: ₹{baseFee} · Discount: -₹{couponDiscount}</span>
+                  <span className="font-bold text-emerald-700">Final Fee: ₹{finalPayable}</span>
+                </div>
               </div>
             ) : (
               <div className="flex gap-2">
                 <Input
-                  placeholder="Have a coupon code?"
-                  className="mt-1 flex-1 rounded-xl h-9 sm:h-10 text-sm"
+                  placeholder="Promo coupon or referral code (e.g. SKY2026...)"
+                  className="mt-1 flex-1 rounded-xl h-9 sm:h-10 text-sm font-mono uppercase"
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleApplyCoupon(); } }}

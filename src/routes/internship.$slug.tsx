@@ -15,7 +15,7 @@ import {
   Accordion, AccordionItem, AccordionTrigger, AccordionContent,
 } from "@/components/ui/accordion";
 import { supabase } from "@/lib/db-client";
-import { DOMAINS, getDomain } from "@/lib/constants";
+import { DOMAINS, getDomain, isPremiumSupportedDomain } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
 import { FadeUp, Reveal, ScaleIn } from "@/components/motion";
 import { INTERNSHIP_DETAILS, getInternshipDetail } from "@/lib/internship-detail-content";
@@ -64,7 +64,7 @@ const DOMAIN_IMAGES: Record<string, string> = {
   androiddevelopment: "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=1200&h=600&fit=crop&auto=format",
   reactnative: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=1200&h=600&fit=crop&auto=format",
   motiongraphics: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&h=600&fit=crop&auto=format",
-  animation: "https://picsum.photos/seed/animation/600/338",
+  animation: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1200&h=600&fit=crop&auto=format",
   threeddesign: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&h=600&fit=crop&auto=format",
 };
 
@@ -298,15 +298,15 @@ function InternshipDetailsPage() {
             <Reveal>
               <SectionHeading icon={MapIcon} title="Internship Roadmap" />
 
-              {domain.slug === "fullstack" ? (
-                <div className="mb-6 p-4 rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent text-xs text-foreground flex items-start gap-3">
+              {isPremiumSupportedDomain(domain.slug) ? (
+                <div className="mb-6 p-4 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-[#f95c4b]/10 via-amber-500/10 to-transparent text-xs text-foreground flex items-start gap-3">
                   <Crown className="size-5 text-amber-500 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-sm text-foreground">
-                      3-Month (25 Projects) &amp; 6-Month (50 Projects) Real-World Deployment Track
+                      1-2 Months (Standard Plan) • 3-Month (15 Projects) &amp; 6-Month (20 Projects) Premium Track
                     </p>
                     <p className="mt-1 text-muted-foreground leading-relaxed">
-                      Includes mandatory live cloud deployment, <strong>Letter of Recommendation (LOR) for selected top-performing students</strong>, complete architectural blueprints, and curated course &amp; YouTube channel learning references with verified credentials.
+                      1 &amp; 2 Month durations run on the Standard Plan (5 / 8 projects). 3 &amp; 6 Month durations run on the Premium Track with 15 / 20 live deployed projects and <strong>Letter of Recommendation (LOR)</strong> eligibility.
                     </p>
                   </div>
                 </div>
@@ -323,11 +323,11 @@ function InternshipDetailsPage() {
               )}
 
               <div className="flex flex-wrap gap-3 mb-6">
-                {(domain.slug === "fullstack" ? [
-                  { months: 1, tasks: 5, label: "Foundation (1M)", color: "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300" },
-                  { months: 2, tasks: 8, label: "Intermediate (2M)", color: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300" },
-                  { months: 3, tasks: 25, label: "3-Month Intensive (25 Tasks + LOR)", color: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300" },
-                  { months: 6, tasks: 50, label: "6-Month Mastery (50 Tasks + LOR)", color: "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950/30 dark:text-purple-300" },
+                {(isPremiumSupportedDomain(domain.slug) ? [
+                  { months: 1, tasks: 5, label: "Standard Plan (1M)", color: "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300" },
+                  { months: 2, tasks: 8, label: "Standard Plan (2M)", color: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300" },
+                  { months: 3, tasks: 15, label: "Premium 3M (15 Tasks + LOR)", color: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-300" },
+                  { months: 6, tasks: 20, label: "Premium 6M (20 Tasks + LOR)", color: "bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-950/30 dark:text-orange-300" },
                 ] : [
                   { months: 1, tasks: 5, label: "Foundation Track (1M)", color: "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300" },
                   { months: 2, tasks: 8, label: "Intermediate Track (2M)", color: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300" },
@@ -343,15 +343,15 @@ function InternshipDetailsPage() {
               {taskRoadmap.length > 0 ? (
                 <div className="space-y-2">
                   {taskRoadmap.map((phase, i) => {
-                    const tier = domain.slug === "fullstack"
-                      ? (i < 5 ? 1 : i < 8 ? 2 : i < 25 ? 3 : 4)
+                    const tier = isPremiumSupportedDomain(domain.slug)
+                      ? (i < 5 ? 1 : i < 8 ? 2 : i < 15 ? 3 : 4)
                       : (i < 5 ? 1 : i < 8 ? 2 : i < 10 ? 3 : 4);
-                    const tierMeta = domain.slug === "fullstack"
+                    const tierMeta = isPremiumSupportedDomain(domain.slug)
                       ? [
-                          { label: "Foundation (1M)", color: "border-emerald-400 bg-emerald-500" },
-                          { label: "Intermediate (2M)", color: "border-blue-400 bg-blue-500" },
-                          { label: "3-Month Track (25 Tasks + LOR)", color: "border-amber-400 bg-amber-500" },
-                          { label: "6-Month Capstone (50 Tasks + LOR)", color: "border-purple-400 bg-purple-500" },
+                          { label: "Standard (1M)", color: "border-emerald-400 bg-emerald-500" },
+                          { label: "Standard (2M)", color: "border-blue-400 bg-blue-500" },
+                          { label: "Premium 3M (15 Tasks + LOR)", color: "border-amber-400 bg-amber-500" },
+                          { label: "Premium 6M (20 Tasks + LOR)", color: "border-orange-400 bg-orange-500" },
                         ][tier - 1]
                       : [
                           { label: "Foundation (1M)", color: "border-emerald-400 bg-emerald-500" },
@@ -563,25 +563,25 @@ function InternshipDetailsPage() {
                       <span className="text-muted-foreground">Offer Letter</span>
                       <span className="font-medium">Instant PDF Download</span>
                     </div>
-                    {slug === "fullstack" && isPremiumPlanGlobalEnabled && (
+                    {isPremiumSupportedDomain(slug) && isPremiumPlanGlobalEnabled && (
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Letter of Recommendation (LOR)</span>
-                        <span className="font-semibold text-[#f95c4b]">For Selected Students</span>
+                        <span className="font-semibold text-[#f95c4b]">For 3M &amp; 6M Premium</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Tasks / Projects</span>
-                      <span className="font-medium">{slug === "fullstack" && isPremiumPlanGlobalEnabled ? "5 to 50 Tasks (Live Deploy)" : "5 to 12 Tasks"}</span>
+                      <span className="font-medium">{isPremiumSupportedDomain(slug) && isPremiumPlanGlobalEnabled ? "5-8 (Standard) / 15-20 (Premium)" : "5 to 12 Tasks"}</span>
                     </div>
                   </div>
                   <Separator />
                   <div className="text-center">
-                    {slug === "fullstack" && isPremiumPlanGlobalEnabled ? (
+                    {isPremiumSupportedDomain(slug) && isPremiumPlanGlobalEnabled ? (
                       <>
                         <div className="flex items-baseline justify-center gap-1.5">
                           <p className="text-2xl font-black text-foreground">₹{standardFee} <span className="text-muted-foreground text-base font-normal">/</span> ₹{premiumFee}</p>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">₹{standardFee} (1-2M) • ₹{premiumFee} (3-6M Intensive Track + LOR)</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">₹{standardFee} Standard (1-2M) • ₹{premiumFee} Premium (3-6M + LOR)</p>
                       </>
                     ) : (
                       <>
@@ -605,7 +605,7 @@ function InternshipDetailsPage() {
         <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur border-t border-border/50 p-3 flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <p className="text-xs text-muted-foreground">{domain.name} Internship</p>
-            <p className="text-lg font-bold text-foreground">{slug === "fullstack" && isPremiumPlanGlobalEnabled ? `₹${standardFee} / ₹${premiumFee}` : `₹${standardFee}`}</p>
+            <p className="text-lg font-bold text-foreground">{isPremiumSupportedDomain(slug) && isPremiumPlanGlobalEnabled ? `₹${standardFee} / ₹${premiumFee}` : `₹${standardFee}`}</p>
           </div>
           <Button className="h-11 rounded-xl gap-2 bg-[#f95c4b] hover:bg-[#e04b3a] text-white shrink-0 px-6 font-bold shadow-lg shadow-[#f95c4b]/20 transition-all" onClick={handleApply}>
             <Sparkles className="size-4" /> Apply Now

@@ -17,8 +17,9 @@ import { useAuth } from "@/lib/auth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { INDIA_STATES, STATE_DISTRICTS } from "@/lib/india-locations";
-import { DOMAINS, DURATIONS, durationConfig, PAYMENT, COMPANY, generateInternId, generateCertId, getDomain, getPublicSiteUrl, getAvailableDurations } from "@/lib/constants";
+import { DOMAINS, DURATIONS, durationConfig, PAYMENT, COMPANY, generateInternId, generateCertId, getDomain, getPublicSiteUrl, getAvailableDurations, isPremiumSupportedDomain } from "@/lib/constants";
 import { validateCoupon, calculateDiscountedAmount, formatDiscount } from "@/lib/coupons";
+import { getStoredReferralAttribution } from "@/lib/earn-learn";
 import type { CouponResult } from "@/lib/coupons";
 import { getPublicFeeSettings, claimFreeCouponCertificate, claimFreeCertificate, submitPaymentProof, submitApplicationServer } from "@/lib/fee-service";
 import { ManualUpiPaymentCard } from "@/components/ManualUpiPaymentCard";
@@ -28,6 +29,7 @@ import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { IDCard } from "@/components/IDCard";
 import { TasksSection } from "@/components/TasksSection";
+import { EarnLearnView } from "@/components/dashboard/EarnLearnView";
 import type { CertificatePreviewData } from "@/components/CertificatePreviewDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -41,6 +43,7 @@ import {
   Share2, HelpCircle, Package, Instagram, Crown, Menu, Gift, Youtube,
 } from "lucide-react";
 import { StudentDashboardSidebar } from "@/components/dashboard/StudentDashboardSidebar";
+import { MyProjectsSection } from "@/components/dashboard/MyProjectsSection";
 
 // Lazy-loaded subcomponents for lightweight initial route chunk
 const ApplicationFormDialog = lazy(() =>
@@ -431,9 +434,9 @@ function Dashboard() {
     const isPremiumActive = Boolean(
       planType?.trim().toLowerCase() === "premium" || (totalTasks && totalTasks > 12)
     );
-    if (appDomain === "fullstack") {
+    if (isPremiumSupportedDomain(appDomain)) {
       if (isPremiumActive) {
-        const fsLimits: Record<number, number> = { 1: 5, 2: 8, 3: 25, 6: 50 };
+        const fsLimits: Record<number, number> = { 1: 5, 2: 8, 3: 15, 6: 20 };
         const calculated = fsLimits[appDuration ?? 1] ?? 5;
         return Math.max(calculated, totalTasks ?? 0);
       }
@@ -564,7 +567,6 @@ function Dashboard() {
   const searchParams = Route.useSearch();
   const rawTab = searchParams.tab ?? "overview";
   const active =
-    rawTab === "projects" ||
     rawTab === "guidance" ||
     rawTab === "student-guide" ||
     rawTab === "guide" ||
@@ -826,6 +828,7 @@ function Dashboard() {
       const intern_id = generateInternId();
       const dur = durationConfig(newDuration, newDomain);
 
+      const attr = getStoredReferralAttribution();
       const appResult = await submitApplicationServer({
         data: {
           userId: user!.id,
@@ -841,6 +844,9 @@ function Dashboard() {
           year: app?.year ?? "",
           photoUrl: app?.photo_url ?? null,
           couponCode: newCouponApplied?.code ?? null,
+          referralCode: attr?.referralCode ?? null,
+          campaignSlug: attr?.campaignSlug ?? null,
+          sourcePlatform: attr?.sourcePlatform ?? null,
           country: newCountry,
           state: newState,
           district: newDistrict,
@@ -1064,6 +1070,19 @@ function Dashboard() {
   };  if (authLoading || isLoading) return <LoadingSkeleton />;
 
   const renderContent = () => {
+    if (active === "projects" && user) {
+      return <MyProjectsSection />;
+    }
+
+    if (active === "earn-learn" && user) {
+      return (
+        <EarnLearnView
+          userId={user.id}
+          fullName={app?.full_name || profile?.full_name || user.user_metadata?.full_name || user.email?.split("@")[0]}
+        />
+      );
+    }
+
     if (!appsList?.length || !app) {
       if (active === "profile") {
         return (
@@ -3256,7 +3275,7 @@ function Dashboard() {
             productType="certificate"
             productService={
               targetCertApp.plan_type === "premium"
-                ? `Skyrovix Full Stack Intensive Track Certificate (${targetCertApp.duration ?? 3} Months • ${targetCertApp.total_tasks || (targetCertApp.duration === 6 ? 50 : 25)} Projects + LOR)`
+                ? `Skyrovix Premium Track Certificate (${targetCertApp.duration ?? 3} Months • ${targetCertApp.total_tasks || (targetCertApp.duration === 6 ? 20 : 15)} Projects + LOR)`
                 : `Skyrovix Certificate Fee — ${targetDomain?.name ?? targetCertApp.domain}`
             }
             amount={targetCertApp.plan_type === "premium" ? (Number(targetCertApp.plan_fee) || premiumPlanAmount) : certFeeAmount}

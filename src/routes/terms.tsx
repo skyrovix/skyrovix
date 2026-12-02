@@ -255,7 +255,7 @@ function TermsPage() {
                 </h3>
                 <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
                   <li><strong>Mentor Revisions:</strong> If a task does not meet specifications, mentors provide constructive feedback for resubmission without penalty.</li>
-                  <li><strong>Completion Criteria:</strong> All required domain tasks (5 tasks for 1 month, 8 for 2 months, 10 for 3 months, 12 for 6 months, or 25/50 for Premium) must be verified and passed.</li>
+                  <li><strong>Completion Criteria:</strong> All required domain tasks (5 tasks for 1 month, 8 for 2 months, 10 for 3 months, 12 for 6 months, or 15/20 for Premium) must be verified and passed.</li>
                   <li><strong>Certificate Eligibility:</strong> The official certificate issuance workflow is unlocked only after 100% of the required curriculum tasks have been successfully approved.</li>
                 </ul>
               </div>
@@ -392,7 +392,7 @@ function TermsPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="size-3.5 text-amber-500 shrink-0 mt-0.5" />
-                    <span><strong>Intensive Tasks:</strong> 25 Projects (3-Month track) or 50 Projects (6-Month track).</span>
+                    <span><strong>Intensive Tasks:</strong> 15 Projects (3-Month track) or 20 Projects (6-Month track).</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="size-3.5 text-amber-500 shrink-0 mt-0.5" />
@@ -541,7 +541,7 @@ function TermsPage() {
                   <strong>All-Inclusive Fixed Fee:</strong> The ₹200 fee covers the entire program from start to finish, including curriculum, priority reviews, verified MSME certificate, LOR, and digital credentials with <strong>no separate certificate fee at the end</strong>.
                 </li>
                 <li>
-                  <strong>Advanced Capstone Track:</strong> Unlocks comprehensive sequential tracks featuring <strong>25 projects (3-Month track)</strong> or <strong>50 projects (6-Month track)</strong> with architecture reviews and production deployment standards.
+                  <strong>Advanced Capstone Track:</strong> Unlocks comprehensive sequential tracks featuring <strong>15 projects (3-Month track)</strong> or <strong>20 projects (6-Month track)</strong> with architecture reviews and production deployment standards.
                 </li>
                 <li>
                   <strong>Priority Mentor Guidance &amp; Speed Reviews:</strong> Premium students receive expedited task reviews, priority 1-on-1 code feedback, and dedicated interview preparation resources.

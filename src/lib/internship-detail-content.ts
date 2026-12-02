@@ -132,8 +132,8 @@ function detail(
 
 export const INTERNSHIP_DETAILS: Record<string, InternshipDetail> = {
   fullstack: detail({
-    tagline: "3 & 6-Month Full Stack Internship — 25 to 50 progressive projects from browser fundamentals to production cloud architectures.",
-    longDescription: "The Skyrovix Full Stack roadmap intentionally moves from browser fundamentals to React, backend APIs, SQL/NoSQL databases, authentication, real-time systems, cloud storage, payments, AI, Docker, CI/CD, AWS and production architecture. 3-Month students master 25 sequential project milestones; 6-Month students master all 50 enterprise projects with clean folder structure, Git/GitHub commits, API docs, and live deployments.",
+    tagline: "3 & 6-Month Full Stack Internship — 15 to 20 progressive live deployed projects with Mentor Review & LOR.",
+    longDescription: "The Skyrovix Full Stack roadmap intentionally moves from browser fundamentals to React, backend APIs, SQL/NoSQL databases, authentication, cloud storage, and production deployment. 3-Month Premium students master 15 sequential project milestones; 6-Month Premium students master all 20 full-stack projects with clean folder structure, API docs, and live URLs.",
     projects: [
       { title: "Personal Portfolio & Landing Pages (Projects 01–02)", description: "Semantic HTML5, CSS3, Flexbox/Grid, and responsive design deployed on Vercel.", difficulty: "Beginner" },
       { title: "DOM & API Apps: Weather, Expenses & Notes (Projects 03–08)", description: "Local storage persistence, Fetch API, Chart.js financial dashboards, and async event handling.", difficulty: "Beginner+" },

@@ -18,12 +18,20 @@ export const Route = createFileRoute("/admin/payment-verification")({
     }
     if (!user) throw redirect({ to: "/auth" });
 
-    const { data: role } = await supabase
+    const isSoleAdmin = user.email?.toLowerCase() === "hariharan@skyrovix.com";
+    const metaRole = String(user.app_metadata?.role || "").toLowerCase();
+    if (isSoleAdmin || ["super_admin", "admin", "finance_admin"].includes(metaRole)) {
+      return;
+    }
+
+    const { data: roles } = await supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (role?.role !== "admin") throw redirect({ to: "/dashboard" });
+      .eq("user_id", user.id);
+    const hasAccess = Array.isArray(roles) && roles.some((r: any) =>
+      ["super_admin", "admin", "finance_admin"].includes(String(r.role || "").toLowerCase())
+    );
+    if (!hasAccess) throw redirect({ to: "/dashboard" });
   },
   head: () => ({ meta: [{ title: "Payment Verification — Skyrovix Admin" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AdminPaymentVerificationPage,

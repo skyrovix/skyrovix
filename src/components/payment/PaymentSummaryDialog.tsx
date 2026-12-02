@@ -28,6 +28,7 @@ import { createPaymentOrderServer } from "@/lib/cashfree-service";
 import { launchCashfreeCheckout } from "@/lib/cashfree-client";
 import { validateCouponServer, claimFreeCouponCertificate } from "@/lib/fee-service";
 import { activateFreePremiumCoupon } from "@/lib/admin-service";
+import { evaluateCheckoutDiscountFn, getEarnLearnDashboardFn, getStoredReferralAttribution } from "@/lib/earn-learn";
 
 export interface PaymentSummaryDialogProps {
   open: boolean;
@@ -67,17 +68,33 @@ export function PaymentSummaryDialog({
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(couponCode || null);
   const [couponInput, setCouponInput] = useState("");
   const [currentDiscount, setCurrentDiscount] = useState<number>(discountAmount || 0);
+  const [selectedLoyaltyTierId, setSelectedLoyaltyTierId] = useState<string | null>(null);
+  const [unlockedTiers, setUnlockedTiers] = useState<Array<{ id: string; name: string; tier_level: string; discount_pct: number; unlocked: boolean }>>([]);
   const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
   const [isClaimingFree, setIsClaimingFree] = useState(false);
 
-  // Sync props if dialog opens with pre-set coupon
+  // Sync props if dialog opens with pre-set coupon + load eligible loyalty tiers / referral attribution
   useEffect(() => {
     if (open) {
       if (couponCode) setAppliedCoupon(couponCode);
       if (discountAmount) setCurrentDiscount(discountAmount);
       if (customerPhone) setPhone(customerPhone);
+      if (!couponCode) {
+        const attr = getStoredReferralAttribution();
+        if (attr?.referralCode) {
+          setCouponInput(attr.referralCode);
+        }
+      }
+      if (userId) {
+        getEarnLearnDashboardFn({ data: { userId } })
+          .then((res: any) => {
+            const unlocked = (res?.discountTiers || []).filter((t: any) => t.unlocked && t.is_active);
+            setUnlockedTiers(unlocked);
+          })
+          .catch(() => {});
+      }
     }
-  }, [open, couponCode, discountAmount, customerPhone]);
+  }, [open, couponCode, discountAmount, customerPhone, userId]);
 
   const cleanPhone = phone.replace(/[^0-9]/g, "").slice(-10);
   const effectiveAmount = Math.max(0, amount - currentDiscount);
@@ -101,8 +118,9 @@ export function PaymentSummaryDialog({
 
       if (res.valid) {
         setAppliedCoupon(res.code || codeToTest);
+        setSelectedLoyaltyTierId(null);
         setCurrentDiscount(res.discountAmount || 0);
-        toast.success(`Coupon "${res.code || codeToTest}" applied! You saved ₹${res.discountAmount}.`);
+        toast.success(`${res.label || "Code"} "${res.code || codeToTest}" applied! You saved ₹${res.discountAmount}.`);
         setCouponInput("");
       } else {
         toast.error(res.error || "Invalid or expired coupon code");
@@ -116,9 +134,45 @@ export function PaymentSummaryDialog({
 
   const handleRemoveCoupon = () => {
     setAppliedCoupon(null);
+    setSelectedLoyaltyTierId(null);
     setCurrentDiscount(0);
     setCouponInput("");
-    toast.info("Coupon removed");
+    toast.info("Discount removed");
+  };
+
+  const handleApplyLoyaltyTier = async (tierId: string) => {
+    if (!userId) return;
+    setIsValidatingCoupon(true);
+    try {
+      const target =
+        productType === "premium_plan"
+          ? "premium_plan"
+          : productType === "certificate"
+          ? "certificate"
+          : productType === "course"
+          ? "course"
+          : "application";
+      const res = await evaluateCheckoutDiscountFn({
+        data: {
+          loyaltyTierId: tierId,
+          userId,
+          target,
+          originalAmount: amount,
+        },
+      });
+      if (res.valid) {
+        setSelectedLoyaltyTierId(tierId);
+        setAppliedCoupon(res.label || "Loyalty Tier");
+        setCurrentDiscount(res.discountAmount);
+        toast.success(`${res.label} applied! Save ₹${res.discountAmount} (${res.discountPct}% off)`);
+      } else {
+        toast.error(res.error || "Unable to apply tier discount");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to apply discount");
+    } finally {
+      setIsValidatingCoupon(false);
+    }
   };
 
   const handleClaimFree = async () => {
@@ -200,7 +254,8 @@ export function PaymentSummaryDialog({
           customerName: customerName.trim(),
           customerEmail: customerEmail.trim(),
           customerPhone: cleanPhone,
-          couponCode: appliedCoupon || null,
+          couponCode: selectedLoyaltyTierId ? null : (appliedCoupon || null),
+          loyaltyTierId: selectedLoyaltyTierId || null,
           returnUrl: dynamicReturnUrl,
         },
       });
@@ -294,11 +349,11 @@ export function PaymentSummaryDialog({
 
         {/* Modal Body */}
         <div className="p-6 pt-4 space-y-4">
-          {/* Coupon / Promo Code Field */}
+          {/* Coupon / Referral / Loyalty Tier Discount Field */}
           <div className="rounded-2xl border border-dashed border-border/80 bg-muted/20 p-3 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5 font-display">
-                <Tag className="size-3.5 text-[#f95c4b]" /> Have an Offer / Coupon Code?
+                <Tag className="size-3.5 text-[#f95c4b]" /> Promo Coupon or Referral Code
               </span>
               {appliedCoupon && (
                 <span className="text-[10px] text-emerald-600 font-extrabold bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
@@ -307,21 +362,44 @@ export function PaymentSummaryDialog({
               )}
             </div>
 
+            {!appliedCoupon && unlockedTiers.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pb-1">
+                {unlockedTiers.map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    disabled={isValidatingCoupon || isProcessing}
+                    onClick={() => handleApplyLoyaltyTier(tier.id)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-800 hover:bg-amber-500/20 transition cursor-pointer"
+                  >
+                    <Sparkles className="size-3 text-amber-600" />
+                    Use {tier.name} ({tier.discount_pct}% Off)
+                  </button>
+                ))}
+              </div>
+            )}
+
             {appliedCoupon ? (
-              <div className="flex items-center justify-between bg-emerald-500/10 dark:bg-emerald-950/20 border border-emerald-500/30 rounded-xl px-3 py-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-                  <span className="font-semibold text-emerald-800 dark:text-emerald-300">
-                    <strong className="font-mono">{appliedCoupon}</strong> · Saved ₹{currentDiscount}
-                  </span>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between bg-emerald-500/10 dark:bg-emerald-950/20 border border-emerald-500/30 rounded-xl px-3 py-2 text-xs">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                    <span className="font-semibold text-emerald-800 dark:text-emerald-300">
+                      <strong className="font-mono">{appliedCoupon}</strong> · Saved ₹{currentDiscount}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    className="text-[11px] font-bold text-red-500 hover:text-red-700 hover:underline cursor-pointer"
+                  >
+                    Remove
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleRemoveCoupon}
-                  className="text-[11px] font-bold text-red-500 hover:text-red-700 hover:underline cursor-pointer"
-                >
-                  Remove
-                </button>
+                <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
+                  <span>Original Price: ₹{amount}</span>
+                  <span className="font-bold text-emerald-700">Final Price: ₹{effectiveAmount}</span>
+                </div>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -334,7 +412,7 @@ export function PaymentSummaryDialog({
                       handleApplyCoupon();
                     }
                   }}
-                  placeholder="e.g. PREM50, PREM25, PREMFREE"
+                  placeholder="e.g. SKY2026A101, SKY50..., PREM50"
                   className="h-9 rounded-xl font-mono text-xs uppercase tracking-wider bg-background"
                   disabled={isValidatingCoupon || isProcessing}
                 />

@@ -5,7 +5,7 @@ import {
   LayoutDashboard, ListChecks,
   Briefcase, Award, CreditCard, User, Crown, ChevronLeft,
   ChevronRight, ExternalLink, HelpCircle, Sparkles, LogOut,
-  CheckCircle2, Laptop, FileText, Gift
+  CheckCircle2, Laptop, FileText, Gift, Rocket
 } from "lucide-react";
 
 export interface NavItemConfig {
@@ -35,6 +35,8 @@ export const DASHBOARD_NAV_GROUPS: { group: string; items: NavItemConfig[] }[] =
     items: [
       { id: "overview", label: "Overview", icon: LayoutDashboard },
       { id: "tasks", label: "My Tasks", icon: ListChecks },
+      { id: "projects", label: "My Projects", icon: Rocket, badge: "NEW" },
+      { id: "earn-learn", label: "Earn & Learn", icon: Sparkles },
     ],
   },
   {

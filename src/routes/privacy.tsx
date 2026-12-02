@@ -354,6 +354,18 @@ function PrivacyPage() {
                   <strong>Personalized Advertising:</strong> Google&apos;s use of advertising cookies enables it and its partners to serve relevant advertisements to users based on their visit to Skyrovix and/or other sites across the web.
                 </li>
                 <li>
+                  <strong>How Google Uses Information:</strong> For details on how Google uses information from sites or apps that use its advertising services, review{" "}
+                  <a
+                    href="https://policies.google.com/technologies/partner-sites"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 dark:text-blue-400 underline font-medium"
+                  >
+                    How Google uses data when you use our partners&apos; sites or apps
+                  </a>
+                  .
+                </li>
+                <li>
                   <strong>Opt-Out &amp; Ad Preferences:</strong> Users may opt out of personalized advertising at any time by visiting{" "}
                   <a
                     href="https://adssettings.google.com"
@@ -377,7 +389,7 @@ function PrivacyPage() {
               </ul>
             </div>
             <p className="text-xs text-muted-foreground">
-              Note: Advertising scripts are displayed strictly on public educational and informational pages and are never placed on login, payment checkout, student dashboard, or administrative screens.
+              Note: Advertising scripts are displayed strictly on public educational curriculum, course, and project pages and are excluded from legal/policy pages, contact forms, certificate lookup tools, login, payment checkout, student dashboard, and administrative screens.
             </p>
           </div>
         </section>

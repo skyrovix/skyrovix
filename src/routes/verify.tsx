@@ -2,11 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { VerificationView } from "@/components/VerificationView";
 
 export const Route = createFileRoute("/verify")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    id: (search.id as string) || (search.cert as string) || (search.intern as string) || "",
-    cert: (search.cert as string) || "",
-    intern: (search.intern as string) || "",
-  }),
+  validateSearch: (search: Record<string, unknown>): { id?: string; cert?: string; intern?: string } => {
+    const clean = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+    return {
+      id: clean(search.id),
+      cert: clean(search.cert),
+      intern: clean(search.intern),
+    };
+  },
   head: () => ({
     meta: [
       { title: "Verify Skyrovix Credential — Instant Online Verification" },

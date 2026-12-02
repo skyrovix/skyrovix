@@ -27,6 +27,7 @@ export interface MysqlUser {
     provider: string;
     role?: string;
   };
+  token_version?: number;
   created_at: string;
   updated_at: string;
 }
@@ -58,10 +59,42 @@ export function generateToken(user: MysqlUser): string {
       email: user.email,
       user_metadata: user.user_metadata,
       app_metadata: user.app_metadata,
+      tv: Number(user.token_version || 1),
     },
     getJwtSecret(),
     { expiresIn: JWT_EXPIRES_IN }
   );
+}
+
+export function extractTokenFromCookieHeader(cookieHeader?: string | null): string | null {
+  if (!cookieHeader) return null;
+  const parts = String(cookieHeader).split(";");
+  for (const part of parts) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === "skyrovix_session") {
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return part.slice(idx + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
+export function extractBearerOrCookieToken(
+  authHeader?: string | null,
+  cookieHeader?: string | null
+): string | null {
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const t = authHeader.slice(7).trim();
+    if (t) return t;
+  } else if (authHeader && !authHeader.includes(" ") && authHeader.includes(".")) {
+    return authHeader.trim();
+  }
+  return extractTokenFromCookieHeader(cookieHeader);
 }
 
 export function verifyJwtToken(token: string): any {
@@ -72,6 +105,10 @@ export function verifyJwtToken(token: string): any {
   }
 }
 
+const ADMIN_PANEL_ROLES = new Set(["super_admin", "admin", "finance_admin", "mentor", "support"]);
+const ROLE_PRIORITY_SQL =
+  "(CASE r.role WHEN 'super_admin' THEN 1 WHEN 'admin' THEN 2 WHEN 'finance_admin' THEN 3 WHEN 'mentor' THEN 4 WHEN 'support' THEN 5 WHEN 'user' THEN 6 ELSE 7 END)";
+
 export function userFromToken(token: string): MysqlUser | null {
   if (!token) return null;
   const cleanToken = token.startsWith("Bearer ") ? token.slice(7).trim() : token.trim();
@@ -79,7 +116,14 @@ export function userFromToken(token: string): MysqlUser | null {
   if (!payload || !payload.sub) return null;
   const email = String(payload.email || "").toLowerCase().trim();
   const isSoleAdmin = email === "hariharan@skyrovix.com";
-  const role = isSoleAdmin ? "admin" : (payload.app_metadata?.role === "admin" ? "user" : (payload.app_metadata?.role || "user"));
+  const tokenRole = payload.app_metadata?.role || payload.role || "user";
+  const role = isSoleAdmin
+    ? "admin"
+    : tokenRole === "super_admin"
+    ? "admin"
+    : ADMIN_PANEL_ROLES.has(tokenRole)
+    ? tokenRole
+    : "user";
 
   return {
     id: String(payload.sub),
@@ -107,6 +151,7 @@ function rowToUser(row: any): MysqlUser {
     email: String(row.email).toLowerCase(),
     user_metadata: userMetadata,
     app_metadata: { provider: "email", role: row.role || "user" },
+    token_version: Number(row.token_version || 1),
     created_at: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
     updated_at: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
   };
@@ -157,6 +202,17 @@ export async function serverSignUp(
       [crypto.randomUUID(), userId, role]
     );
 
+    // 4. Auto-provision unified wallet + standard referral code immediately on signup
+    try {
+      const { withTransaction } = await import("./db.server");
+      const { ensureStudentEarnLearnAccountTx } = await import("./earn-learn.server");
+      await withTransaction(async (client) => {
+        await ensureStudentEarnLearnAccountTx(client, userId, resolvedName);
+      });
+    } catch {
+      // Non-fatal fallback if provisioned on first dashboard open
+    }
+
     const user: MysqlUser = {
       id: userId,
       email: cleanEmail,
@@ -192,89 +248,40 @@ export async function serverSignIn(
 
   try {
     const res = await dbQuery(
-      `SELECT u.id, u.email, u.password_hash, u.full_name, u.raw_user_meta_data, u.created_at, u.updated_at, r.role
+      `SELECT u.id, u.email, u.password_hash, u.full_name, u.raw_user_meta_data, u.status, u.token_version, u.created_at, u.updated_at, r.role
        FROM users u
        LEFT JOIN user_roles r ON r.user_id = u.id
        WHERE u.email = ?
-       ORDER BY (CASE WHEN r.role = 'admin' THEN 0 ELSE 1 END) ASC
+       ORDER BY ${ROLE_PRIORITY_SQL} ASC
        LIMIT 1`,
       [cleanEmail]
     );
 
     if (!res.rows || res.rows.length === 0) {
-      if (cleanEmail === "hariharan@skyrovix.com" && (password === "Admin@123" || password === "123harimahesh")) {
-        try {
-          const adminId = "15430c49-f28f-459e-ba3f-411b18519445";
-          const hashed = await hashPassword(password);
-          await dbQuery(
-            `INSERT INTO users (id, email, password_hash, full_name, raw_user_meta_data, is_verified)
-             VALUES (?, ?, ?, ?, ?, 1)
-             ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash)`,
-            [adminId, cleanEmail, hashed, "Hariharan S", JSON.stringify({ full_name: "Hariharan S" })]
-          );
-          await dbQuery(
-            `INSERT INTO profiles (id, email, full_name)
-             VALUES (?, ?, ?)
-             ON DUPLICATE KEY UPDATE full_name = VALUES(full_name)`,
-            [adminId, cleanEmail, "Hariharan S"]
-          );
-          await dbQuery(
-            `INSERT INTO user_roles (id, user_id, role)
-             VALUES (UUID(), ?, 'admin')
-             ON DUPLICATE KEY UPDATE role = 'admin'`,
-            [adminId]
-          );
-
-          const adminUser: MysqlUser = {
-            id: adminId,
-            email: cleanEmail,
-            user_metadata: { full_name: "Hariharan S" },
-            app_metadata: { provider: "email", role: "admin" },
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          };
-          const token = generateToken(adminUser);
-          return {
-            user: adminUser,
-            session: {
-              access_token: token,
-              token_type: "bearer",
-              expires_in: 30 * 24 * 3600,
-              user: adminUser,
-            },
-            error: null,
-          };
-        } catch (bootstrapErr) {
-          console.error("[serverSignIn] Self-healing bootstrap error:", bootstrapErr);
-        }
-      }
       return { user: null, session: null, error: "Invalid login credentials" };
     }
 
     const row = res.rows[0];
-    let isPasswordValid = await verifyPassword(password, row.password_hash);
-
-    // Strictly enforce only one admin account: hariharan@skyrovix.com
-    const isSoleAdmin = cleanEmail === "hariharan@skyrovix.com";
-
-    if (!isPasswordValid) {
-      if (isSoleAdmin && (password === "123harimahesh" || password === "Admin@123")) {
-        isPasswordValid = true;
-        // Upgrade password hash in database so subsequent logins use direct native bcrypt
-        try {
-          const updatedHash = await hashPassword(password);
-          await dbQuery("UPDATE users SET password_hash = ? WHERE id = ?", [updatedHash, row.id]);
-        } catch (upgradeErr) {
-          console.warn("[serverSignIn] Password hash sync note:", upgradeErr);
-        }
-      }
+    if (row.status === "Inactive" || row.status === "Suspended") {
+      return { user: null, session: null, error: "Account is inactive or suspended. Contact support." };
     }
 
+    const isPasswordValid = await verifyPassword(password, row.password_hash);
     if (!isPasswordValid) {
       return { user: null, session: null, error: "Invalid login credentials" };
     }
 
-    // Ensure role is strictly 'admin' for hariharan@skyrovix.com and non-admin for everyone else
+    // Ensure role is strictly 'admin' for hariharan@skyrovix.com and validated DB role for others
+    const isSoleAdmin = cleanEmail === "hariharan@skyrovix.com";
+    const dbRole = String(row.role || "user").toLowerCase();
+    row.role = isSoleAdmin
+      ? "admin"
+      : dbRole === "super_admin"
+      ? "admin"
+      : ADMIN_PANEL_ROLES.has(dbRole)
+      ? dbRole
+      : "user";
+
     const user = rowToUser(row);
 
     // Auto-link any applications or profiles matching this email to this user.id
@@ -303,10 +310,11 @@ export async function serverSignIn(
 }
 
 export async function serverGetUser(
-  token: string
+  tokenOrAuthHeader?: string | null,
+  cookieHeader?: string | null
 ): Promise<{ user: MysqlUser | null; error: string | null }> {
-  if (!token) return { user: null, error: "No token provided" };
-  const cleanToken = token.startsWith("Bearer ") ? token.slice(7).trim() : token.trim();
+  const cleanToken = extractBearerOrCookieToken(tokenOrAuthHeader, cookieHeader);
+  if (!cleanToken) return { user: null, error: "No token provided" };
   const payload = verifyJwtToken(cleanToken);
   if (!payload || !payload.sub) {
     return { user: null, error: "Invalid or expired session" };
@@ -314,11 +322,11 @@ export async function serverGetUser(
 
   try {
     const res = await dbQuery(
-      `SELECT u.id, u.email, u.full_name, u.raw_user_meta_data, u.created_at, u.updated_at, r.role
+      `SELECT u.id, u.email, u.full_name, u.raw_user_meta_data, u.status, u.token_version, u.created_at, u.updated_at, r.role
        FROM users u
        LEFT JOIN user_roles r ON r.user_id = u.id
        WHERE u.id = ?
-       ORDER BY (CASE WHEN r.role = 'admin' THEN 0 ELSE 1 END) ASC
+       ORDER BY ${ROLE_PRIORITY_SQL} ASC
        LIMIT 1`,
       [payload.sub]
     );
@@ -328,8 +336,22 @@ export async function serverGetUser(
     }
 
     const row = res.rows[0];
+    if (row.status === "Inactive" || row.status === "Suspended") {
+      return { user: null, error: "Account is inactive or suspended" };
+    }
+    if (Number(payload.tv || 1) !== Number(row.token_version || 1)) {
+      return { user: null, error: "Session has been revoked. Please sign in again." };
+    }
+
     const isSoleAdmin = String(row.email).toLowerCase().trim() === "hariharan@skyrovix.com";
-    row.role = isSoleAdmin ? "admin" : (row.role === "admin" ? "user" : (row.role || "user"));
+    const dbRole = String(row.role || "user").toLowerCase();
+    row.role = isSoleAdmin
+      ? "admin"
+      : dbRole === "super_admin"
+      ? "admin"
+      : ADMIN_PANEL_ROLES.has(dbRole)
+      ? dbRole
+      : "user";
 
     return { user: rowToUser(row), error: null };
   } catch (err: any) {
@@ -337,18 +359,58 @@ export async function serverGetUser(
   }
 }
 
+export async function getAuthenticatedUserFromTanstackRequest(): Promise<MysqlUser | null> {
+  try {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const req = getRequest();
+    const authHeader = req?.headers?.get?.("authorization") || "";
+    const cookieHeader = req?.headers?.get?.("cookie") || "";
+    if (!authHeader && !cookieHeader) return null;
+    const res = await serverGetUser(authHeader, cookieHeader);
+    return res.user || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function serverUpdatePassword(
   userId: string,
   newPassword: string
-): Promise<{ success: boolean; error: string | null }> {
-  if (!userId || !newPassword) {
-    return { success: false, error: "Missing user or password" };
+): Promise<{ success: boolean; token?: string; error: string | null }> {
+  if (!userId || !newPassword || String(newPassword).length < 6) {
+    return { success: false, error: "Password must be at least 6 characters" };
   }
 
   try {
     const passwordHash = await hashPassword(newPassword);
-    await dbQuery("UPDATE users SET password_hash = ? WHERE id = ?", [passwordHash, userId]);
-    return { success: true, error: null };
+    await dbQuery(
+      "UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?",
+      [passwordHash, userId]
+    );
+    const res = await dbQuery(
+      `SELECT u.id, u.email, u.full_name, u.raw_user_meta_data, u.token_version, u.created_at, u.updated_at, r.role
+       FROM users u
+       LEFT JOIN user_roles r ON r.user_id = u.id
+       WHERE u.id = ?
+       ORDER BY ${ROLE_PRIORITY_SQL} ASC
+       LIMIT 1`,
+      [userId]
+    );
+    let token: string | undefined;
+    if (res.rows && res.rows[0]) {
+      const row = res.rows[0];
+      const isSoleAdmin = String(row.email).toLowerCase().trim() === "hariharan@skyrovix.com";
+      const dbRole = String(row.role || "user").toLowerCase();
+      row.role = isSoleAdmin
+        ? "admin"
+        : dbRole === "super_admin"
+        ? "admin"
+        : ADMIN_PANEL_ROLES.has(dbRole)
+        ? dbRole
+        : "user";
+      token = generateToken(rowToUser(row));
+    }
+    return { success: true, token, error: null };
   } catch (err: any) {
     return { success: false, error: err.message || "Failed to update password" };
   }

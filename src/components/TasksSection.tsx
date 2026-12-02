@@ -11,6 +11,7 @@ import { supabase } from "@/lib/db-client";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { getDomainTasks, getTasksByDuration, LINKEDIN_TASK, LINKEDIN_CERTIFICATE_LOR_TASK } from "@/lib/tasks-data";
+import { isPremiumSupportedDomain } from "@/lib/constants";
 import { submitCertificateLinkedInPostAndClaimLorFn, getStudentLorDocFn } from "@/lib/advanced-docs-service";
 import { downloadAdvancedDocPdf, type AdvancedDocData } from "@/components/advanced-pdf-docs";
 import {
@@ -230,11 +231,14 @@ function isLiveUrlOnlyDomain(slug?: string | null): boolean {
     "uiuxdesign",
     "flutter",
     "flutterdevelopment",
+    "mobile",
     "mobileapp",
     "mobileappdevelopment",
     "mobiledevelopment",
     "android",
     "androiddevelopment",
+    "ios",
+    "iosdevelopment",
     "reactnative",
   ].includes(norm);
 }
@@ -311,9 +315,9 @@ export function TasksSection({
     (totalTasks && totalTasks > 12)
   );
   const effectiveLimit = useMemo(() => {
-    if (domainSlug === "fullstack") {
+    if (isPremiumSupportedDomain(domainSlug)) {
       if (isPremiumActive) {
-        const fullstackLimits: Record<number, number> = { 1: 5, 2: 8, 3: 25, 6: 50 };
+        const fullstackLimits: Record<number, number> = { 1: 5, 2: 8, 3: 15, 6: 20 };
         const calculated = fullstackLimits[duration ?? 1] ?? 5;
         return Math.max(calculated, totalTasks ?? 0);
       } else {
@@ -1133,9 +1137,9 @@ function TaskSubmitDialog({
         }
         fd.set("deployed_url", deployedUrl);
       } else if (liveUrlOnly) {
-        if (!deployedUrl && !pdfFile?.size && !screenshotFile?.size) {
+        if (!deployedUrl) {
           setLoading(false);
-          return toast.error("Provide at least a Live Website / Demo URL (Vercel, GitHub Pages, etc.), a project PDF, or a screenshot");
+          return toast.error("Live Website / Demo URL is compulsory for this domain (Vercel, Netlify, GitHub Pages, Figma, or App Demo link).");
         }
       } else if (!githubUrl && !deployedUrl && !pdfFile?.size && !screenshotFile?.size) {
         setLoading(false);
@@ -1316,13 +1320,15 @@ function TaskSubmitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[520px] p-0 overflow-hidden rounded-2xl border border-border/60 shadow-2xl">
+      <DialogContent hideCloseButton className="sm:max-w-[520px] p-0 overflow-hidden rounded-2xl border border-border/60 shadow-2xl">
         {/* Dialog Header */}
         <div className="relative bg-gradient-to-r from-[#181619] via-[#242026] to-[#181619] px-6 pt-6 pb-5 text-white">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.08),transparent_60%)] pointer-events-none" />
           <button
+            type="button"
+            aria-label="Close"
             onClick={() => onOpenChange(false)}
-            className="absolute right-4 top-4 rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
+            className="absolute right-4 top-4 z-20 cursor-pointer rounded-lg p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
           >
             <X className="size-4" />
           </button>
@@ -1449,17 +1455,21 @@ function TaskSubmitDialog({
                 <div className="space-y-1.5">
                   <Label className="text-sm font-semibold flex items-center gap-1.5">
                     <Globe className="size-3.5 text-primary" /> Live Website / Demo URL
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary ml-1">Vercel / GitHub Pages / Live Link</span>
+                    <span className="text-red-500 font-bold">*</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 ml-1">
+                      Compulsory
+                    </span>
                   </Label>
                   <Input
                     name="deployed_url"
                     type="url"
-                    placeholder="https://your-project.vercel.app or https://username.github.io/project"
+                    required
+                    placeholder="https://your-project.vercel.app or https://www.figma.com/file/..."
                     className="h-10 rounded-xl text-sm"
                     defaultValue={submission?.deployed_url ?? ""}
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    Submit your deployed live URL (Vercel, GitHub Pages, Netlify, Figma, or App Demo) — Git source code is not required for this domain.
+                    Live deployed URL is <span className="font-semibold text-foreground">compulsory</span> for this domain (Vercel, Netlify, GitHub Pages, Figma prototype, or App Demo).
                   </p>
                 </div>
               ) : (
@@ -1528,7 +1538,7 @@ function TaskSubmitDialog({
 
               <p className="text-[11px] text-muted-foreground rounded-lg bg-muted/40 px-3 py-2">
                 {isLiveUrlOnlyDomain(domain?.slug)
-                  ? "✦ Provide at least one: Live Website / Demo URL (Vercel, GitHub Pages, etc.), project PDF, or screenshot."
+                  ? "✦ Live Website / Demo URL is compulsory for this domain. Project PDF and screenshot are optional."
                   : "✦ Provide at least one: GitHub link, Live URL, project PDF, or screenshot."}
               </p>
             </>

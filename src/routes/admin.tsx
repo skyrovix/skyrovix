@@ -14,16 +14,17 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { supabase } from "@/lib/db-client";
+import { consumeSsoTicketFromUrl, supabase } from "@/lib/db-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { generateCertId, getDomain, COMPANY, DOMAINS, getPublicSiteUrl } from "@/lib/constants";
+import { generateCertId, getDomain, COMPANY, DOMAINS, getPublicSiteUrl, isPremiumSupportedDomain } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
 import { PromotionsSection } from "@/components/admin/PromotionsSection";
 import { PromoPopupSection } from "@/components/admin/PromoPopupSection";
 import { BackupSection } from "@/components/admin/BackupSection";
 import { ProjectSubmissionsSection } from "@/components/admin/ProjectSubmissionsSection";
+import { ProjectManagementSection } from "@/components/admin/ProjectManagementSection";
 import { PaymentVerificationSection } from "@/components/admin/PaymentVerificationSection";
 import { PremiumPlanAdminSection } from "@/components/admin/PremiumPlanAdminSection";
 import { CouponManagementSection } from "@/components/admin/CouponManagementSection";
@@ -35,6 +36,9 @@ import { CredentialDemoSection } from "@/components/admin/CredentialDemoSection"
 import { ResendDocumentEmailDialog } from "@/components/admin/ResendDocumentEmailDialog";
 import { AdvancedDocumentsAdminSection } from "@/components/admin/AdvancedDocumentsAdminSection";
 import { StudentKitsAdminSection } from "@/components/admin/StudentKitsAdminSection";
+import { EarnLearnAdminSection } from "@/components/admin/EarnLearnAdminSection";
+import { UnifiedCourseHubAdminSection } from "@/components/admin/UnifiedCourseHubAdminSection";
+import { TaskRemindersSection } from "@/components/admin/TaskRemindersSection";
 import {
   getAdminStudents,
   getAdminCourses,
@@ -73,18 +77,27 @@ import {
   Bar,
 } from "recharts";
 
+const ADMIN_ACCESS_ROLES = new Set(["super_admin", "admin", "mentor", "finance_admin", "support"]);
+
 export const Route = createFileRoute("/admin")({
   ssr: false,
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
+    await consumeSsoTicketFromUrl();
     const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token;
     let user: any = sessionData?.session?.user;
-    if (!user) {
+    if (token) {
+      // Refresh live role from backend so stale localStorage never triggers a mid-panel 403
+      const { data: liveData } = await supabase.auth.getUser(token);
+      if (liveData?.user) user = liveData.user;
+    } else if (!user) {
       const { data: userData } = await supabase.auth.getUser();
       user = userData?.user;
     }
     if (!user) throw redirect({ to: "/auth" });
-    if (user.email === "hariharan@skyrovix.com" || user.app_metadata?.role === "admin") {
+    const role = String(user.app_metadata?.role || user.role || "").toLowerCase();
+    if (user.email?.toLowerCase() === "hariharan@skyrovix.com" || ADMIN_ACCESS_ROLES.has(role)) {
       return;
     }
     throw redirect({ to: "/dashboard" });
@@ -108,57 +121,128 @@ function Portal({ children }: { children: React.ReactNode }) {
   return createPortal(children, document.body);
 }
 
+type PlatformScope = "all" | "internship" | "course";
+
 const SIDEBAR_GROUPS = [
   {
-    title: "MAIN",
+    title: "SHARED & OVERVIEW",
+    scope: "shared" as const,
     items: [
-      { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { id: "applications", label: "Internship Applications", icon: Users },
-      { id: "submissions", label: "Task Submissions", icon: ClipboardCheck },
-      { id: "project-submissions", label: "Project Submissions", icon: ClipboardList },
-      { id: "verification", label: "Verification Queue", icon: Shield },
-      { id: "students", label: "Students", icon: GraduationCap },
-      { id: "courses", label: "Courses", icon: BookOpen },
-      { id: "certificates", label: "Certificates", icon: Award },
-      { id: "advanced-documents", label: "Advanced Documents", icon: FileText },
-      { id: "student-kits", label: "Student Kits", icon: Package },
-      { id: "credential-demo", label: "ID & Certificate Demo", icon: Eye },
+      { id: "dashboard", label: "Unified Dashboard", icon: LayoutDashboard },
+      { id: "students", label: "All Students (360°)", icon: GraduationCap },
       { id: "payments", label: "Payment Verification", icon: ShieldCheck },
-      { id: "premium-plan", label: "Premium Plan", icon: Crown },
       { id: "coupons", label: "Coupons & Discounts", icon: Tag },
+      { id: "earn-learn", label: "Earn & Learn", icon: Sparkles },
       { id: "fee-settings", label: "Fee Management", icon: IndianRupee },
-      { id: "project-catalogue", label: "Project Vault (50+)", icon: Code2 },
-      { id: "guidance", label: "Mentorship & Guidance", icon: Users },
-      { id: "domains", label: "Internship Domains", icon: FolderTree },
-      { id: "tasks", label: "Manage Tasks", icon: ListChecks },
-    ]
+      { id: "unified-reports", label: "Reports & Staff RBAC", icon: BarChart3 },
+    ],
   },
   {
-    title: "MARKETING",
+    title: "INTERNSHIP (skyrovix.in)",
+    scope: "internship" as const,
+    items: [
+      { id: "applications", label: "Internship Applications", icon: Users },
+      { id: "domains", label: "Internship Domains", icon: FolderTree },
+      { id: "tasks", label: "Manage Tasks", icon: ListChecks },
+      { id: "submissions", label: "Task Submissions", icon: ClipboardCheck },
+      { id: "task-reminders", label: "Inactive Task Reminders", icon: Clock },
+      { id: "verification", label: "Verification Queue", icon: Shield },
+      { id: "certificates", label: "Internship Certificates", icon: Award },
+      { id: "advanced-documents", label: "Advanced Documents", icon: FileText },
+      { id: "student-kits", label: "Student Kits", icon: Package },
+      { id: "premium-plan", label: "Premium Plan", icon: Crown },
+      { id: "guidance", label: "Mentorship & Guidance", icon: Users },
+      { id: "credential-demo", label: "ID & Certificate Demo", icon: Eye },
+    ],
+  },
+  {
+    title: "PROJECT MANAGEMENT",
+    scope: "internship" as const,
+    items: [
+      { id: "pm-domains", label: "Manage Domains", icon: FolderTree },
+      { id: "pm-projects", label: "Manage Projects", icon: Code2 },
+      { id: "pm-enrollments", label: "Project Enrollments", icon: Users },
+      { id: "pm-submissions", label: "Project Submissions", icon: ClipboardList },
+      { id: "pm-pending", label: "Pending Reviews", icon: Clock },
+      { id: "pm-approved", label: "Approved Projects", icon: CheckCircle2 },
+      { id: "pm-certificates", label: "Certificate Management", icon: Award },
+      { id: "pm-reports", label: "Evaluation Reports", icon: BarChart3 },
+    ],
+  },
+  {
+    title: "COURSE (skyrovix.online)",
+    scope: "course" as const,
+    items: [
+      { id: "courses", label: "Course Catalog & Progress", icon: BookOpen },
+      { id: "course-builder", label: "Course Builder & Pricing", icon: Plus },
+      { id: "course-enrollments", label: "Course Enrollments & Capstones", icon: GraduationCap },
+      { id: "course-announcements", label: "Course Announcements", icon: Megaphone },
+    ],
+  },
+  {
+    title: "MARKETING & ANALYTICS",
+    scope: "shared" as const,
     items: [
       { id: "promotions", label: "Promotions", icon: Percent },
       { id: "popup", label: "Promo Popup", icon: Bell },
       { id: "email-logs", label: "Email Logs", icon: Mail },
-    ]
-  },
-  {
-    title: "ANALYTICS",
-    items: [
-      { id: "analytics", label: "Analytics", icon: BarChart3 },
+      { id: "analytics", label: "Platform Analytics", icon: PieChart },
       { id: "login-analytics", label: "Login Analytics", icon: Activity },
-    ]
+    ],
   },
   {
     title: "SYSTEM",
+    scope: "shared" as const,
     items: [
       { id: "settings", label: "Settings", icon: Settings },
       { id: "backup", label: "Backup & Restore", icon: HardDrive },
       { id: "login-history", label: "Audit Logs", icon: Activity },
-    ]
-  }
+    ],
+  },
 ] as const;
 
-type SectionId = "dashboard" | "applications" | "submissions" | "project-submissions" | "verification" | "payments" | "premium-plan" | "coupons" | "fee-settings" | "project-catalogue" | "guidance" | "promotions" | "popup" | "certificates" | "advanced-documents" | "student-kits" | "credential-demo" | "students" | "courses" | "login-history" | "email-logs" | "analytics" | "login-analytics" | "settings" | "domains" | "tasks" | "backup";
+type SectionId =
+  | "dashboard"
+  | "unified-reports"
+  | "course-builder"
+  | "course-enrollments"
+  | "course-announcements"
+  | "applications"
+  | "submissions"
+  | "task-reminders"
+  | "project-submissions"
+  | "pm-domains"
+  | "pm-projects"
+  | "pm-enrollments"
+  | "pm-submissions"
+  | "pm-pending"
+  | "pm-approved"
+  | "pm-certificates"
+  | "pm-reports"
+  | "verification"
+  | "payments"
+  | "premium-plan"
+  | "coupons"
+  | "earn-learn"
+  | "fee-settings"
+  | "project-catalogue"
+  | "guidance"
+  | "promotions"
+  | "popup"
+  | "certificates"
+  | "advanced-documents"
+  | "student-kits"
+  | "credential-demo"
+  | "students"
+  | "courses"
+  | "login-history"
+  | "email-logs"
+  | "analytics"
+  | "login-analytics"
+  | "settings"
+  | "domains"
+  | "tasks"
+  | "backup";
 
 interface AdminNotification {
   id: string;
@@ -170,9 +254,10 @@ interface AdminNotification {
 }
 
 function AdminPanel() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, loading: authLoading } = useAuth();
   const qc = useQueryClient();
   const [active, setActive] = useState<SectionId>("dashboard");
+  const [platformScope, setPlatformScope] = useState<PlatformScope>("all");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -306,6 +391,39 @@ function AdminPanel() {
     },
   });
 
+  if (!authLoading && (!user || !isAdmin)) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center bg-[#faf8f2] p-6 text-[#181619]">
+        <Card className="w-full max-w-md border-rose-200 shadow-lg">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg text-rose-700">
+              <Shield className="size-5" /> Admin or Staff Access Required
+            </CardTitle>
+            <CardDescription>
+              {user?.email
+                ? `Currently signed in as ${user.email} (student role). Sign in with an Admin or Staff account to continue.`
+                : "Please sign in with an authorized Skyrovix Admin or Staff account."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button
+              className="brand-gradient text-white border-0"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                window.location.href = "/auth?redirect=/admin";
+              }}
+            >
+              Sign In as Admin
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/dashboard">Back to Student Dashboard</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="h-dvh w-full max-w-full overflow-hidden bg-[#faf8f2] text-[#181619]">
       <div className="flex h-dvh w-full max-w-full overflow-hidden bg-[#faf8f2] text-[#181619]">
@@ -343,13 +461,27 @@ function AdminPanel() {
           </div>
 
           {/* Menu Items */}
-          <nav className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-            {SIDEBAR_GROUPS.map((group, gIdx) => (
-              <div key={gIdx} className="space-y-1">
+          <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+            {SIDEBAR_GROUPS.filter((group) => {
+              if (platformScope === "all") return true;
+              if (platformScope === "internship") return group.scope !== "course";
+              return group.scope !== "internship";
+            }).map((group, gIdx) => (
+              <div key={gIdx} className="space-y-1.5">
                 {sidebarOpen && (
-                  <span className="px-2 text-xs font-bold tracking-wider text-slate-400 dark:text-slate-500 block uppercase leading-none mb-2">
-                    {group.title}
-                  </span>
+                  <div className="flex items-center justify-between px-2.5 mb-1.5">
+                    <span
+                      className={`text-[10px] font-extrabold tracking-wider uppercase leading-none ${
+                        group.scope === "internship"
+                          ? "text-[#f95c4b]"
+                          : group.scope === "course"
+                          ? "text-indigo-600"
+                          : "text-slate-400 dark:text-slate-500"
+                      }`}
+                    >
+                      {group.title}
+                    </span>
+                  </div>
                 )}
                 <ul className="space-y-0.5">
                   {group.items.map((item) => {
@@ -359,13 +491,15 @@ function AdminPanel() {
                       <li key={item.id}>
                         <button
                           onClick={() => { setActive(item.id as any); setMobileOpen(false); }}
-                          className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-all duration-200 ${
+                          className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all duration-200 ${
                             isActive
-                              ? "brand-gradient text-white shadow-md shadow-[#07284a]/15"
+                              ? group.scope === "course"
+                                ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
+                                : "brand-gradient text-white shadow-md shadow-[#07284a]/15"
                               : "text-slate-600 hover:text-slate-900 hover:bg-[#07284a]/5 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/40"
                           }`}
                         >
-                          <Icon className="size-[18px] shrink-0" />
+                          <Icon className="size-[17px] shrink-0" />
                           {sidebarOpen && <span className="truncate">{item.label}</span>}
                         </button>
                       </li>
@@ -407,6 +541,57 @@ function AdminPanel() {
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[9px] font-medium text-slate-400 dark:border-slate-700 dark:bg-slate-900 pointer-events-none">
                   ⌘ K
                 </div>
+              </div>
+              {/* Platform Scope Switcher: All | Internship (skyrovix.in) | Course (skyrovix.online) */}
+              <div className="hidden lg:flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-0.5 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setPlatformScope("all")}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    platformScope === "all"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  All Platforms
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlatformScope("internship");
+                    const isCourseTab = ["courses", "course-builder", "course-enrollments", "course-announcements"].includes(active);
+                    if (isCourseTab) setActive("applications");
+                  }}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    platformScope === "internship"
+                      ? "bg-[#f95c4b] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Internship (skyrovix.in)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlatformScope("course");
+                    const isInternshipTab = [
+                      "applications", "domains", "tasks", "submissions", "task-reminders",
+                      "project-catalogue", "project-submissions", "verification",
+                      "pm-domains", "pm-projects", "pm-enrollments", "pm-submissions",
+                      "pm-pending", "pm-approved", "pm-certificates", "pm-reports",
+                      "certificates", "advanced-documents", "student-kits",
+                      "premium-plan", "guidance", "credential-demo",
+                    ].includes(active);
+                    if (isInternshipTab || active === "dashboard") setActive("course-builder");
+                  }}
+                  className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                    platformScope === "course"
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Course (skyrovix.online)
+                </button>
               </div>
               {/* System Health Badges */}
               <div className="hidden md:flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-50/50 px-2.5 py-1 text-[10px] font-medium text-emerald-600 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-400 shrink-0">
@@ -473,16 +658,84 @@ function AdminPanel() {
               </div>
             )}
 
+            {/* Active Platform Scope Banner */}
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-2xs">
+              <div className="flex items-center gap-2.5 text-xs">
+                {(() => {
+                  const grp = SIDEBAR_GROUPS.find((g) => g.items.some((it) => it.id === active));
+                  const item = grp?.items.find((it) => it.id === active);
+                  const badgeStyle =
+                    grp?.scope === "internship"
+                      ? "bg-[#f95c4b]/10 text-[#f95c4b] border-[#f95c4b]/25"
+                      : grp?.scope === "course"
+                      ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200";
+                  const scopeLabel =
+                    grp?.scope === "internship"
+                      ? "Skyrovix Internship • skyrovix.in"
+                      : grp?.scope === "course"
+                      ? "Skyrovix Course • skyrovix.online"
+                      : "Shared Platform • skyrovix.in + skyrovix.online";
+                  return (
+                    <>
+                      <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badgeStyle}`}>
+                        {scopeLabel}
+                      </span>
+                      <span className="text-slate-400">/</span>
+                      <span className="font-semibold text-slate-800">{item?.label || active}</span>
+                    </>
+                  );
+                })()}
+              </div>
+              <div className="flex items-center gap-2 lg:hidden text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setPlatformScope("all")}
+                  className={`px-2 py-1 rounded-md font-semibold ${platformScope === "all" ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"}`}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setPlatformScope("internship"); setActive("applications"); }}
+                  className={`px-2 py-1 rounded-md font-semibold ${platformScope === "internship" ? "bg-[#f95c4b] text-white" : "bg-slate-100 text-slate-600"}`}
+                >
+                  Internship
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setPlatformScope("course"); setActive("course-builder"); }}
+                  className={`px-2 py-1 rounded-md font-semibold ${platformScope === "course" ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"}`}
+                >
+                  Course
+                </button>
+              </div>
+            </div>
+
             {active === "dashboard" && <DashboardSection greeting={greeting} overview={overview} onNavigate={setActive} onlineCount={onlineCount} liveNotifs={liveNotifs} />}
+            {active === "unified-reports" && <UnifiedCourseHubAdminSection mode="unified-reports" />}
+            {active === "course-builder" && <UnifiedCourseHubAdminSection mode="course-builder" />}
+            {active === "course-enrollments" && <UnifiedCourseHubAdminSection mode="course-enrollments" />}
+            {active === "course-announcements" && <UnifiedCourseHubAdminSection mode="course-announcements" />}
             {active === "applications" && <ApplicationsSection />}
             {active === "submissions" && <SubmissionsSection />}
-            {active === "project-submissions" && <ProjectSubmissionsSection />}
+            {active === "task-reminders" && <TaskRemindersSection />}
+            {active === "project-submissions" && <ProjectManagementSection initialTab="submissions" />}
+            {active === "project-catalogue" && <ProjectManagementSection initialTab="projects" />}
+            {active === "pm-domains" && <ProjectManagementSection initialTab="domains" />}
+            {active === "pm-projects" && <ProjectManagementSection initialTab="projects" />}
+            {active === "pm-enrollments" && <ProjectManagementSection initialTab="enrollments" />}
+            {active === "pm-submissions" && <ProjectManagementSection initialTab="submissions" />}
+            {active === "pm-pending" && <ProjectManagementSection initialTab="pending" />}
+            {active === "pm-approved" && <ProjectManagementSection initialTab="approved" />}
+            {active === "pm-certificates" && <ProjectManagementSection initialTab="certificates" />}
+            {active === "pm-reports" && <ProjectManagementSection initialTab="reports" />}
             {active === "verification" && <VerificationSection />}
             {active === "payments" && <PaymentVerificationSection adminId={user?.id || ""} />}
             {active === "premium-plan" && <PremiumPlanAdminSection adminId={user?.id || ""} />}
             {active === "coupons" && <CouponManagementSection adminId={user?.id || ""} />}
+            {active === "earn-learn" && <EarnLearnAdminSection adminId={user?.id || ""} />}
             {active === "fee-settings" && <FeeSettingsSection adminId={user?.id || ""} />}
-            {active === "project-catalogue" && <ProjectCatalogueAdminSection />}
             {active === "guidance" && <GuidanceAdminSection />}
             {active === "promotions" && <PromotionsSection />}
             {active === "popup" && <PromoPopupSection />}
@@ -3493,8 +3746,9 @@ function VerificationSection() {
         });
 
         const domainSlug = String(app.domain || "").toLowerCase();
-        const taskLimits: Record<number, number> = app.domain === "fullstack"
-          ? { 1: 5, 2: 8, 3: 25, 6: 50 }
+        const isPremiumApp = app.plan_type?.trim().toLowerCase() === "premium" || Number(app.total_tasks) > 12;
+        const taskLimits: Record<number, number> = isPremiumSupportedDomain(app.domain) && isPremiumApp
+          ? { 1: 5, 2: 8, 3: 15, 6: 20 }
           : { 1: 5, 2: 8, 3: 10, 6: 12 };
         const requiredDomainTasks = (app.total_tasks && app.total_tasks > 0)
           ? Number(app.total_tasks)

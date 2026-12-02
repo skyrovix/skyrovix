@@ -16,6 +16,7 @@ import { OrganizationJsonLd, WebsiteJsonLd, LeadershipJsonLd } from "@/component
 import { MotionConfig } from "framer-motion";
 import { ADSENSE_CLIENT_ID, isAdSenseAllowedPath } from "@/lib/adsense";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
+import { saveReferralAttribution, trackReferralClickFn } from "@/lib/earn-learn";
 
 const SITE_URL = "https://skyrovix.in";
 
@@ -273,11 +274,67 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
-  // Enforce light mode globally
+  // Enforce light mode globally & capture Earn & Learn referral links (?ref=...&platform=...&c=...)
   useEffect(() => {
     if (typeof window !== "undefined") {
       document.documentElement.classList.remove("dark");
       localStorage.removeItem("theme");
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const ssoTicket = params.get("sso_ticket");
+        if (ssoTicket) {
+          import("@/lib/db-client")
+            .then(({ consumeSsoTicketFromUrl }) => consumeSsoTicketFromUrl())
+            .then((exchanged) => {
+              if (exchanged) window.location.reload();
+            })
+            .catch(() => {});
+          return;
+        }
+
+        const refCode = params.get("ref") || params.get("referral");
+        const campaignSlug = params.get("c") || params.get("campaign");
+        const sourcePlatform = params.get("platform") || params.get("utm_source") || params.get("src");
+        const attrTokenFromUrl = params.get("att");
+
+        if (refCode || campaignSlug || attrTokenFromUrl) {
+          saveReferralAttribution({
+            referralCode: refCode,
+            campaignSlug,
+            sourcePlatform,
+            attributionToken: attrTokenFromUrl,
+            landingUrl: window.location.href,
+          });
+          const dedupeKey = `sky_ref_clicked_${(refCode || "").toUpperCase()}_${campaignSlug || ""}`;
+          if (!sessionStorage.getItem(dedupeKey)) {
+            sessionStorage.setItem(dedupeKey, "1");
+            trackReferralClickFn({
+              data: {
+                referralCode: refCode,
+                campaignSlug,
+                sourcePlatform,
+                landingUrl: window.location.href,
+              },
+            })
+              .then((res: any) => {
+                if (res?.valid && res?.attributionToken) {
+                  saveReferralAttribution({
+                    referralCode: res.code || refCode,
+                    campaignSlug,
+                    sourcePlatform: res.platform || sourcePlatform,
+                    attributionToken: res.attributionToken,
+                    expiresAt: res.expiresAt || null,
+                    landingUrl: window.location.href,
+                  });
+                }
+              })
+              .catch(() => {});
+          }
+        }
+      } catch {
+        // Ignore URL parsing issues
+      }
     }
   }, []);
 

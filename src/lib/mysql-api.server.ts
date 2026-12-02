@@ -23,11 +23,17 @@ const ALLOWED_TABLES = new Set([
   "reviews",
   "email_logs",
   "promotional_popups",
+  "project_domains",
   "project_challenges",
+  "project_enrollments",
   "project_submissions",
+  "project_submission_files",
+  "project_submission_history",
   "project_evaluations",
+  "project_evaluation_scores",
   "project_certificates",
   "project_awards",
+  "project_notifications",
   "courses",
   "course_topics",
   "course_tasks",
@@ -55,9 +61,33 @@ const ALLOWED_TABLES = new Set([
   "internship_documents",
   "internship_document_requests",
   "document_approval_history",
+  "earn_learn_settings",
+  "referral_codes",
+  "referrals",
+  "referral_events",
+  "points_wallets",
+  "points_transactions",
+  "social_promotions",
+  "social_campaigns",
+  "rewards",
+  "reward_claims",
+  "discount_campaigns",
+  "leaderboard_records",
+  "earn_learn_audit_logs",
+]);
+
+const ADMIN_ONLY_READ_TABLES = new Set([
+  "users",
+  "admins",
+  "email_logs",
+  "fee_audit_logs",
+  "earn_learn_audit_logs",
+  "audit_logs",
 ]);
 
 const ADMIN_ONLY_MUTATION_TABLES = new Set([
+  "users",
+  "admins",
   "user_roles",
   "fee_settings",
   "fee_audit_logs",
@@ -67,19 +97,126 @@ const ADMIN_ONLY_MUTATION_TABLES = new Set([
   "course_topics",
   "course_tasks",
   "course_quiz_questions",
+  "topic_quiz_questions",
+  "tasks",
+  "certificates",
+  "project_certificates",
+  "course_certificates",
+  "project_domains",
+  "project_challenges",
+  "project_evaluations",
+  "project_evaluation_scores",
+  "project_awards",
+  "student_kit_items",
   "student_performance_evaluations",
   "internship_documents",
   "document_approval_history",
   "student_kits",
+  "students",
+  "registrations",
+  "email_logs",
+  "earn_learn_settings",
+  "referral_codes",
+  "referrals",
+  "referral_events",
+  "points_wallets",
+  "points_transactions",
+  "social_promotions",
+  "social_campaigns",
+  "rewards",
+  "reward_claims",
+  "discount_campaigns",
+  "leaderboard_records",
+  "earn_learn_audit_logs",
 ]);
+
+const PUBLIC_READ_TABLES = new Set([
+  "courses",
+  "course_topics",
+  "course_tasks",
+  "course_quiz_questions",
+  "topic_quiz_questions",
+  "tasks",
+  "fee_settings",
+  "promotional_popups",
+  "reviews",
+  "coupons",
+  "project_domains",
+  "project_challenges",
+  "project_awards",
+  "student_kit_items",
+  "student_kits",
+  "achievement_definitions",
+  "leaderboard",
+  "leaderboard_records",
+  "earn_learn_settings",
+  "social_promotions",
+  "social_campaigns",
+  "rewards",
+  "discount_campaigns",
+]);
+
+const FILTERED_PUBLIC_CERT_TABLES = new Set([
+  "certificates",
+  "project_certificates",
+  "course_certificates",
+]);
+
+const STAFF_ROLES = new Set(["admin", "super_admin", "finance_admin", "mentor", "support"]);
+
+function isStaffUser(user?: MysqlUser | null): boolean {
+  const role = String(user?.app_metadata?.role || "").toLowerCase();
+  return STAFF_ROLES.has(role);
+}
+
+const LIVE_URL_MANDATORY_DOMAINS = new Set([
+  "fullstack",
+  "fullstackdevelopment",
+  "mern",
+  "mernstack",
+  "mernstackdevelopment",
+  "mean",
+  "meanstack",
+  "meanstackdevelopment",
+  "uiux",
+  "uiuxdesign",
+  "flutter",
+  "flutterdevelopment",
+  "mobile",
+  "mobileapp",
+  "mobileappdevelopment",
+  "mobiledevelopment",
+  "android",
+  "androiddevelopment",
+  "ios",
+  "iosdevelopment",
+  "reactnative",
+]);
+
+function isLiveUrlMandatoryDomain(domain?: unknown): boolean {
+  const norm = String(domain || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  return LIVE_URL_MANDATORY_DOMAINS.has(norm);
+}
+
+const NEVER_SELECT_COLUMNS: Record<string, Set<string>> = {
+  users: new Set(["password_hash"]),
+};
 
 function isSafeIdentifier(str: string): boolean {
   return /^[a-zA-Z0-9_]+$/.test(str);
 }
 
 async function sanitizeSelectColumns(selectStr?: string, table?: string): Promise<string> {
-  if (!selectStr || selectStr.includes("*")) return "*";
   const validCols = table ? await getTableColumns(table) : null;
+  const blocked = table ? (NEVER_SELECT_COLUMNS[table] || new Set<string>()) : new Set<string>();
+
+  if (!selectStr || selectStr.includes("*")) {
+    if (blocked.size > 0 && validCols && validCols.size > 0) {
+      const safeAll = [...validCols].filter((c) => !blocked.has(c.toLowerCase()));
+      if (safeAll.length > 0) return safeAll.map((c) => `\`${c}\``).join(", ");
+    }
+    return "*";
+  }
   // Strip nested relations like table(...) or table!inner(...)
   const stripped = selectStr.replace(/[a-zA-Z0-9_!]+\([^)]*\)/g, "");
   const cols = stripped
@@ -88,10 +225,16 @@ async function sanitizeSelectColumns(selectStr?: string, table?: string): Promis
     .filter(Boolean);
   const safeCols = cols.filter((c) => {
     if (!isSafeIdentifier(c)) return false;
+    if (blocked.has(c.toLowerCase())) return false;
     if (validCols && validCols.size > 0 && !validCols.has(c.toLowerCase())) return false;
     return true;
   });
-  return safeCols.length > 0 ? safeCols.map((c) => `\`${c}\``).join(", ") : "*";
+  if (safeCols.length > 0) return safeCols.map((c) => `\`${c}\``).join(", ");
+  if (blocked.size > 0 && validCols && validCols.size > 0) {
+    const safeAll = [...validCols].filter((c) => !blocked.has(c.toLowerCase()));
+    if (safeAll.length > 0) return safeAll.map((c) => `\`${c}\``).join(", ");
+  }
+  return "*";
 }
 
 const tableColumnsCache = new Map<string, Set<string>>();
@@ -223,6 +366,75 @@ function buildWhereParts(filters: MysqlFilter[] | undefined, tableCols: Set<stri
   return { whereParts, params };
 }
 
+function buildOwnerScopeWhere(
+  table: string,
+  tableCols: Set<string>,
+  currentUser: MysqlUser
+): { clause: string | null; params: any[] } {
+  const userId = String(currentUser.id);
+  const email = String(currentUser.email || "").toLowerCase().trim();
+
+  if (table === "profiles") {
+    return { clause: "`id` = ?", params: [userId] };
+  }
+  if (table === "applications") {
+    return { clause: "(`user_id` = ? OR LOWER(`email`) = ?)", params: [userId, email] };
+  }
+  if (table === "submission_history") {
+    return {
+      clause:
+        "(`changed_by` = ? OR `submission_id` IN (SELECT s.id FROM submissions s INNER JOIN applications a ON s.application_id = a.id WHERE a.user_id = ? OR LOWER(a.email) = ?))",
+      params: [userId, userId, email],
+    };
+  }
+  if (tableCols.has("user_id")) {
+    return { clause: "`user_id` = ?", params: [userId] };
+  }
+  if (tableCols.has("student_id")) {
+    return { clause: "`student_id` = ?", params: [userId] };
+  }
+  if (tableCols.has("application_id")) {
+    return {
+      clause: "`application_id` IN (SELECT id FROM applications WHERE user_id = ? OR LOWER(email) = ?)",
+      params: [userId, email],
+    };
+  }
+  return { clause: null, params: [] };
+}
+
+function sanitizeNonStaffMutationItem(table: string, rawItem: Record<string, any>, currentUser: MysqlUser): Record<string, any> {
+  const item = { ...rawItem };
+  const userId = String(currentUser.id);
+
+  if (table === "applications") {
+    delete item.verified;
+    delete item.all_tasks_verified;
+    delete item.certificate_payment_status;
+    delete item.certificate_generated;
+    delete item.payment_verified;
+    if ("status" in item && item.status !== "pending") {
+      delete item.status;
+    }
+  } else if (table === "submissions" || table === "project_submissions" || table === "course_task_submissions") {
+    delete item.reviewed_at;
+    delete item.reviewed_by;
+    delete item.feedback;
+    if ("status" in item && item.status !== "pending") {
+      item.status = "pending";
+    }
+  } else if (table === "payments" || table === "payment_records" || table === "cashfree_orders") {
+    delete item.verified_at;
+    delete item.verified_by;
+    if ("status" in item && item.status !== "pending") {
+      delete item.status;
+    }
+  } else if (table === "submission_history") {
+    item.changed_by = userId;
+  }
+
+  return item;
+}
+
 export async function executeMysqlQuery(
   req: MysqlQueryRequest,
   currentUser?: MysqlUser | null
@@ -232,10 +444,33 @@ export async function executeMysqlQuery(
     return { data: null, count: null, error: { message: `Table '${req.table}' not permitted or does not exist` } };
   }
 
-  // Authorization check for sensitive admin-managed tables
-  if (req.action !== "select" && ADMIN_ONLY_MUTATION_TABLES.has(table)) {
-    const isAdmin = currentUser?.app_metadata?.role === "admin";
-    if (!isAdmin) {
+  const isStaff = isStaffUser(currentUser);
+
+  // Enforce authentication & role boundaries
+  if (req.action === "select") {
+    if (ADMIN_ONLY_READ_TABLES.has(table) && !isStaff) {
+      return {
+        data: null,
+        count: null,
+        error: { message: `Forbidden: Administrator privileges required to read '${table}'.` },
+      };
+    }
+    if (!PUBLIC_READ_TABLES.has(table) && !FILTERED_PUBLIC_CERT_TABLES.has(table) && !currentUser) {
+      return {
+        data: null,
+        count: null,
+        error: { message: `Unauthorized: Authentication required to access '${table}'.` },
+      };
+    }
+  } else {
+    if (!currentUser) {
+      return {
+        data: null,
+        count: null,
+        error: { message: `Unauthorized: Authentication required to modify '${table}'.` },
+      };
+    }
+    if (ADMIN_ONLY_MUTATION_TABLES.has(table) && !isStaff) {
       return {
         data: null,
         count: null,
@@ -251,6 +486,27 @@ export async function executeMysqlQuery(
     if (req.action === "select") {
       const selectCols = await sanitizeSelectColumns(req.select, table);
       const { whereParts, params } = buildWhereParts(req.filters, tableCols);
+
+      if (FILTERED_PUBLIC_CERT_TABLES.has(table) && !currentUser && whereParts.length === 0) {
+        return {
+          data: null,
+          count: null,
+          error: { message: "Forbidden: Certificate verification queries require a certificate identifier filter." },
+        };
+      }
+
+      if (!isStaff && !PUBLIC_READ_TABLES.has(table) && !FILTERED_PUBLIC_CERT_TABLES.has(table) && currentUser) {
+        const scope = buildOwnerScopeWhere(table, tableCols, currentUser);
+        if (!scope.clause) {
+          return {
+            data: null,
+            count: null,
+            error: { message: `Forbidden: Access denied to '${table}'.` },
+          };
+        }
+        whereParts.push(scope.clause);
+        params.push(...scope.params);
+      }
 
       let sql = `SELECT ${selectCols} FROM \`${table}\``;
       if (whereParts.length > 0) {
@@ -294,6 +550,16 @@ export async function executeMysqlQuery(
 
       const res = await dbQuery(sql, params);
       let rows = res.rows || [];
+
+      if (NEVER_SELECT_COLUMNS[table]) {
+        for (const r of rows) {
+          if (r && typeof r === "object") {
+            for (const col of NEVER_SELECT_COLUMNS[table]) {
+              delete r[col];
+            }
+          }
+        }
+      }
 
       // Automatically parse known JSON/array columns if returned as JSON strings from MySQL
       const jsonCols = ["key_points", "technologies", "raw_user_meta_data", "learning_outcomes", "curriculum", "projects", "skills", "benefits", "faqs"];
@@ -491,7 +757,25 @@ export async function executeMysqlQuery(
       const validCols = await getTableColumns(table);
       const insertedRows: any[] = [];
       for (const rawItem of items) {
-        const item = { ...rawItem };
+        let item = isStaff ? { ...rawItem } : sanitizeNonStaffMutationItem(table, rawItem, currentUser!);
+        if (!isStaff && table === "submissions" && Number(item.task_number) !== 0 && isLiveUrlMandatoryDomain(item.domain)) {
+          const live = String(item.deployed_url || "").trim();
+          if (!/^https?:\/\/\S+/i.test(live)) {
+            return {
+              data: null,
+              count: null,
+              error: {
+                message:
+                  "Live Website / Demo URL is compulsory for Full Stack, MERN, MEAN, UI/UX, and Mobile Development submissions.",
+              },
+            };
+          }
+        }
+        if (!isStaff && currentUser) {
+          if (table === "profiles") item.id = currentUser.id;
+          if (validCols.has("user_id")) item.user_id = currentUser.id;
+          if (validCols.has("student_id")) item.student_id = currentUser.id;
+        }
         if (!item.id && table !== "courses") {
           item.id = crypto.randomUUID();
         }
@@ -528,7 +812,25 @@ export async function executeMysqlQuery(
 
     // 3. UPDATE
     if (req.action === "update") {
-      const updates = req.values || {};
+      const updates = isStaff
+        ? (req.values || {})
+        : sanitizeNonStaffMutationItem(table, req.values || {}, currentUser!);
+      if (!isStaff && table === "submissions" && "deployed_url" in updates && Number(updates.task_number ?? 1) !== 0) {
+        const domainFromReq = updates.domain || req.filters?.find((f) => f.column === "domain")?.value;
+        if (isLiveUrlMandatoryDomain(domainFromReq)) {
+          const live = String(updates.deployed_url || "").trim();
+          if (!/^https?:\/\/\S+/i.test(live)) {
+            return {
+              data: null,
+              count: null,
+              error: {
+                message:
+                  "Live Website / Demo URL is compulsory for Full Stack, MERN, MEAN, UI/UX, and Mobile Development submissions.",
+              },
+            };
+          }
+        }
+      }
       const validCols = await getTableColumns(table);
       const keys = Object.keys(updates).filter((k) => isSafeIdentifier(k) && (validCols.size === 0 || validCols.has(k.toLowerCase())));
       if (keys.length === 0) {
@@ -549,6 +851,15 @@ export async function executeMysqlQuery(
       }
 
       const { whereParts, params: whereParams } = buildWhereParts(req.filters, validCols);
+
+      if (!isStaff && currentUser) {
+        const scope = buildOwnerScopeWhere(table, validCols, currentUser);
+        if (!scope.clause) {
+          return { data: null, count: null, error: { message: `Forbidden: Cannot update '${table}'.` } };
+        }
+        whereParts.push(scope.clause);
+        whereParams.push(...scope.params);
+      }
 
       if (whereParts.length === 0) {
         return {
@@ -571,7 +882,12 @@ export async function executeMysqlQuery(
       const results: any[] = [];
 
       for (const rawItem of items) {
-        const item = { ...rawItem };
+        const item = isStaff ? { ...rawItem } : sanitizeNonStaffMutationItem(table, rawItem, currentUser!);
+        if (!isStaff && currentUser) {
+          if (table === "profiles") item.id = currentUser.id;
+          if (validCols.has("user_id")) item.user_id = currentUser.id;
+          if (validCols.has("student_id")) item.student_id = currentUser.id;
+        }
         if (!item.id && !item.key && !item.domain && !item.code) {
           item.id = crypto.randomUUID();
         }
@@ -611,6 +927,18 @@ export async function executeMysqlQuery(
       const validCols = await getTableColumns(table);
       const { whereParts, params: whereParams } = buildWhereParts(req.filters, validCols);
 
+      if (!isStaff && currentUser) {
+        if (table === "applications") {
+          return { data: null, count: null, error: { message: "Forbidden: Students cannot delete internship applications." } };
+        }
+        const scope = buildOwnerScopeWhere(table, validCols, currentUser);
+        if (!scope.clause) {
+          return { data: null, count: null, error: { message: `Forbidden: Cannot delete from '${table}'.` } };
+        }
+        whereParts.push(scope.clause);
+        whereParams.push(...scope.params);
+      }
+
       if (whereParts.length === 0) {
         return {
           data: null,
@@ -634,7 +962,8 @@ export async function executeMysqlQuery(
 
 export async function executeMysqlRpc(
   fnName: string,
-  params: Record<string, any> = {}
+  params: Record<string, any> = {},
+  currentUser?: MysqlUser | null
 ): Promise<{ data: any; error: any }> {
   try {
     if (fnName === "count_domain_applications") {
@@ -645,6 +974,9 @@ export async function executeMysqlRpc(
     }
 
     if (fnName === "ensure_task" || fnName === "ensure_linkedin_task") {
+      if (!currentUser) {
+        return { data: null, error: { message: "Unauthorized: Sign in required to resolve tasks." } };
+      }
       const domain = params.p_domain || "";
       const taskNumber = fnName === "ensure_linkedin_task" ? 0 : Number(params.p_task_number || 1);
       const title = params.p_title || (taskNumber === 0 ? "Share on LinkedIn" : `Task ${taskNumber}`);
@@ -689,8 +1021,8 @@ export async function saveUploadedFile(
     .join("/");
 
   const allowedExts = new Set([
-    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg",
-    ".pdf", ".zip", ".tar", ".gz", ".txt", ".csv", ".json",
+    ".png", ".jpg", ".jpeg", ".webp", ".gif",
+    ".pdf", ".zip", ".tar", ".gz", ".txt", ".csv",
   ]);
   const ext = path.extname(cleanPath).toLowerCase();
   if (ext && !allowedExts.has(ext)) {

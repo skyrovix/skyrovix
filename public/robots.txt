@@ -10,6 +10,8 @@ Disallow: /auth/
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /payment/
+Disallow: /review
+Disallow: /projects/*/submit
 Disallow: /api/
 
 Sitemap: https://skyrovix.in/sitemap.xml
@@ -21,7 +23,6 @@ Allow: /
 User-agent: Google-adstxt
 Allow: /ads.txt
 Allow: /
-
 
 # Allow AI indexing bots
 User-agent: GPTBot

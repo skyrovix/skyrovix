@@ -12,7 +12,11 @@ export const COMPANY = {
     title: "Founder & CEO",
     linkedin: "https://www.linkedin.com/in/hariharan-s-92b566381",
   },
-  cofounder: { name: "Maheshwaran S", title: "Co-Founder & Lead Architect" },
+  cofounder: {
+    name: "Maheshwaran S",
+    title: "Co-Founder & Lead Architect",
+    linkedin: "https://www.linkedin.com/in/maheshwaran-s-3307b8417?utm_source=share_via&utm_content=profile&utm_medium=member_android",
+  },
 };
 
 export const SITE_URL = "https://skyrovix.in";
@@ -123,6 +127,70 @@ export function getForgotPasswordUrl(): string {
   return "https://skyrovix.online/forgot-password";
 }
 
+/**
+ * Returns the Skyrovix Course platform URL (http://localhost:3000 locally, https://skyrovix.online in production).
+ */
+export function getCoursePortalUrl(): string {
+  const envUrl = (import.meta as any).env?.VITE_COURSE_PORTAL_URL;
+  if (envUrl && String(envUrl).trim()) {
+    return String(envUrl).trim().replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined" && isLocalhost()) {
+    return "http://localhost:3000";
+  }
+  return "https://skyrovix.online";
+}
+
+/**
+ * Navigates from Skyrovix Internship to Skyrovix Course, handing off the active session via SSO if signed in.
+ */
+export async function openCoursePortal(): Promise<void> {
+  const targetOrigin = getCoursePortalUrl();
+  if (typeof window === "undefined") return;
+
+  const refQs = (() => {
+    try {
+      const rawRef = localStorage.getItem("skyrovix_ref_attribution");
+      if (!rawRef) return "";
+      const parsed = JSON.parse(rawRef);
+      const sp = new URLSearchParams();
+      if (parsed?.referralCode) sp.set("ref", parsed.referralCode);
+      if (parsed?.sourcePlatform) sp.set("platform", parsed.sourcePlatform);
+      if (parsed?.campaignSlug) sp.set("c", parsed.campaignSlug);
+      if (parsed?.attributionToken) sp.set("att", parsed.attributionToken);
+      return sp.toString();
+    } catch {
+      return "";
+    }
+  })();
+
+  try {
+    const raw = localStorage.getItem("skyrovix_auth_session");
+    const token = raw ? JSON.parse(raw)?.access_token : null;
+    if (token) {
+      const res = await fetch("/api/auth/sso-ticket", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ targetOrigin }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.ticket) {
+          const suffix = refQs ? `&${refQs}` : "";
+          window.location.href = `${targetOrigin}/?sso_ticket=${encodeURIComponent(data.ticket)}${suffix}`;
+          return;
+        }
+      }
+    }
+  } catch {
+    // Fallback to direct navigation
+  }
+  window.location.href = refQs ? `${targetOrigin}/?${refQs}` : targetOrigin;
+}
+
 export const PAYMENT = {
   upiId: "hariharanmahesh34@oksbi",
   payeeName: "Hariharan Mahesh",
@@ -168,6 +236,9 @@ export const DOMAIN_ALIASES: Record<string, string> = {
   backend: "fullstack",
   cprogramming: "fullstack",
   cppprogramming: "fullstack",
+  machinelearning: "aiml",
+  deeplearning: "aiml",
+  ethicalhacking: "cybersecurity",
 };
 
 export const DOMAIN_MAP = Object.fromEntries(DOMAINS.map((d) => [d.slug, d]));
@@ -188,24 +259,58 @@ export const DURATIONS = [
   { value: 6, label: "6 Months", tasks: 12, desc: "12 tasks (50 for Full Stack with Real-World Deployment & LOR)" },
 ] as const;
 
+export const PREMIUM_TRACK_DOMAINS = [
+  "fullstack",
+  "mernstack",
+  "meanstack",
+  "mobileapp",
+  "uiux",
+  "flutter",
+] as const;
+
+export function isPremiumSupportedDomain(domainSlug?: string | null): boolean {
+  if (!domainSlug) return false;
+  const norm = domainSlug.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  return [
+    "fullstack",
+    "fullstackdevelopment",
+    "mern",
+    "mernstack",
+    "mernstackdevelopment",
+    "mean",
+    "meanstack",
+    "meanstackdevelopment",
+    "mobileapp",
+    "mobileappdevelopment",
+    "mobiledevelopment",
+    "android",
+    "androiddevelopment",
+    "reactnative",
+    "uiux",
+    "uiuxdesign",
+    "flutter",
+    "flutterdevelopment",
+  ].includes(norm);
+}
+
 /**
  * Returns total sequential student tasks for a given domain, duration, and plan type.
- * Full Stack Premium (₹200): 1M=5, 2M=8, 3M=25, 6M=50 projects.
- * Full Stack Standard (₹100) & Other domains: 1M=5, 2M=8, 3M=10, 6M=12 tasks.
+ * For Full Stack, MERN Stack, MEAN Stack, Mobile App, UI/UX, and Flutter:
+ * - 1 Month & 2 Months: Standard Track (5 / 8 projects)
+ * - 3 Months & 6 Months: Premium Track (15 / 20 live deployed projects; Standard fallback 10 / 12)
  */
 export function getDomainTaskCount(
   domainSlug?: string,
   durationMonths: number = 1,
   planType?: string
 ): number {
-  if (domainSlug === "fullstack") {
+  if (isPremiumSupportedDomain(domainSlug)) {
     if (planType === "premium") {
-      if (durationMonths === 6) return 50;
-      if (durationMonths === 3) return 25;
+      if (durationMonths === 6) return 20;
+      if (durationMonths === 3) return 15;
       if (durationMonths === 2) return 8;
       return 5;
     }
-    // Standard track for full stack
     if (durationMonths === 6) return 12;
     if (durationMonths === 3) return 10;
     if (durationMonths === 2) return 8;
@@ -219,9 +324,9 @@ export function getDomainTaskCount(
 
 /**
  * Returns available internship durations for all domains.
- * All domains offer all 4 durations: 1, 2, 3, and 6 months.
- * Full Stack 3M (25 tasks) and 6M (50 tasks) include real-world live deployment,
- * LOR for selected top performers, and curated course & YouTube channel learning references.
+ * All domains offer 1, 2, 3, and 6 months.
+ * For Full Stack, MERN, MEAN, Mobile App, UI/UX, and Flutter:
+ * 1M & 2M use Standard Plan (5/8 tasks), while 3M & 6M use Premium Plan (15/20 tasks + LOR + Live URL).
  */
 export function getAvailableDurations(_domainSlug?: string) {
   return DURATIONS;
@@ -231,27 +336,25 @@ export function durationConfig(months?: number, domainSlug?: string, planType?: 
   const base = DURATIONS.find((d) => d.value === months) ?? DURATIONS[0];
   const count = getDomainTaskCount(domainSlug, base.value, planType);
   let desc: string = base.desc;
-  if (domainSlug === "fullstack") {
-    if (planType === "premium") {
-      if (base.value === 3) {
-        desc = "25 Real-World Deployed Projects • LOR for Selected Top Performers";
+  if (isPremiumSupportedDomain(domainSlug)) {
+    if (planType === "premium" || base.value === 3 || base.value === 6) {
+      if (base.value === 3 && planType === "premium") {
+        desc = "15 Live Projects • Premium Plan + LOR";
+      } else if (base.value === 6 && planType === "premium") {
+        desc = "20 Live Projects • Premium Plan Capstone + LOR";
+      } else if (base.value === 3) {
+        desc = "10 structured projects • Standard Track";
       } else if (base.value === 6) {
-        desc = "50 Real-World Deployed Projects • Capstone & LOR for Selected Top Performers";
+        desc = "12 structured projects • Standard Track";
       } else if (base.value === 2) {
-        desc = "8 tasks — intermediate full stack web apps";
+        desc = "8 projects — Standard Plan intermediate track";
       } else {
-        desc = "5 tasks — foundational web development";
+        desc = "5 projects — Standard Plan foundational track";
       }
+    } else if (base.value === 2) {
+      desc = "8 projects — Standard Plan intermediate track";
     } else {
-      if (base.value === 3) {
-        desc = "10 structured full stack projects • Standard Curriculum Track";
-      } else if (base.value === 6) {
-        desc = "12 structured full stack projects • Standard Curriculum Track";
-      } else if (base.value === 2) {
-        desc = "8 tasks — intermediate full stack web apps";
-      } else {
-        desc = "5 tasks — foundational web development";
-      }
+      desc = "5 projects — Standard Plan foundational track";
     }
   } else {
     if (base.value === 3) {
@@ -288,8 +391,16 @@ export function generateProjectId() {
 
 export function generateProjectCertId() {
   const year = new Date().getFullYear();
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
   const n = Math.floor(10000 + Math.random() * 90000);
-  return `SKX-PCERT-${year}-${n}`;
+  return `SKX-PCERT-${year}-${n}${suffix}`;
+}
+
+export function generateSkillCertId() {
+  const year = new Date().getFullYear();
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const n = Math.floor(10000 + Math.random() * 90000);
+  return `SKX-SCERT-${year}-${n}${suffix}`;
 }
 
 export function generateAwardId() {
@@ -301,17 +412,12 @@ export function generateAwardId() {
 export const PROJECT_DIFFICULTIES = ["beginner", "intermediate", "advanced", "expert"] as const;
 
 export const EVALUATION_CRITERIA = [
-  { key: "problem_solving", label: "Problem Solving Approach", max: 10 },
-  { key: "ui_ux_design", label: "UI/UX Design", max: 10 },
-  { key: "functionality", label: "Functionality", max: 10 },
-  { key: "code_quality", label: "Code Quality", max: 10 },
-  { key: "architecture", label: "Application Architecture", max: 10 },
-  { key: "database_design", label: "Database Design", max: 10 },
-  { key: "performance", label: "Performance", max: 10 },
-  { key: "security", label: "Security", max: 10 },
-  { key: "scalability", label: "Scalability", max: 10 },
+  { key: "functionality", label: "Functionality", max: 30 },
+  { key: "code_quality", label: "Code Quality", max: 20 },
+  { key: "ui_ux_design", label: "UI/UX Design", max: 15 },
+  { key: "problem_solving", label: "Problem Solving", max: 15 },
   { key: "documentation", label: "Documentation", max: 10 },
-  { key: "innovation", label: "Innovation", max: 10 },
+  { key: "deployment", label: "Deployment", max: 10 },
 ] as const;
 
 export const AWARD_CATEGORIES = [

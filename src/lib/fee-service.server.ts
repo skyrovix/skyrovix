@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { dbQuery, withTransaction } from "@/lib/db.server";
-import { generateCertId, getDomain } from "./constants";
+import { generateCertId, getDomain, isPremiumSupportedDomain } from "./constants";
 import {
   evaluateOfferStatus,
   type PublicFeeSettings,
@@ -8,17 +8,51 @@ import {
   type CouponValidationResult,
   type PaymentRecordItem,
 } from "./fee-service";
+import {
+  attachReferralOnSignupOrApplyTx,
+  advanceAndMaybeQualifyReferralTx,
+  consumeCheckoutVoucherTx,
+  evaluateCheckoutDiscountServer,
+} from "./earn-learn.server";
+
+function toMysqlDatetime(val?: string | null): string | null {
+  if (!val) return null;
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 19).replace("T", " ");
+}
 
 export async function checkIsAdmin(userId?: string | null): Promise<boolean> {
-  if (!userId) return false;
+  let effectiveUserId = userId || null;
+  let inHttpRequest = false;
+  let httpRequestUser: Awaited<ReturnType<typeof import("./mysql-auth.server").getAuthenticatedUserFromTanstackRequest>> = null;
+
+  try {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const req = getRequest();
+    if (req) {
+      inHttpRequest = true;
+      const { getAuthenticatedUserFromTanstackRequest } = await import("./mysql-auth.server");
+      httpRequestUser = await getAuthenticatedUserFromTanstackRequest();
+    }
+  } catch {
+    inHttpRequest = false;
+  }
+
+  if (inHttpRequest) {
+    if (!httpRequestUser) return false;
+    if (effectiveUserId && effectiveUserId !== httpRequestUser.id) return false;
+    effectiveUserId = httpRequestUser.id;
+  }
+
+  if (!effectiveUserId) return false;
   try {
     const res = await dbQuery(
       `SELECT (
-         EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1 AND role = 'admin')
-         OR EXISTS (SELECT 1 FROM users WHERE (id = $1 OR LOWER(email) = LOWER($1)) AND LOWER(email) IN ('hariharanmahesh34@gmail.com', 'skyrovix@gmail.com', 'hariharan@skyrovix.com'))
-         OR EXISTS (SELECT 1 FROM profiles WHERE id = $1 AND LOWER(email) IN ('hariharanmahesh34@gmail.com', 'skyrovix@gmail.com', 'hariharan@skyrovix.com'))
+         EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1 AND role IN ('admin', 'super_admin', 'finance_admin'))
+         OR EXISTS (SELECT 1 FROM users WHERE id = $1 AND LOWER(email) = 'hariharan@skyrovix.com')
        ) as is_admin`,
-      [userId]
+      [effectiveUserId]
     );
     return Boolean(res.rows[0]?.is_admin);
   } catch (err) {
@@ -354,12 +388,12 @@ export async function checkAllTasksVerified(
     };
   }
 
-  const isFullstack = app.domain === "fullstack";
+  const isPremiumDomain = isPremiumSupportedDomain(app.domain);
   const isPremium = app.plan_type?.trim().toLowerCase() === "premium" || Number(app.total_tasks) > 12;
-  const taskLimits: Record<number, number> = (isFullstack && isPremium)
-    ? { 1: 5, 2: 8, 3: 25, 6: 50 }
+  const taskLimits: Record<number, number> = (isPremiumDomain && isPremium)
+    ? { 1: 5, 2: 8, 3: 15, 6: 20 }
     : { 1: 5, 2: 8, 3: 10, 6: 12 };
-  const limit = (isFullstack && isPremium)
+  const limit = (isPremiumDomain && isPremium)
     ? Math.max(taskLimits[Number(app.duration) || 1] ?? 5, Number(app.total_tasks) || 0)
     : ((Number(app.total_tasks) > 0)
       ? Number(app.total_tasks)
@@ -500,7 +534,34 @@ export async function validateCouponLogic(data: {
   const cleanCode = code.trim();
   const couponRes = await dbQuery("SELECT * FROM public.coupons WHERE LOWER(code) = LOWER($1)", [cleanCode]);
   if (couponRes.rows.length === 0) {
-    return { valid: false, discountAmount: 0, originalAmount, finalAmount: originalAmount, error: "Invalid coupon code" };
+    // Also check Earn & Learn Referral Codes (standard 5-10% or High-Point 50%)
+    const evalRes = await evaluateCheckoutDiscountServer({
+      code: cleanCode,
+      userId,
+      target,
+      originalAmount,
+      domainOrCourseSlug: domain,
+    });
+    if (evalRes.valid) {
+      return {
+        valid: true,
+        code: evalRes.codeUsed || cleanCode.toUpperCase(),
+        discountType: "percentage",
+        discountValue: evalRes.discountPct,
+        discountAmount: evalRes.discountAmount,
+        originalAmount,
+        finalAmount: evalRes.finalAmount,
+        source: evalRes.source,
+        label: evalRes.label,
+      };
+    }
+    return {
+      valid: false,
+      discountAmount: 0,
+      originalAmount,
+      finalAmount: originalAmount,
+      error: evalRes.error || "Invalid coupon or referral code",
+    };
   }
 
   const c = couponRes.rows[0];
@@ -517,14 +578,20 @@ export async function validateCouponLogic(data: {
     return { valid: false, discountAmount: 0, originalAmount, finalAmount: originalAmount, error: "This coupon has reached its maximum usage limit" };
   }
 
-  if (c.applies_to && c.applies_to !== "both" && c.applies_to !== target) {
-    const targetLabel = c.applies_to === "premium_plan" ? "Premium Plan" : c.applies_to;
+  const applies = String(c.applies_to || "both").toLowerCase();
+  if (applies && applies !== "both" && applies !== "all" && applies !== "internship" && applies !== target) {
+    const targetLabel =
+      applies === "premium_plan"
+        ? "Premium Plan"
+        : applies === "course"
+        ? "Skyrovix Course (skyrovix.online)"
+        : applies;
     return {
       valid: false,
       discountAmount: 0,
       originalAmount,
       finalAmount: originalAmount,
-      error: `This coupon is only valid for ${targetLabel} fees`,
+      error: `This coupon is only valid for ${targetLabel}`,
     };
   }
 
@@ -809,6 +876,13 @@ export async function claimFreeCouponCertificate(data: {
       [c.id]
     );
 
+    await consumeCheckoutVoucherTx(client, {
+      code: c.code,
+      userId,
+      orderId: `FREE_CERT_${applicationId}`,
+      platform: "internship",
+    });
+
     await client.query(
       `INSERT INTO public.coupon_redemptions (coupon_id, user_id, application_id, discount_amount)
        VALUES ($1, $2, $3, 100)`,
@@ -866,6 +940,14 @@ export async function claimFreeCouponCertificate(data: {
        WHERE id = $1`,
       [applicationId]
     );
+
+    await advanceAndMaybeQualifyReferralTx(client, {
+      referredUserId: userId,
+      applicationId,
+      newStatus: "internship_completed",
+      notes: "Completed internship via free coupon certificate claim",
+      actorId: userId,
+    });
 
     // Automatically dispatch Certificate of Completion via Gmail SMTP
     const appFullRes = await client.query("SELECT * FROM public.applications WHERE id = $1", [applicationId]);
@@ -1032,6 +1114,14 @@ export async function claimFreeCertificate(data: {
        WHERE id = $2`,
       [newPaymentStatus, applicationId]
     );
+
+    await advanceAndMaybeQualifyReferralTx(client, {
+      referredUserId: userId,
+      applicationId,
+      newStatus: "internship_completed",
+      notes: "Completed internship via free certificate claim",
+      actorId: userId,
+    });
 
     // Automatically dispatch Certificate of Completion with official PDF attachment via Gmail SMTP
     const studentEmail = (app.email || "").trim();
@@ -1251,6 +1341,14 @@ export async function reviewPayment(data: {
           [payment.application_id]
         );
 
+        await advanceAndMaybeQualifyReferralTx(client, {
+          referredUserId: payment.user_id,
+          applicationId: payment.application_id,
+          newStatus: "internship_completed",
+          notes: "Payment approved by admin; certificate generated",
+          actorId: adminId,
+        });
+
         // Send email asynchronously
         try {
           const appRes = await client.query("SELECT * FROM public.applications WHERE id = $1", [payment.application_id]);
@@ -1318,7 +1416,9 @@ export async function getCouponsAdmin(adminId: string) {
     SELECT 
       c.*,
       p.full_name as creator_name,
-      (SELECT count(*) FROM public.coupon_redemptions cr WHERE cr.coupon_id = c.id) as redemption_count
+      (SELECT count(*) FROM public.coupon_redemptions cr WHERE cr.coupon_id = c.id) as redemption_count,
+      (SELECT count(*) FROM enrollments e WHERE UPPER(e.coupon_code) = UPPER(c.code)) as course_usage_count,
+      (SELECT count(*) FROM applications a WHERE UPPER(a.coupon_code) = UPPER(c.code)) as app_usage_count
     FROM public.coupons c
     LEFT JOIN public.profiles p ON p.id = c.created_by
     ORDER BY c.created_at DESC
@@ -1329,7 +1429,11 @@ export async function getCouponsAdmin(adminId: string) {
     discount_value: Number(r.discount_value),
     max_uses: Number(r.max_uses),
     current_uses: Number(r.current_uses),
-    redemption_count: Number(r.redemption_count),
+    redemption_count: Math.max(
+      Number(r.redemption_count || 0),
+      Number(r.course_usage_count || 0) + Number(r.app_usage_count || 0),
+      Number(r.current_uses || 0)
+    ),
   }));
 }
 
@@ -1339,7 +1443,7 @@ export async function createCouponAdmin(data: {
   description?: string;
   discountType: "percentage" | "fixed" | "free";
   discountValue: number;
-  appliesTo: "certificate" | "application" | "both" | "premium_plan";
+  appliesTo: "both" | "course" | "certificate" | "application" | "premium_plan" | "internship";
   usageLimit: number;
   singleUsePerUser: boolean;
   expiresAt?: string | null;
@@ -1359,6 +1463,7 @@ export async function createCouponAdmin(data: {
     }
 
     const couponId = crypto.randomUUID();
+    const formattedExpiry = toMysqlDatetime(data.expiresAt);
     await client.query(
       `INSERT INTO public.coupons (
          id, code, description, discount_type, discount_value, applies_to, max_uses, single_use_per_user, expires_at, is_active, created_by
@@ -1368,12 +1473,12 @@ export async function createCouponAdmin(data: {
         cleanCode,
         data.description ?? "",
         data.discountType,
-        data.discountValue,
-        data.appliesTo,
+        data.discountType === "free" ? 100 : data.discountValue,
+        data.appliesTo || "both",
         data.usageLimit,
-        data.singleUsePerUser,
-        data.expiresAt ? new Date(data.expiresAt).toISOString() : null,
-        data.isActive,
+        data.singleUsePerUser ? 1 : 0,
+        formattedExpiry,
+        data.isActive ? 1 : 0,
         data.adminId,
       ]
     );
@@ -1410,8 +1515,8 @@ export async function deleteCouponAdmin(data: { adminId: string; couponId: strin
   const isAdmin = await checkIsAdmin(data.adminId);
   if (!isAdmin) throw new Error("Unauthorized: Admin privileges required");
 
-  const redRes = await dbQuery("SELECT count(*) FROM public.coupon_redemptions WHERE coupon_id = $1", [data.couponId]);
-  const count = Number(redRes.rows[0].count);
+  const redRes = await dbQuery("SELECT count(*) AS count FROM public.coupon_redemptions WHERE coupon_id = $1", [data.couponId]);
+  const count = Number(redRes.rows[0]?.count || 0);
 
   if (count > 0) {
     await dbQuery("UPDATE public.coupons SET is_active = false, updated_at = now() WHERE id = $1", [data.couponId]);
@@ -1505,6 +1610,14 @@ export async function syncApplicationTaskStatus(applicationId: string) {
           [applicationId]
         );
 
+        await advanceAndMaybeQualifyReferralTx(client, {
+          referredUserId: app.user_id,
+          applicationId,
+          newStatus: "internship_completed",
+          notes: "All internship tasks approved and certificate unlocked",
+          actorId: app.user_id,
+        });
+
         const targetEmail = (app?.email || "").trim();
         if (targetEmail && certId) {
           const studentName = app.full_name;
@@ -1553,6 +1666,12 @@ export async function submitApplicationServer(data: {
   year: string;
   photoUrl?: string | null;
   couponCode?: string | null;
+  referralCode?: string | null;
+  campaignSlug?: string | null;
+  sourcePlatform?: string | null;
+  attributionToken?: string | null;
+  landingUrl?: string | null;
+  loyaltyTierId?: string | null;
   country?: string | null;
   state?: string | null;
   district?: string | null;
@@ -1565,29 +1684,37 @@ export async function submitApplicationServer(data: {
   return withTransaction(async (client) => {
     const now = new Date();
     const nowIso = now.toISOString();
-    const planType: "standard" | "premium" =
-      data.domain === "fullstack" && (data.duration === 3 || data.duration === 6) && data.planType === "premium"
-        ? "premium"
-        : "standard";
+    const isPremiumDomain = isPremiumSupportedDomain(data.domain);
 
-    // Strict validation: Premium (₹200) is exclusively for 3-month and 6-month durations in Full Stack Development
-    if (planType === "premium") {
+    // 1. Fetch fee settings early so we enforce Premium rules cleanly
+    const feeRes = await client.query("SELECT * FROM public.fee_settings ORDER BY fee_type");
+    const rows = feeRes.rows;
+    const appRow = rows.find((r: any) => r.fee_type === "application");
+    const certRow = rows.find((r: any) => r.fee_type === "certificate");
+    const premiumRow = rows.find((r: any) => r.fee_type === "premium_plan");
+    const isPremiumPlanEnabled = Boolean(premiumRow?.is_enabled ?? true);
+
+    let planType: "standard" | "premium" = "standard";
+    if (isPremiumDomain && isPremiumPlanEnabled && (data.duration === 3 || data.duration === 6)) {
+      // For Full Stack, MERN, MEAN, Mobile App, UI/UX, and Flutter: 3M & 6M run on Premium Plan
+      planType = "premium";
+    } else if (data.planType === "premium") {
       if (data.duration !== 3 && data.duration !== 6) {
         throw new Error("Premium plan is only available for 3-month and 6-month internships.");
       }
-      if (data.domain !== "fullstack") {
-        throw new Error("The Premium Plan is exclusively available for Full Stack Development internships.");
+      if (!isPremiumDomain) {
+        throw new Error("The Premium Plan is available for Full Stack, MERN Stack, MEAN Stack, Mobile App, UI/UX, and Flutter internships.");
       }
     }
 
     // Compute total tasks strictly:
-    // Full Stack Premium (₹200): 3M=25, 6M=50
-    // Full Stack Standard (₹100) & Other domains: 1M=5, 2M=8, 3M=10, 6M=12
+    // Premium Track (Full Stack, MERN, MEAN, Mobile App, UI/UX, Flutter 3M/6M): 3M=15, 6M=20
+    // Standard Track (1M/2M on those domains & all durations on other domains): 1M=5, 2M=8, 3M=10, 6M=12
     let totalTasks = data.totalTasks;
-    if (data.domain === "fullstack") {
+    if (isPremiumDomain) {
       if (planType === "premium") {
-        if (data.duration === 6) totalTasks = 50;
-        else if (data.duration === 3) totalTasks = 25;
+        if (data.duration === 6) totalTasks = 20;
+        else if (data.duration === 3) totalTasks = 15;
         else if (data.duration === 2) totalTasks = 8;
         else totalTasks = 5;
       } else {
@@ -1603,22 +1730,18 @@ export async function submitApplicationServer(data: {
       else totalTasks = 5;
     }
 
-    // 1. Fetch fee settings for application, certificate, and premium plan
-    const feeRes = await client.query("SELECT * FROM public.fee_settings ORDER BY fee_type");
-    const rows = feeRes.rows;
-    const appRow = rows.find((r: any) => r.fee_type === "application");
-    const certRow = rows.find((r: any) => r.fee_type === "certificate");
-    const premiumRow = rows.find((r: any) => r.fee_type === "premium_plan");
-
     const certNormalFee = Number(certRow?.amount ?? 100);
     const appFeeAmount = Number(appRow?.amount ?? 0);
     const appFeeEnabled = Boolean(appRow?.is_enabled && appFeeAmount > 0);
     const premiumBaseFee = Number(premiumRow?.amount ?? 200);
 
-    // 2. Plan pricing & coupon discount calculation
+    // 2. Plan pricing & coupon / referral / loyalty tier discount calculation
     // Upfront application registration is FREE. Payment is only required after task completion & admin approval.
     const planFee = planType === "premium" ? premiumBaseFee : (appFeeEnabled ? appFeeAmount : certNormalFee);
     let discountAmount = 0;
+    let referralCodeUsed: string | null = null;
+    let referralDiscountPct = 0;
+    let promoApplied = false;
 
     if (data.couponCode && data.couponCode.trim()) {
       const cRes = await client.query(
@@ -1628,8 +1751,9 @@ export async function submitApplicationServer(data: {
       if (cRes.rows.length > 0) {
         const c = cRes.rows[0];
         const isExpired = c.expires_at && new Date(c.expires_at).getTime() < now.getTime();
-        const applies = c.applies_to === "application" || c.applies_to === "both" || c.applies_to === "certificate";
+        const applies = c.applies_to === "application" || c.applies_to === "both" || c.applies_to === "certificate" || c.applies_to === "premium_plan";
         if (!isExpired && applies) {
+          promoApplied = true;
           if (c.discount_type === "free" || (c.discount_type === "percentage" && Number(c.discount_value) >= 100)) {
             discountAmount = planFee;
           } else if (c.discount_type === "percentage") {
@@ -1637,6 +1761,26 @@ export async function submitApplicationServer(data: {
           } else {
             discountAmount = Math.min(planFee, Number(c.discount_value));
           }
+        }
+      }
+    }
+
+    // If no regular promo coupon matched (or referralCode/loyaltyTierId explicitly provided), evaluate Earn & Learn discount
+    const candidateRefOrTierCode = !promoApplied ? (data.referralCode || data.couponCode || null) : null;
+    if (candidateRefOrTierCode || (!promoApplied && data.loyaltyTierId)) {
+      const evalRes = await evaluateCheckoutDiscountServer({
+        code: candidateRefOrTierCode,
+        loyaltyTierId: data.loyaltyTierId,
+        userId: data.userId,
+        target: planType === "premium" ? "premium_plan" : "application",
+        originalAmount: planFee,
+        domainOrCourseSlug: data.domain,
+      });
+      if (evalRes.valid && evalRes.discountAmount > 0) {
+        discountAmount = evalRes.discountAmount;
+        referralDiscountPct = evalRes.discountPct;
+        if (evalRes.codeUsed) {
+          referralCodeUsed = evalRes.codeUsed;
         }
       }
     }
@@ -1713,6 +1857,8 @@ export async function submitApplicationServer(data: {
       discount_amount: discountAmount,
       agreed_fee: agreedFee,
       plan_paid_at: planPaidAt,
+      referral_code_used: referralCodeUsed || data.referralCode || null,
+      referral_discount_pct: referralDiscountPct,
       created_at: nowIso,
       submitted_at: nowIso,
     };
@@ -1728,6 +1874,38 @@ export async function submitApplicationServer(data: {
       `INSERT INTO applications (${insertColList}) VALUES (${insertPlaceholders})`,
       insertValues
     );
+
+    // Attach / advance Earn & Learn referral progress
+    try {
+      const attRes = await attachReferralOnSignupOrApplyTx(client, {
+        referredUserId: data.userId,
+        referredEmail: data.email,
+        referredPhone: data.phone,
+        referredName: data.fullName,
+        referralCode: referralCodeUsed || data.referralCode || null,
+        campaignSlug: data.campaignSlug || null,
+        sourcePlatform: data.sourcePlatform || "direct",
+        attributionToken: data.attributionToken || null,
+        landingUrl: data.landingUrl || null,
+        applicationId,
+        appliedProgram: data.domain,
+      });
+      if (attRes.referralId) {
+        await client.query("UPDATE public.applications SET referral_id = $1 WHERE id = $2", [attRes.referralId, applicationId]);
+        if (referralCodeUsed) {
+          await client.query("UPDATE referral_codes SET uses_count = uses_count + 1 WHERE UPPER(code) = UPPER(?)", [referralCodeUsed]);
+        }
+      }
+      await advanceAndMaybeQualifyReferralTx(client, {
+        referredUserId: data.userId,
+        applicationId,
+        newStatus: "internship_started",
+        notes: `Internship application approved & started (${data.domain})`,
+        actorId: data.userId,
+      });
+    } catch (refErr) {
+      console.warn("[submitApplicationServer] Referral tracking warning:", refErr);
+    }
 
     const appQuery = await client.query(
       "SELECT * FROM public.applications WHERE id = $1",
@@ -1836,12 +2014,12 @@ export async function sendVerificationQueueOffersServer(data: SendVerificationQu
       const discVal = data.couponDetails?.discountValue ?? 50;
       const usageLimit = data.couponDetails?.usageLimit ?? 0;
       const desc = data.couponDetails?.description || `Verification Queue Special Offer (${discVal}% OFF)`;
-      const expires = data.couponDetails?.expiresAt ? new Date(data.couponDetails.expiresAt).toISOString() : null;
+      const expires = toMysqlDatetime(data.couponDetails?.expiresAt);
 
       await dbQuery(
         `INSERT INTO public.coupons (
            id, code, description, discount_type, discount_value, applies_to, max_uses, single_use_per_user, expires_at, is_active, created_by
-         ) VALUES ($1, $2, $3, $4, $5, 'certificate', $6, 1, $7, 1, $8)`,
+         ) VALUES ($1, $2, $3, $4, $5, 'both', $6, 1, $7, 1, $8)`,
         [couponId, cleanCode, desc, discType, discVal, usageLimit, expires, data.adminId]
       );
 

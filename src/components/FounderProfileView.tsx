@@ -205,11 +205,19 @@ export function FounderProfileView() {
             {/* Leader 1 */}
             <Card className="border border-slate-900 bg-slate-900/40 backdrop-blur rounded-2xl overflow-hidden hover:border-slate-800 transition">
               <CardContent className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-center sm:items-start text-center sm:text-left">
-                <img src={founderPhoto} alt="Hariharan S" className="size-24 rounded-2xl object-cover border border-slate-800 grayscale" />
+                <img src={founderPhoto} alt="Hariharan S" className="w-24 aspect-[4/5] shrink-0 rounded-2xl object-cover object-top border border-slate-800" />
                 <div className="space-y-2">
                   <h3 className="text-lg font-bold text-white">{COMPANY.founder.name}</h3>
                   <p className="text-xs font-semibold text-violet-400">Founder & CEO</p>
                   <p className="text-xs text-slate-400 leading-relaxed">Leads overall strategy, domain development, automatic compilation utilities, and oversees digital certificates.</p>
+                  <a
+                    href={COMPANY.founder.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-300 hover:text-white pt-1"
+                  >
+                    <Linkedin className="size-3.5" /> LinkedIn
+                  </a>
                 </div>
               </CardContent>
             </Card>
@@ -217,11 +225,19 @@ export function FounderProfileView() {
             {/* Leader 2 */}
             <Card className="border border-slate-900 bg-slate-900/40 backdrop-blur rounded-2xl overflow-hidden hover:border-slate-800 transition">
               <CardContent className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6 items-center sm:items-start text-center sm:text-left">
-                <img src={cofounderPhoto} alt="Maheshwaran S" className="size-24 rounded-2xl object-cover border border-slate-800 grayscale" />
+                <img src={cofounderPhoto} alt="Maheshwaran S" className="w-24 aspect-[4/5] shrink-0 rounded-2xl object-cover object-top border border-slate-800" />
                 <div className="space-y-2">
                   <h3 className="text-lg font-bold text-white">{COMPANY.cofounder.name}</h3>
                   <p className="text-xs font-semibold text-blue-400">Co-Founder & Lead Architect</p>
                   <p className="text-xs text-slate-400 leading-relaxed">Directs tech stack integrations, server-side APIs, database management, and platform security systems.</p>
+                  <a
+                    href={COMPANY.cofounder.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300 hover:text-white pt-1"
+                  >
+                    <Linkedin className="size-3.5" /> LinkedIn
+                  </a>
                 </div>
               </CardContent>
             </Card>

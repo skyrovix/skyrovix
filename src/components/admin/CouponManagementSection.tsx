@@ -59,7 +59,7 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
   const [newDesc, setNewDesc] = useState("");
   const [newType, setNewType] = useState<"percentage" | "fixed" | "free">("percentage");
   const [newValue, setNewValue] = useState<number>(100);
-  const [newAppliesTo, setNewAppliesTo] = useState<"certificate" | "application" | "both" | "premium_plan">("certificate");
+  const [newAppliesTo, setNewAppliesTo] = useState<"both" | "course" | "certificate" | "application" | "premium_plan" | "internship">("both");
   const [newUsageLimit, setNewUsageLimit] = useState<number>(0);
   const [newSingleUse, setNewSingleUse] = useState<boolean>(true);
   const [newExpiresAt, setNewExpiresAt] = useState<string>("");
@@ -155,6 +155,7 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
       setCreateOpen(false);
       resetForm();
       qc.invalidateQueries({ queryKey: ["admin-coupons-list"] });
+      qc.invalidateQueries({ queryKey: ["admin-coupons"] });
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to create coupon");
@@ -168,6 +169,7 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
     onSuccess: () => {
       toast.success("Coupon status updated!");
       qc.invalidateQueries({ queryKey: ["admin-coupons-list"] });
+      qc.invalidateQueries({ queryKey: ["admin-coupons"] });
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to update coupon status");
@@ -181,6 +183,7 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
     onSuccess: (res) => {
       toast.success(res.message);
       qc.invalidateQueries({ queryKey: ["admin-coupons-list"] });
+      qc.invalidateQueries({ queryKey: ["admin-coupons"] });
     },
     onError: (err: any) => {
       toast.error(err.message || "Failed to delete coupon");
@@ -192,7 +195,7 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
     setNewDesc("");
     setNewType("percentage");
     setNewValue(100);
-    setNewAppliesTo("certificate");
+    setNewAppliesTo("both");
     setNewUsageLimit(0);
     setNewSingleUse(true);
     setNewExpiresAt("");
@@ -563,10 +566,12 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
                   onChange={(e) => setNewAppliesTo(e.target.value as any)}
                   className="h-10 w-full rounded-xl text-xs bg-background border border-border/60 px-3 font-semibold text-foreground focus:outline-none"
                 >
-                  <option value="certificate">Certificate Fee</option>
-                  <option value="application">Application Fee</option>
-                  <option value="premium_plan">Premium Plan Upgrade</option>
-                  <option value="both">Both Fees</option>
+                  <option value="both">Both Platforms (Internship + Course)</option>
+                  <option value="course">Skyrovix Course Only (skyrovix.online)</option>
+                  <option value="internship">Internship Only (All Fees)</option>
+                  <option value="certificate">Internship Certificate Fee</option>
+                  <option value="application">Internship Application Fee</option>
+                  <option value="premium_plan">Internship Premium Plan</option>
                 </select>
               </div>
 

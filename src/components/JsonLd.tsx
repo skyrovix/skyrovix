@@ -82,6 +82,7 @@ export function LeadershipJsonLd() {
           image: `${SITE_URL}/co-founder.jpeg`,
           sameAs: [
             `${SITE_URL}/about`,
+            "https://www.linkedin.com/in/maheshwaran-s-3307b8417",
           ],
           gender: "https://schema.org/Male",
           nationality: {

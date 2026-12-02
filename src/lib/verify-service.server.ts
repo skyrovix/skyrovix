@@ -209,10 +209,18 @@ export async function verifyCredentialServer(rawId: string): Promise<Verificatio
     const projRes = await dbQuery(
       `SELECT 
          cert_id,
+         certificate_type,
          participant_name,
          project_title,
          industry,
+         difficulty,
+         evaluated_skills,
+         achievement_level,
          final_score,
+         completion_date,
+         verification_hash,
+         is_revoked,
+         revoked_reason,
          issued_at
        FROM public.project_certificates
        WHERE cert_id ILIKE $1
@@ -222,6 +230,18 @@ export async function verifyCredentialServer(rawId: string): Promise<Verificatio
 
     if (projRes.rows && projRes.rows.length > 0) {
       const row = projRes.rows[0];
+      let skillsList: string[] = [];
+      try {
+        skillsList =
+          typeof row.evaluated_skills === "string"
+            ? JSON.parse(row.evaluated_skills)
+            : Array.isArray(row.evaluated_skills)
+            ? row.evaluated_skills
+            : [];
+      } catch {
+        skillsList = [];
+      }
+      const isRevoked = Boolean(row.is_revoked);
       return {
         state: "found",
         type: "project",
@@ -233,7 +253,16 @@ export async function verifyCredentialServer(rawId: string): Promise<Verificatio
           domain: row.industry,
           score: row.final_score !== null && row.final_score !== undefined ? Number(row.final_score) : undefined,
           issued_at: row.issued_at ? new Date(row.issued_at).toISOString() : undefined,
-          status: "approved",
+          verification_hash: row.verification_hash || undefined,
+          status: isRevoked ? "revoked" : "approved",
+          metadata: {
+            certificate_type: row.certificate_type || "project_completion",
+            difficulty: row.difficulty || undefined,
+            evaluated_skills: skillsList,
+            achievement_level: row.achievement_level || undefined,
+            revoked_reason: isRevoked ? row.revoked_reason || "Revoked by administrator" : undefined,
+            issuing_organization: "SKYROVIX",
+          },
         },
       };
     }

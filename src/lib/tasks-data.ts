@@ -4519,6 +4519,120 @@ export const LINKEDIN_CERTIFICATE_LOR_TASK: TaskData = {
   outcome: "Official Letter of Recommendation (LOR) automatically delivered to your registered email and unlocked for instant download.",
 };
 
+const EXTENDED_PROJECT_TITLES: Record<string, string[]> = {
+  mernstack: [
+    "JWT Auth & Role-Based Dashboard", "SaaS Multi-Tenant Workspace Portal", "Real-Time Collaborative Kanban App",
+    "E-Commerce Storefront with Cart & Checkout", "Stripe / Cashfree Payment Integration App", "Real-Time Chat & Group Channels App",
+    "Video Streaming & Playlist Platform", "Social Media Feed with Likes & Comments", "Online Course Marketplace & Video Player",
+    "Hospital Appointment & EMR Dashboard", "Restaurant POS & Table Ordering System", "Hotel Booking & Availability Engine",
+    "Job Portal & Applicant Tracking System", "Event Ticketing & QR Check-in App", "Invoice Generator & Expense Tracker",
+    "Blogging CMS with Markdown & SEO", "URL Shortener with Click Analytics", "Inventory & Warehouse Management App",
+    "Real Estate Listings & Map Explorer", "Freelancer Marketplace & Proposal Hub", "Polling & Live Quiz Platform",
+    "Bug Tracker & Issue Triage System", "Alumni Network & Mentorship Directory", "Fitness Tracker & Workout Planner",
+    "Crowdfunding Campaign Platform", "Subscription Billing SaaS Portal", "Document Vault & File Sharing App",
+    "Customer Support Helpdesk Ticketing", "Fleet & Delivery Live Tracking App", "Auction & Live Bidding Platform",
+    "Digital Certificate & Credential Registry", "Webhook Event Relay & Logger UI", "AI Prompt Library & Sharing Hub",
+    "Student Attendance & Gradebook Portal", "Analytics Dashboard with Charts", "Multi-Vendor Marketplace Backend + UI",
+    "Resume Builder with Live PDF Preview", "Capstone: Production MERN SaaS Deployed Live"
+  ],
+  meanstack: [
+    "Angular Enterprise Auth & Guard Portal", "Task & Sprint Management SPA", "E-Commerce Catalog with RxJS Cart",
+    "Real-Time Notification & Chat Hub", "Role-Based Admin Analytics Dashboard", "Hospital & Clinic Booking Portal",
+    "Online Learning & Assessment Portal", "Invoice & GST Billing Web App", "Event Registration & Pass Generator",
+    "Job Board & Candidate Pipeline SPA", "Inventory & Supplier Order Portal", "Property Rental & Search Filter App",
+    "Restaurant Ordering & Kitchen Queue", "Travel Itinerary & Booking Planner", "Helpdesk Support Ticket Console",
+    "Personal Finance & Budget Tracker", "Content Publishing & CMS Workspace", "Quiz & Examination Engine SPA",
+    "Gym Membership & Trainer Scheduler", "Library Catalog & Borrowing Tracker", "Asset Tracking & Maintenance Portal",
+    "Employee Directory & Leave Manager", "Patient Feedback & Survey Dashboard", "Logistics Shipment Status Tracker",
+    "Vendor Onboarding & Approval System", "Subscription Plan Management Portal", "Webhook Monitor & Logs Viewer",
+    "Smart URL Manager & QR Analytics", "Micro-Blogging Community Platform", "Classroom Attendance & Timetable App",
+    "Portfolio CMS with Dynamic Themes", "Sales Pipeline CRM Web Application", "API Status & Uptime Monitor SPA",
+    "Volunteer Coordination Hub", "Document Approval Workflow Portal", "Multi-Store Inventory Sync Dashboard",
+    "Digital Badge Verification Portal", "Capstone: Production MEAN Enterprise Platform"
+  ],
+  uiux: [
+    "Design System & Component Token Library", "SaaS Analytics Dashboard UI Kit", "Fintech Mobile Banking App Redesign",
+    "E-Commerce Product Discovery & Checkout UX", "Healthcare Telemedicine Booking Flow", "EdTech Learning Dashboard Prototype",
+    "Food Delivery Mobile App Wireframes & UI", "Travel Booking Multi-Step Experience", "Music & Podcast Player Dark Mode UI",
+    "Real Estate Property Search & Map UX", "Job Search & Resume Profile UI", "Electric Vehicle Charging Companion UI",
+    "AI Chatbot & Workspace Interface", "CRM Sales Kanban & Pipeline UI", "Cryptocurrency Wallet & Portfolio UI",
+    "Fitness & Habit Coaching Mobile App", "Smart Home IoT Control Dashboard", "B2B Invoicing & Accounting Web UI",
+    "Event & Concert Ticketing App UX", "Social Community & Forum Interface", "Online Grocery Express Checkout UX",
+    "Hotel & Flight Comparison Platform", "Responsive Landing Page Conversion Study", "Onboarding Walkthrough & Micro-Interactions",
+    "Accessibility (WCAG AA) Audit & Redesign", "Project Management & Gantt Board UI", "Digital Wardrobe & Fashion Lookbook UI",
+    "Medical Lab Report & Health Portal UX", "Podcast Studio & Creator Analytics UI", "Nonprofit Donation Campaign Microsite",
+    "Interactive Banking Card & UPI Flow", "Car Rental & Fleet Booking Interface", "Restaurant QR Menu & Table UX",
+    "Video Conferencing & Collaboration UI", "Developer Documentation Portal Design", "Multi-Brand E-Commerce Design Tokens",
+    "Design Handoff Specs & Prototype Case Study", "Capstone: Complete End-to-End Product Case Study"
+  ],
+  mobileapp: [
+    "Auth Onboarding & Biometric Flow App", "Offline-First Notes & Task Manager", "Expense Split & Budget Tracker App",
+    "E-Commerce Shopping & Cart App", "Weather & Air Quality Radar App", "Music & Audio Player with Queue",
+    "Fitness Step Counter & Habit App", "Recipe Finder & Meal Planner App", "QR & Barcode Scanner Utility App",
+    "Flashcard & Language Learning App", "Real-Time Messaging & Media Chat", "Doctor Consultation Booking App",
+    "News Aggregator & Bookmark Reader", "Cab & Ride Booking Companion UI", "Event Pass & QR Ticket Wallet",
+    "Restaurant Ordering & Live Cart App", "Pomodoro Focus Timer & Analytics", "Smart Home Device Controller UI",
+    "Podcast Discovery & Offline Player", "Job Alerts & One-Tap Apply App", "Plant Care & Watering Reminder App",
+    "Crypto & Stock Watchlist Ticker", "Travel Packing & Itinerary Planner", "Community Forum & Q&A Mobile App",
+    "Gym Workout Logger & Progress Charts", "UPI & Bill Split Calculator App", "Public Transit Schedule & Route UI",
+    "Document Scanner & PDF Saver App", "Voice Memo & Transcript Notes App", "Freelance Time & Invoice Tracker",
+    "Daily Journal & Mood Insights App", "Neighborhood Marketplace Listings", "Emergency SOS & Contacts Utility",
+    "Inventory Stock Barcode Manager", "Movie Explorer & Watchlist App", "Campus Timetable & Exam Tracker",
+    "Cloud Photo Gallery & Album App", "Capstone: Production Mobile App & Store Release Prep"
+  ],
+  flutter: [
+    "Flutter Auth & Onboarding Animation App", "Riverpod / Bloc Todo & Planner App", "Cross-Platform E-Commerce Store UI",
+    "Expense & Subscription Tracker App", "Weather Forecast & Location Dashboard", "Real-Time Firebase Chat Application",
+    "Habit Tracker & Streak Analytics App", "Food Ordering & Delivery Tracker UI", "QR Scanner & Generator Toolkit App",
+    "Quiz & Flashcard Learning App", "Doctor Appointment Booking UI", "News Reader with Offline Cache",
+    "Music Player & Custom Audio Controls", "Fitness Workout Timer & Logger", "Movie & Series Watchlist Explorer",
+    "Travel Planner & Map Bookmarks App", "E-Learning Course Player & Progress", "Event Ticketing & Pass Wallet UI",
+    "Splitwise-Style Bill Split App", "Crypto Portfolio & Price Alerts", "Smart Home Room Controls UI",
+    "PDF Reader & Document Viewer App", "Local Business Directory & Reviews", "Calendar & Meeting Scheduler App",
+    "Recipe Book with Step Timers UI", "Pomodoro Productivity & Reports", "Inventory & POS Billing Flutter App",
+    "Language Vocabulary Builder App", "Job Portal Search & Saved Jobs", "Podcast Streaming & Downloads UI",
+    "Daily Mood & Gratitude Journal", "Plant Identifier & Care Guide UI", "Gym Membership & QR Check-in App",
+    "Flight & Hotel Search Flutter UI", "Portfolio & Resume Builder App", "Freelancer Invoice & Client CRM App",
+    "Responsive Flutter Web + Mobile Dashboard", "Capstone: Full Cross-Platform Flutter Live Demo"
+  ],
+};
+
+for (const domain of ALL_DOMAINS_TASKS) {
+  const extraTitles = EXTENDED_PROJECT_TITLES[domain.slug];
+  if (extraTitles && domain.tasks.length < 50) {
+    const existingCount = domain.tasks.length;
+    for (let idx = 0; idx < extraTitles.length; idx++) {
+      const taskNum = existingCount + idx + 1;
+      if (taskNum > 50) break;
+      const title = extraTitles[idx];
+      const isUiUx = domain.slug === "uiux";
+      domain.tasks.push({
+        taskNumber: taskNum,
+        title,
+        description: isUiUx
+          ? `Design a complete high-fidelity responsive UI/UX workflow and interactive prototype for "${title}" and share your live Figma / portfolio URL.`
+          : `Build and deploy "${title}" with clean architecture, responsive UI, state management, and share your live Vercel / GitHub Pages / demo URL.`,
+        features: isUiUx
+          ? [
+              "User persona, user flow diagram, and low-fidelity wireframes",
+              "Interactive high-fidelity UI components with consistent typography & spacing",
+              "Clickable prototype screens covering empty, loading, and success states",
+              "Live shareable Figma / portfolio showcase URL",
+            ]
+          : [
+              `Domain track: ${domain.name} (Task #${taskNum})`,
+              "Responsive component architecture with validation and clean error states",
+              "End-to-end feature workflow with sample or persisted data",
+              "Deployed live URL (Vercel, GitHub Pages, Appetize, or live web demo)",
+            ],
+        outcome: isUiUx
+          ? `Deliverable interactive prototype and live shareable Figma/web showcase link for ${title}.`
+          : `Working live deployment for ${title} verifiable directly via your submitted Live URL.`,
+      });
+    }
+  }
+}
+
 const DOMAIN_TASK_ALIASES: Record<string, string> = {
   generativeai: "genai",
   promptengineering: "genai",
@@ -4555,13 +4669,12 @@ export function getTasksByDuration(
 
   const isPremium = typeof planTypeOrLimit === "string" && planTypeOrLimit.trim().toLowerCase() === "premium";
 
-  if (normalizedSlug === "fullstack") {
+  if (["fullstack", "mernstack", "meanstack", "mobileapp", "uiux", "flutter"].includes(normalizedSlug)) {
     if (isPremium) {
-      const fullstackLimits: Record<number, number> = { 1: 5, 2: 8, 3: 25, 6: 50 };
+      const fullstackLimits: Record<number, number> = { 1: 5, 2: 8, 3: 15, 6: 20 };
       const limit = fullstackLimits[durationMonths] ?? 5;
       return domain.tasks.filter((t) => t.taskNumber <= limit);
     }
-    // Standard Track for Full Stack (₹100): 10 tasks for 3M, 12 tasks for 6M
     const standardLimits: Record<number, number> = { 1: 5, 2: 8, 3: 10, 6: 12 };
     const limit = standardLimits[durationMonths] ?? 5;
     return domain.tasks.filter((t) => t.taskNumber <= limit);

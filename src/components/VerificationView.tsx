@@ -315,37 +315,81 @@ export function VerificationView({ initialId = "", canonicalPath = "/verify-cert
         {/* 3. PROJECT CERTIFICATE VERIFIED RESULT */}
         {result.state === "found" && result.type === "project" && (() => {
           const d = result.data;
+          const isRevoked = d.status === "revoked";
+          const certTypeLabel =
+            d.metadata?.certificate_type === "skill_achievement"
+              ? "Skill Achievement Certificate"
+              : "Project Completion Certificate";
+          const skills: string[] = Array.isArray(d.metadata?.evaluated_skills)
+            ? d.metadata.evaluated_skills
+            : [];
+
           return (
             <FadeUp y={10} duration={0.4}>
-              <div className="mt-6 rounded-2xl border border-green-200/60 dark:border-green-900/40 bg-card p-6 sm:p-8 shadow-sm">
+              <div
+                className={`mt-6 rounded-2xl border bg-card p-6 sm:p-8 shadow-sm ${
+                  isRevoked
+                    ? "border-rose-300 dark:border-rose-900/50"
+                    : "border-green-200/60 dark:border-green-900/40"
+                }`}
+              >
                 {/* Header */}
                 <div className="flex items-center gap-4 pb-5 border-b border-border/40">
-                  <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-green-50 dark:bg-green-950/30">
-                    <CheckCircle2 className="size-7 text-green-500" />
+                  <div
+                    className={`grid size-14 shrink-0 place-items-center rounded-2xl ${
+                      isRevoked ? "bg-rose-50 dark:bg-rose-950/30" : "bg-green-50 dark:bg-green-950/30"
+                    }`}
+                  >
+                    {isRevoked ? (
+                      <XCircle className="size-7 text-rose-500" />
+                    ) : (
+                      <CheckCircle2 className="size-7 text-green-500" />
+                    )}
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold">Verified ✓</h2>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-green-50 dark:bg-green-950/30 px-2.5 py-0.5 text-[10px] font-semibold text-green-700 dark:text-green-400 border border-green-200/60 dark:border-green-900/40">
-                        <ShieldCheck className="size-3" /> Authentic
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-lg font-bold">
+                        {isRevoked ? "Certificate Revoked / Invalid" : "Verified ✓"}
+                      </h2>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border ${
+                          isRevoked
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400 border-green-200/60 dark:border-green-900/40"
+                        }`}
+                      >
+                        <ShieldCheck className="size-3" /> {isRevoked ? "Revoked" : "Authentic"}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      This real-world project challenge credential is authentic and issued by Skyrovix.
+                      {isRevoked
+                        ? `This certificate was revoked by SKYROVIX.${d.metadata?.revoked_reason ? ` Reason: ${d.metadata.revoked_reason}` : ""}`
+                        : `This ${certTypeLabel} is authentic and issued by SKYROVIX.`}
                     </p>
                   </div>
                 </div>
 
                 {/* Details */}
                 <div className="mt-5 space-y-0 divide-y divide-border/40 text-sm">
-                  <Row k="Participant Name" v={d.full_name} />
-                  <Row k="Project Completed" v={d.project_title} />
-                  <Row k="Industry Track" v={d.domain} />
+                  <Row k="Status" v={<Badge variant={isRevoked ? "destructive" : "default"}>{isRevoked ? "Revoked / Invalid" : "Valid"}</Badge>} />
+                  <Row k="Certificate Type" v={certTypeLabel} />
+                  <Row k="Student Name" v={d.full_name} />
+                  <Row k="Project Title" v={d.project_title} />
+                  <Row k="Domain" v={d.domain} />
+                  {d.metadata?.difficulty && (
+                    <Row k="Difficulty Level" v={<span className="capitalize">{d.metadata.difficulty}</span>} />
+                  )}
+                  {d.metadata?.achievement_level && (
+                    <Row k="Achievement Level" v={d.metadata.achievement_level} />
+                  )}
                   {d.score !== undefined && <Row k="Evaluation Score" v={`${d.score}/100`} />}
+                  {skills.length > 0 && (
+                    <Row k="Evaluated Skills" v={skills.join(", ")} />
+                  )}
                   <Row k="Certificate ID" v={<span className="font-mono text-green-600 dark:text-green-400 font-semibold">{d.cert_id}</span>} />
                   {d.issued_at && (
                     <Row
-                      k="Issued On"
+                      k="Issue Date"
                       v={new Date(d.issued_at).toLocaleDateString("en-IN", {
                         day: "2-digit",
                         month: "long",
@@ -353,12 +397,13 @@ export function VerificationView({ initialId = "", canonicalPath = "/verify-cert
                       })}
                     />
                   )}
+                  <Row k="Issuing Organization" v={d.metadata?.issuing_organization || "SKYROVIX"} />
                 </div>
 
                 {/* Footer trust badge */}
                 <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#faf8f2] dark:bg-card/60 border border-border/40 px-4 py-3 text-xs text-muted-foreground">
                   <Award className="size-4 text-[#f95c4b] dark:text-[#ee9590]" />
-                  <span>Digitally verified by Skyrovix — MSME-registered IT company (UDYAM-TN-17-0076606)</span>
+                  <span>Digitally verified by SKYROVIX — MSME-registered IT company (UDYAM-TN-17-0076606)</span>
                 </div>
               </div>
             </FadeUp>

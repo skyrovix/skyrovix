@@ -10,6 +10,8 @@ export type CouponResult = {
   discountAmount?: number;
   originalAmount: number;
   finalAmount: number;
+  source?: string;
+  label?: string;
   error?: string;
 };
 
@@ -19,7 +21,7 @@ export type CouponRow = {
   description: string;
   discount_type: "percentage" | "fixed" | "free";
   discount_value: number;
-  applies_to?: "certificate" | "application" | "both";
+  applies_to?: "both" | "course" | "internship" | "certificate" | "application" | "premium_plan" | "all";
   max_uses: number;
   current_uses: number;
   single_use_per_user?: boolean;

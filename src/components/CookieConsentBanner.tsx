@@ -65,7 +65,16 @@ export function CookieConsentBanner() {
             We use essential cookies for portal security and third-party cookies (including Google AdSense) to improve site experience and display relevant ads. Read our{" "}
             <Link to="/privacy" className="font-semibold text-[#f95c4b] underline hover:opacity-80">
               Privacy Policy
-            </Link>
+            </Link>{" "}
+            and learn{" "}
+            <a
+              href="https://policies.google.com/technologies/partner-sites"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#f95c4b] underline hover:opacity-80"
+            >
+              how Google uses data
+            </a>
             .
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-0.5">

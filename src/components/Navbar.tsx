@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { getPublicSiteUrl } from "@/lib/constants";
+import { getCoursePortalUrl, getPublicSiteUrl, openCoursePortal } from "@/lib/constants";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { transitions, easings, durations } from "@/lib/symboolic.com-motion.framer";
 import { cn } from "@/lib/utils";
@@ -54,6 +54,7 @@ const NAV_BADGES: Record<string, { text: string; variant: "coral" | "emerald" }>
 const DASHBOARD_ITEMS = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, search: { tab: "overview" } },
   { to: "/dashboard", label: "My Tasks", icon: ListChecks, search: { tab: "tasks" } },
+  { to: "/dashboard", label: "My Projects", icon: Rocket, search: { tab: "projects" } },
   { to: "/dashboard", label: "My Internships", icon: Briefcase, search: { tab: "internships" } },
   { to: "/dashboard", label: "Certificates", icon: Award, search: { tab: "certificates" } },
   { to: "/dashboard", label: "My Documents", icon: FileText, search: { tab: "documents" } },
@@ -274,6 +275,11 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
   };
 
   const goTo = (to: string, search?: Record<string, string>) => {
+    if (to === "/courses") {
+      setOpen(false);
+      void openCoursePortal();
+      return;
+    }
     navigate({ to, search });
     setOpen(false);
   };
@@ -366,8 +372,19 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
             onMouseLeave={() => setHoveredNav(null)}
           >
             {desktopItems.map((n) => {
-              const isActive = isItemActive(n, false);
+              const isExternalCourses = n.to === "/courses";
+              const isActive = isExternalCourses ? false : isItemActive(n, false);
               const isSelected = hoveredNav ? hoveredNav === n.label : isActive;
+              const linkClass = cn(
+                "relative inline-flex flex-col items-center justify-center whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f95c4b] rounded-lg",
+                scrolled
+                  ? "px-2.5 xl:px-3 py-1.5 text-xs xl:text-[13px]"
+                  : "px-3 xl:px-3.5 py-2 text-xs xl:text-sm",
+                "font-medium",
+                isSelected
+                  ? "text-[#181619] dark:text-white font-semibold"
+                  : "text-[#181619]/75 dark:text-[#f2f0e9]/75 hover:text-[#181619] dark:hover:text-white"
+              );
 
               return (
                 <div
@@ -375,34 +392,49 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                   className="relative"
                   onMouseEnter={() => setHoveredNav(n.label)}
                 >
-                  <Link
-                    to={n.to}
-                    search={"search" in n ? ((n as any).search) : undefined}
-                    activeOptions={{ exact: n.to === "/" }}
-                    className={cn(
-                      "relative inline-flex flex-col items-center justify-center whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f95c4b] rounded-lg",
-                      scrolled
-                        ? "px-2.5 xl:px-3 py-1.5 text-xs xl:text-[13px]"
-                        : "px-3 xl:px-3.5 py-2 text-xs xl:text-sm",
-                      "font-medium",
-                      isSelected
-                        ? "text-[#181619] dark:text-white font-semibold"
-                        : "text-[#181619]/75 dark:text-[#f2f0e9]/75 hover:text-[#181619] dark:hover:text-white"
-                    )}
-                  >
-                    <span>{n.label}</span>
-                    {isSelected && (
-                      <motion.span
-                        layoutId="navbar-hover-dot"
-                        className="absolute bottom-0 size-[5px] rounded-full bg-[#181619] dark:bg-white"
-                        transition={{
-                          type: "spring",
-                          stiffness: 420,
-                          damping: 30,
-                        }}
-                      />
-                    )}
-                  </Link>
+                  {isExternalCourses ? (
+                    <a
+                      href={getCoursePortalUrl()}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        void openCoursePortal();
+                      }}
+                      className={linkClass}
+                    >
+                      <span>{n.label}</span>
+                      {isSelected && (
+                        <motion.span
+                          layoutId="navbar-hover-dot"
+                          className="absolute bottom-0 size-[5px] rounded-full bg-[#181619] dark:bg-white"
+                          transition={{
+                            type: "spring",
+                            stiffness: 420,
+                            damping: 30,
+                          }}
+                        />
+                      )}
+                    </a>
+                  ) : (
+                    <Link
+                      to={n.to}
+                      search={"search" in n ? ((n as any).search) : undefined}
+                      activeOptions={{ exact: n.to === "/" }}
+                      className={linkClass}
+                    >
+                      <span>{n.label}</span>
+                      {isSelected && (
+                        <motion.span
+                          layoutId="navbar-hover-dot"
+                          className="absolute bottom-0 size-[5px] rounded-full bg-[#181619] dark:bg-white"
+                          transition={{
+                            type: "spring",
+                            stiffness: 420,
+                            damping: 30,
+                          }}
+                        />
+                      )}
+                    </Link>
+                  )}
                 </div>
               );
             })}

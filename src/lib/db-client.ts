@@ -72,6 +72,54 @@ function emitAuthChange(event: AuthChangeEvent, session: Session | null) {
   });
 }
 
+// Keep all open browser tabs (e.g. an open /admin tab and a student tab) in sync
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== STORAGE_KEY) return;
+    const nextSession = getStoredSession();
+    emitAuthChange(nextSession ? "SIGNED_IN" : "SIGNED_OUT", nextSession);
+  });
+}
+
+let pendingSsoExchangePromise: Promise<boolean> | null = null;
+
+export async function consumeSsoTicketFromUrl(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const params = new URLSearchParams(window.location.search);
+  const ssoTicket = params.get("sso_ticket");
+  if (!ssoTicket) return false;
+  if (pendingSsoExchangePromise) return pendingSsoExchangePromise;
+
+  pendingSsoExchangePromise = (async () => {
+    try {
+      const res = await fetch("/api/auth/sso-exchange", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket: ssoTicket }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.session) {
+          setStoredSession(data.session);
+          emitAuthChange("SIGNED_IN", data.session);
+          return true;
+        }
+      }
+    } catch {
+      // ignore SSO failures
+    } finally {
+      params.delete("sso_ticket");
+      const qs = params.toString();
+      window.history.replaceState({}, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+      pendingSsoExchangePromise = null;
+    }
+    return false;
+  })();
+
+  return pendingSsoExchangePromise;
+}
+
 class QueryBuilder {
   private _table: string;
   private _action: "select" | "insert" | "update" | "delete" | "upsert" = "select";
@@ -272,9 +320,15 @@ export const dbClient = {
 
       try {
         const res = await fetch("/api/auth/user", {
+          credentials: "include",
           headers: { Authorization: `Bearer ${activeToken}` },
         });
         const json = await res.json();
+        if (res.status === 401) {
+          setStoredSession(null);
+          emitAuthChange("SIGNED_OUT", null);
+          return { data: { user: null }, error: { message: json.error || "Session expired" } };
+        }
         if (json.user && stored) {
           stored.user = json.user;
           setStoredSession(stored);
@@ -289,6 +343,7 @@ export const dbClient = {
       try {
         const res = await fetch("/api/auth/signin", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(credentials),
         });
@@ -314,6 +369,7 @@ export const dbClient = {
       try {
         const res = await fetch("/api/auth/signup", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(credentials),
         });
@@ -336,7 +392,7 @@ export const dbClient = {
     async signOut(): Promise<{ error: null }> {
       try {
         if (typeof window !== "undefined") {
-          await fetch("/api/auth/signout", { method: "POST" });
+          await fetch("/api/auth/signout", { method: "POST", credentials: "include" });
         }
       } catch {}
 
@@ -391,6 +447,7 @@ export const dbClient = {
       try {
         const res = await fetch("/api/auth/update-password", {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${session.access_token}`,
@@ -398,6 +455,10 @@ export const dbClient = {
           body: JSON.stringify({ password: updates.password }),
         });
         const json = await res.json();
+        if (json.success && json.token) {
+          session.access_token = json.token;
+          setStoredSession(session);
+        }
         return { data: { user: session.user }, error: json.error ? { message: json.error } : null };
       } catch (err: any) {
         return { data: { user: null }, error: { message: err.message } };
@@ -425,8 +486,16 @@ export const dbClient = {
             formData.append("path", cleanPath);
             formData.append("file", file);
 
+            const session = getStoredSession();
+            const headers: Record<string, string> = {};
+            if (session?.access_token) {
+              headers["Authorization"] = `Bearer ${session.access_token}`;
+            }
+
             const res = await fetch("/api/storage/upload", {
               method: "POST",
+              credentials: "include",
+              headers,
               body: formData,
             });
             const json = await res.json();

@@ -1,6 +1,8 @@
 import fs from "fs/promises";
 import path from "path";
 import {
+  extractBearerOrCookieToken,
+  extractTokenFromCookieHeader,
   serverSignUp,
   serverSignIn,
   serverGetUser,
@@ -11,6 +13,34 @@ import {
   executeMysqlRpc,
   saveUploadedFile,
 } from "./mysql-api.server";
+
+function buildSessionCookieHeader(request: Request, token: string): string {
+  const url = new URL(request.url);
+  const isHttps = url.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
+  const parts = [
+    `skyrovix_session=${encodeURIComponent(token)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${30 * 24 * 3600}`,
+  ];
+  if (isHttps) parts.push("Secure");
+  return parts.join("; ");
+}
+
+function buildClearSessionCookieHeader(request: Request): string {
+  const url = new URL(request.url);
+  const isHttps = url.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
+  const parts = [
+    "skyrovix_session=",
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    "Max-Age=0",
+  ];
+  if (isHttps) parts.push("Secure");
+  return parts.join("; ");
+}
 
 function getMimeType(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
@@ -116,7 +146,11 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
     try {
       const body = await request.json();
       const res = await serverSignIn(body.email, body.password);
-      return Response.json(res, { status: res.error ? 400 : 200 });
+      const headers = new Headers();
+      if (!res.error && res.session?.access_token) {
+        headers.set("Set-Cookie", buildSessionCookieHeader(request, res.session.access_token));
+      }
+      return Response.json(res, { status: res.error ? 401 : 200, headers });
     } catch (err: any) {
       return Response.json({ user: null, session: null, error: err.message }, { status: 500 });
     }
@@ -128,7 +162,11 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
       const body = await request.json();
       const fullName = body.options?.data?.full_name || body.fullName || body.name;
       const res = await serverSignUp(body.email, body.password, fullName);
-      return Response.json(res, { status: res.error ? 400 : 200 });
+      const headers = new Headers();
+      if (!res.error && res.session?.access_token) {
+        headers.set("Set-Cookie", buildSessionCookieHeader(request, res.session.access_token));
+      }
+      return Response.json(res, { status: res.error ? 400 : 200, headers });
     } catch (err: any) {
       return Response.json({ user: null, session: null, error: err.message }, { status: 500 });
     }
@@ -138,8 +176,16 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
   if (pathname === "/api/auth/user" && request.method === "GET") {
     try {
       const authHeader = request.headers.get("authorization") || "";
-      const res = await serverGetUser(authHeader);
-      return Response.json(res, { status: res.error ? 401 : 200 });
+      const cookieHeader = request.headers.get("cookie") || "";
+      const res = await serverGetUser(authHeader, cookieHeader);
+      const headers = new Headers();
+      if (!res.error && res.user && !extractTokenFromCookieHeader(cookieHeader)) {
+        const bearerToken = extractBearerOrCookieToken(authHeader, cookieHeader);
+        if (bearerToken) {
+          headers.set("Set-Cookie", buildSessionCookieHeader(request, bearerToken));
+        }
+      }
+      return Response.json(res, { status: res.error ? 401 : 200, headers });
     } catch (err: any) {
       return Response.json({ user: null, error: err.message }, { status: 500 });
     }
@@ -147,20 +193,27 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
 
   // 5. Auth: Sign Out
   if (pathname === "/api/auth/signout" && request.method === "POST") {
-    return Response.json({ error: null }, { status: 200 });
+    const headers = new Headers();
+    headers.set("Set-Cookie", buildClearSessionCookieHeader(request));
+    return Response.json({ error: null }, { status: 200, headers });
   }
 
   // 6. Auth: Update Password
   if (pathname === "/api/auth/update-password" && request.method === "POST") {
     try {
       const authHeader = request.headers.get("authorization") || "";
-      const userRes = await serverGetUser(authHeader);
+      const cookieHeader = request.headers.get("cookie") || "";
+      const userRes = await serverGetUser(authHeader, cookieHeader);
       if (!userRes.user) {
         return Response.json({ success: false, error: "Unauthorized" }, { status: 401 });
       }
       const body = await request.json();
       const res = await serverUpdatePassword(userRes.user.id, body.password);
-      return Response.json(res, { status: res.error ? 400 : 200 });
+      const headers = new Headers();
+      if (res.success && res.token) {
+        headers.set("Set-Cookie", buildSessionCookieHeader(request, res.token));
+      }
+      return Response.json(res, { status: res.error ? 400 : 200, headers });
     } catch (err: any) {
       return Response.json({ success: false, error: err.message }, { status: 500 });
     }
@@ -170,7 +223,10 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
   if (pathname === "/api/data" && request.method === "POST") {
     try {
       const authHeader = request.headers.get("authorization") || "";
-      const userRes = authHeader ? await serverGetUser(authHeader) : { user: null };
+      const cookieHeader = request.headers.get("cookie") || "";
+      const userRes = (authHeader || cookieHeader)
+        ? await serverGetUser(authHeader, cookieHeader)
+        : { user: null };
       const body = await request.json();
       const res = await executeMysqlQuery(body, userRes.user);
       return Response.json(res, { status: res.error ? 400 : 200 });
@@ -182,9 +238,14 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
   // 8. Stored Procedures / RPC (/api/rpc)
   if (pathname.startsWith("/api/rpc/")) {
     try {
+      const authHeader = request.headers.get("authorization") || "";
+      const cookieHeader = request.headers.get("cookie") || "";
+      const userRes = (authHeader || cookieHeader)
+        ? await serverGetUser(authHeader, cookieHeader)
+        : { user: null };
       const fnName = pathname.replace(/^\/api\/rpc\//, "");
       const params = request.method === "POST" ? await request.json() : {};
-      const res = await executeMysqlRpc(fnName, params);
+      const res = await executeMysqlRpc(fnName, params, userRes.user);
       return Response.json(res, { status: res.error ? 400 : 200 });
     } catch (err: any) {
       return Response.json({ data: null, error: { message: err.message } }, { status: 500 });
@@ -194,6 +255,15 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
   // 9. Storage Upload (/api/storage/upload)
   if (pathname === "/api/storage/upload" && request.method === "POST") {
     try {
+      const authHeader = request.headers.get("authorization") || "";
+      const cookieHeader = request.headers.get("cookie") || "";
+      const userRes = await serverGetUser(authHeader, cookieHeader);
+      if (!userRes.user) {
+        return Response.json(
+          { data: null, error: { message: "Authentication required for file uploads" } },
+          { status: 401 }
+        );
+      }
       const contentType = request.headers.get("content-type") || "";
 
       if (contentType.includes("multipart/form-data")) {
