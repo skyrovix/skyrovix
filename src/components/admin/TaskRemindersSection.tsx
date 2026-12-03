@@ -249,8 +249,9 @@ export function TaskRemindersSection() {
       const parts = [`Sent: ${res.sentCount}`];
       if (res.skippedCooldownCount) parts.push(`Skipped (cooldown): ${res.skippedCooldownCount}`);
       if (res.failedCount) parts.push(`Failed: ${res.failedCount}`);
+      const firstErr = res.results?.find((r: any) => !r.success && r.error)?.error;
       if (res.sentCount > 0) toast.success(`Task reminders processed — ${parts.join(", ")}`);
-      else toast.warning(`Reminder summary — ${parts.join(", ")}`);
+      else toast.warning(`Reminder summary — ${parts.join(", ")}${firstErr ? ` (${firstErr})` : ""}`, { duration: 7000 });
       setSelectedIds([]);
       await loadData();
     } catch (err: any) {
