@@ -27,6 +27,7 @@ import {
   ChevronRight,
   FileText,
   Gift,
+  Sparkles,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -55,14 +56,13 @@ const DASHBOARD_ITEMS = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, search: { tab: "overview" } },
   { to: "/dashboard", label: "My Tasks", icon: ListChecks, search: { tab: "tasks" } },
   { to: "/dashboard", label: "My Projects", icon: Rocket, search: { tab: "projects" } },
+  { to: "/dashboard", label: "Earn & Learn", icon: Sparkles, search: { tab: "earn-learn" } },
   { to: "/dashboard", label: "My Internships", icon: Briefcase, search: { tab: "internships" } },
   { to: "/dashboard", label: "Certificates", icon: Award, search: { tab: "certificates" } },
   { to: "/dashboard", label: "My Documents", icon: FileText, search: { tab: "documents" } },
   { to: "/dashboard", label: "Student Kit", icon: Gift, search: { tab: "student-kit" } },
   { to: "/dashboard", label: "Payment", icon: CreditCard, search: { tab: "payment" } },
   { to: "/dashboard", label: "Profile", icon: User, search: { tab: "profile" } },
-  { to: "/", label: "Home", icon: Home },
-  { to: "/review", label: "Review", icon: MessageSquare },
 ] as const;
 
 function UserDropdown({
@@ -239,30 +239,21 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
   const isDashboardPage =
     variant === "public"
       ? false
-      : pathname === "/dashboard" || pathname.startsWith("/review");
+      : pathname === "/dashboard" || pathname.startsWith("/reviews") || pathname.startsWith("/review");
   const desktopItems = NAV;
-  const mobileItems = isDashboardPage ? DASHBOARD_ITEMS : NAV;
 
   const isItemActive = (
     item: (typeof DASHBOARD_ITEMS)[number] | (typeof NAV)[number],
-    isMobileDrawer = false
+    isDashboardMenu = false
   ) => {
-    if (isDashboardPage && isMobileDrawer) {
-      if (item.to === "/") {
-        return false;
-      }
-      if (item.to === "/review") {
-        return pathname.startsWith("/review");
-      }
-      if (item.to === "/dashboard") {
-        if (pathname !== "/dashboard") return false;
-        const targetTab =
-          "search" in item && item.search?.tab ? item.search.tab : "overview";
-        const activeTab = currentTab || "overview";
-        return targetTab === activeTab;
-      }
-      return false;
+    if (isDashboardMenu && item.to === "/dashboard") {
+      if (pathname !== "/dashboard") return false;
+      const targetTab =
+        "search" in item && item.search?.tab ? item.search.tab : "overview";
+      const activeTab = currentTab || "overview";
+      return targetTab === activeTab;
     }
+    if (item.to === "/courses") return false;
     if (item.to === "/internship") {
       return pathname.startsWith("/internship") || pathname.startsWith("/domains");
     }
@@ -506,7 +497,7 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-0 z-[100] lg:hidden bg-[#faf8f2] flex flex-col"
+            className="fixed inset-0 h-[100dvh] z-[100] lg:hidden bg-[#faf8f2] flex flex-col overflow-hidden"
           >
             {/* Seamless Integrated Header */}
             <div className="flex items-center justify-between px-5 h-16 border-b border-black/[0.06] bg-[#faf8f2] shrink-0">
@@ -524,15 +515,15 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
             </div>
 
             {/* Scrollable Navigation List */}
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 pb-6 space-y-4">
               {user && (
-                <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-black/[0.06] shadow-2xs mb-3">
+                <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-black/[0.06] shadow-2xs">
                   <span className="flex items-center justify-center size-10 rounded-xl bg-gradient-to-br from-[#f95c4b] to-[#ee9590] text-white text-sm font-bold shadow-xs shrink-0">
                     {user.email?.charAt(0).toUpperCase() || "U"}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-[#181619] truncate">
-                      {user.email?.split("@")[0]}
+                      {user.user_metadata?.full_name || user.email?.split("@")[0]}
                     </p>
                     <p className="text-xs text-slate-500 truncate">
                       {user.email}
@@ -541,77 +532,128 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                 </div>
               )}
 
-              {/* Navigation Items */}
+              {/* Student Dashboard Tabs (in exact single-column circular-icon list style) */}
               {isDashboardPage && (
-                <div className="flex items-center justify-between px-2 pt-1 pb-2">
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#f95c4b]">
-                    STUDENT DASHBOARD MENU
-                  </span>
-                  <span className="text-[10px] font-bold text-slate-500 bg-black/5 px-2 py-0.5 rounded-full">
-                    Workspace
-                  </span>
-                </div>
-              )}
-              {mobileItems.map((item) => {
-                const Icon = item.icon;
-                const active = isItemActive(item, true);
-                const badge = NAV_BADGES[item.label];
-
-                return (
-                  <button
-                    key={item.label}
-                    onClick={() =>
-                      goTo(item.to, "search" in item ? item.search : undefined)
-                    }
-                    className={cn(
-                      "w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-left transition-all duration-150 cursor-pointer group active:scale-[0.99]",
-                      active
-                        ? "bg-[#f95c4b]/10 text-[#f95c4b] font-bold"
-                        : "text-[#181619] hover:bg-black/[0.04] font-medium"
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "size-9 rounded-xl flex items-center justify-center shrink-0 transition-all",
-                        active
-                          ? "bg-[#f95c4b] text-white shadow-xs"
-                          : "bg-white text-slate-600 border border-black/[0.06] group-hover:text-[#181619] group-hover:border-black/10"
-                      )}
-                    >
-                      <Icon className="size-4" />
-                    </div>
-                    <span className="text-[15px]">{item.label}</span>
-                    {badge && (
-                      <span
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between px-2 pt-1 pb-1.5">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#f95c4b]">
+                      STUDENT DASHBOARD MENU
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-500 bg-black/5 px-2 py-0.5 rounded-full">
+                      Workspace
+                    </span>
+                  </div>
+                  {DASHBOARD_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const active = isItemActive(item, true);
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => goTo(item.to, item.search)}
                         className={cn(
-                          "ml-auto text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full",
-                          badge.variant === "coral"
-                            ? "bg-[#f95c4b]/12 text-[#f95c4b]"
-                            : "bg-emerald-500/12 text-emerald-600"
+                          "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-left transition-all duration-150 cursor-pointer group active:scale-[0.99]",
+                          active
+                            ? "bg-[#f95c4b]/10 text-[#f95c4b] font-bold"
+                            : "text-[#181619] hover:bg-black/[0.04] font-medium"
                         )}
                       >
-                        {badge.text}
-                      </span>
-                    )}
-                    <ChevronRight
+                        <div
+                          className={cn(
+                            "size-9 rounded-full flex items-center justify-center shrink-0 transition-all shadow-2xs",
+                            active
+                              ? "bg-[#f95c4b] text-white"
+                              : "bg-white text-slate-600 border border-black/[0.06] group-hover:text-[#181619] group-hover:border-black/10"
+                          )}
+                        >
+                          <Icon className="size-4" />
+                        </div>
+                        <span className="text-[15px]">{item.label}</span>
+                        <ChevronRight
+                          className={cn(
+                            "size-4 ml-auto shrink-0 transition-transform group-hover:translate-x-0.5",
+                            active ? "text-[#f95c4b]" : "text-slate-400 group-hover:text-slate-600"
+                          )}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Full Website Main Navigation — ALWAYS visible on mobile */}
+              <div className={cn("space-y-1", isDashboardPage && "pt-2 mt-2 border-t border-black/[0.06]")}>
+                {isDashboardPage && (
+                  <div className="flex items-center justify-between px-2 pt-1 pb-1.5">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">
+                      MAIN MENU
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-500 bg-black/5 px-2 py-0.5 rounded-full">
+                      Explore Skyrovix
+                    </span>
+                  </div>
+                )}
+                {NAV.map((item) => {
+                  const Icon = item.icon;
+                  const active = isItemActive(item, false);
+                  const badge = NAV_BADGES[item.label];
+
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => goTo(item.to)}
                       className={cn(
-                        "size-4 shrink-0 transition-transform group-hover:translate-x-0.5",
-                        badge ? "ml-1.5" : "ml-auto",
-                        active ? "text-[#f95c4b]" : "text-slate-400 group-hover:text-slate-600"
+                        "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-left transition-all duration-150 cursor-pointer group active:scale-[0.99]",
+                        active
+                          ? "bg-[#f95c4b]/10 text-[#f95c4b] font-bold"
+                          : "text-[#181619] hover:bg-black/[0.04] font-medium"
                       )}
-                    />
-                  </button>
-                );
-              })}
+                    >
+                      <div
+                        className={cn(
+                          "size-9 rounded-full flex items-center justify-center shrink-0 transition-all shadow-2xs",
+                          active
+                            ? "bg-[#f95c4b] text-white"
+                            : "bg-white text-slate-600 border border-black/[0.06] group-hover:text-[#181619] group-hover:border-black/10"
+                        )}
+                      >
+                        <Icon className="size-4" />
+                      </div>
+                      <span className="text-[15px]">{item.label}</span>
+                      {badge && (
+                        <span
+                          className={cn(
+                            "ml-auto text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full",
+                            badge.variant === "coral"
+                              ? "bg-[#f95c4b]/12 text-[#f95c4b]"
+                              : "bg-emerald-500/12 text-emerald-600"
+                          )}
+                        >
+                          {badge.text}
+                        </span>
+                      )}
+                      <ChevronRight
+                        className={cn(
+                          "size-4 shrink-0 transition-transform group-hover:translate-x-0.5",
+                          badge ? "ml-1.5" : "ml-auto",
+                          active ? "text-[#f95c4b]" : "text-slate-400 group-hover:text-slate-600"
+                        )}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
 
               {user && (
-                <div className="pt-2 mt-2 border-t border-black/[0.06] space-y-1">
+                <div className="pt-2 border-t border-black/[0.06] space-y-1">
                   {!isDashboardPage && (
                     <button
+                      type="button"
                       onClick={() => goTo("/dashboard")}
-                      className="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-left text-[#181619] hover:bg-black/[0.04] font-medium transition-all cursor-pointer"
+                      className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-left text-[#181619] hover:bg-black/[0.04] font-medium transition-all cursor-pointer group"
                     >
-                      <div className="size-9 rounded-xl flex items-center justify-center shrink-0 bg-white border border-black/[0.06] text-slate-600">
+                      <div className="size-9 rounded-full flex items-center justify-center shrink-0 bg-white border border-black/[0.06] text-slate-600 shadow-2xs">
                         <LayoutDashboard className="size-4" />
                       </div>
                       <span className="text-[15px]">Dashboard</span>
@@ -620,10 +662,11 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                   )}
                   {isAdmin && (
                     <button
+                      type="button"
                       onClick={() => goTo("/admin")}
-                      className="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-left text-[#181619] hover:bg-black/[0.04] font-medium transition-all cursor-pointer"
+                      className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-left text-[#181619] hover:bg-black/[0.04] font-medium transition-all cursor-pointer group"
                     >
-                      <div className="size-9 rounded-xl flex items-center justify-center shrink-0 bg-white border border-black/[0.06] text-slate-600">
+                      <div className="size-9 rounded-full flex items-center justify-center shrink-0 bg-white border border-black/[0.06] text-slate-600 shadow-2xs">
                         <Shield className="size-4" />
                       </div>
                       <span className="text-[15px]">Admin Panel</span>
@@ -631,13 +674,14 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() => {
                       signOut();
                       setOpen(false);
                     }}
-                    className="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-left text-red-600 hover:bg-red-50 font-medium transition-all cursor-pointer"
+                    className="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-left text-red-600 hover:bg-red-50 font-medium transition-all cursor-pointer"
                   >
-                    <div className="size-9 rounded-xl flex items-center justify-center shrink-0 bg-red-50 text-red-500">
+                    <div className="size-9 rounded-full flex items-center justify-center shrink-0 bg-red-50 text-red-500">
                       <LogOut className="size-4" />
                     </div>
                     <span className="text-[15px]">Sign Out</span>
@@ -647,7 +691,7 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
             </div>
 
             {/* Bottom Actions Area */}
-            <div className="px-5 pt-3 pb-8 border-t border-black/[0.06] bg-[#faf8f2] shrink-0 space-y-3">
+            <div className="px-5 pt-3 pb-6 border-t border-black/[0.06] bg-[#faf8f2] shrink-0 space-y-2.5">
               {!user && (
                 <Link
                   to="/auth"
