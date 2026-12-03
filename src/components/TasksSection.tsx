@@ -216,31 +216,35 @@ function SkeletonCard() {
 }
 
 /* ─────────── MAIN COMPONENT ─────────── */
-function isLiveUrlOnlyDomain(slug?: string | null): boolean {
+const VERCEL_COMPULSORY_DOMAINS = new Set([
+  "fullstack",
+  "fullstackdevelopment",
+  "mern",
+  "mernstack",
+  "mernstackdevelopment",
+  "mean",
+  "meanstack",
+  "meanstackdevelopment",
+]);
+
+function isVercelLiveUrlCompulsoryDomain(slug?: string | null): boolean {
   const norm = (slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  return [
-    "fullstack",
-    "fullstackdevelopment",
-    "mern",
-    "mernstack",
-    "mernstackdevelopment",
-    "mean",
-    "meanstack",
-    "meanstackdevelopment",
-    "uiux",
-    "uiuxdesign",
-    "flutter",
-    "flutterdevelopment",
-    "mobile",
-    "mobileapp",
-    "mobileappdevelopment",
-    "mobiledevelopment",
-    "android",
-    "androiddevelopment",
-    "ios",
-    "iosdevelopment",
-    "reactnative",
-  ].includes(norm);
+  return VERCEL_COMPULSORY_DOMAINS.has(norm);
+}
+
+function isValidVercelUrl(url: string): boolean {
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      host.endsWith(".vercel.app") &&
+      host.split(".").length >= 3 &&
+      Boolean(host.split(".")[0])
+    );
+  } catch {
+    return false;
+  }
 }
 
 function toSafeAssetUrl(url?: string | null): string {
@@ -1097,8 +1101,8 @@ function TaskSubmitDialog({
       }
       setLoading(true);
       const fd = new FormData(form);
-      const liveUrlOnly = isLiveUrlOnlyDomain(domain?.slug);
-      const rawGithub = liveUrlOnly ? "" : String(fd.get("github_url") || "").trim();
+      const vercelCompulsory = isVercelLiveUrlCompulsoryDomain(domain?.slug);
+      const rawGithub = String(fd.get("github_url") || "").trim();
       const rawDeployed = String(fd.get("deployed_url") || "").trim();
       const pdfFile = fd.get("pdf") as File | null;
       const screenshotFile = fd.get("screenshot") as File | null;
@@ -1125,6 +1129,8 @@ function TaskSubmitDialog({
           return toast.error(
             task.taskNumber === 0
               ? "Please enter a valid LinkedIn post URL"
+              : vercelCompulsory
+              ? "Please enter a valid Vercel deployment URL (e.g., https://your-project.vercel.app)"
               : "Please enter a valid Live Website / Demo URL (e.g., https://your-app.vercel.app or https://username.github.io/project)"
           );
         }
@@ -1136,10 +1142,14 @@ function TaskSubmitDialog({
           return toast.error("Please enter your LinkedIn post URL");
         }
         fd.set("deployed_url", deployedUrl);
-      } else if (liveUrlOnly) {
+      } else if (vercelCompulsory) {
         if (!deployedUrl) {
           setLoading(false);
-          return toast.error("Live Website / Demo URL is compulsory for this domain (Vercel, Netlify, GitHub Pages, Figma, or App Demo link).");
+          return toast.error("Live Website URL is compulsory for Full Stack, MERN, and MEAN domains (Vercel URL only).");
+        }
+        if (!isValidVercelUrl(deployedUrl)) {
+          setLoading(false);
+          return toast.error("Only Vercel URLs (*.vercel.app) are accepted as Live URL for Full Stack, MERN, and MEAN tasks.");
         }
       } else if (!githubUrl && !deployedUrl && !pdfFile?.size && !screenshotFile?.size) {
         setLoading(false);
@@ -1451,59 +1461,56 @@ function TaskSubmitDialog({
             </div>
           ) : (
             <>
-              {isLiveUrlOnlyDomain(domain?.slug) ? (
+              {/* GitHub */}
+              <div className="space-y-1.5">
+                <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Code className="size-3.5 text-primary" /> GitHub Repository
+                  <span className="text-xs font-normal text-muted-foreground ml-1">(optional)</span>
+                </Label>
+                <Input
+                  name="github_url"
+                  type="url"
+                  placeholder="https://github.com/your-username/project"
+                  className="h-10 rounded-xl text-sm"
+                  defaultValue={submission?.github_url ?? ""}
+                />
+              </div>
+
+              {isVercelLiveUrlCompulsoryDomain(domain?.slug) ? (
                 <div className="space-y-1.5">
                   <Label className="text-sm font-semibold flex items-center gap-1.5">
-                    <Globe className="size-3.5 text-primary" /> Live Website / Demo URL
+                    <Globe className="size-3.5 text-primary" /> Live Website URL (Vercel Only)
                     <span className="text-red-500 font-bold">*</span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 border border-red-500/20 ml-1">
-                      Compulsory
+                      Compulsory · Vercel Only
                     </span>
                   </Label>
                   <Input
                     name="deployed_url"
                     type="url"
                     required
-                    placeholder="https://your-project.vercel.app or https://www.figma.com/file/..."
+                    placeholder="https://your-project.vercel.app"
                     className="h-10 rounded-xl text-sm"
                     defaultValue={submission?.deployed_url ?? ""}
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    Live deployed URL is <span className="font-semibold text-foreground">compulsory</span> for this domain (Vercel, Netlify, GitHub Pages, Figma prototype, or App Demo).
+                    Live <span className="font-semibold text-foreground">Vercel URL (*.vercel.app)</span> is <span className="font-semibold text-foreground">compulsory</span> for Full Stack, MERN Stack, and MEAN Stack domains.
                   </p>
                 </div>
               ) : (
-                <>
-                  {/* GitHub */}
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-semibold flex items-center gap-1.5">
-                      <Code className="size-3.5 text-primary" /> GitHub Repository
-                      <span className="text-xs font-normal text-muted-foreground ml-1">(optional)</span>
-                    </Label>
-                    <Input
-                      name="github_url"
-                      type="url"
-                      placeholder="https://github.com/your-username/project"
-                      className="h-10 rounded-xl text-sm"
-                      defaultValue={submission?.github_url ?? ""}
-                    />
-                  </div>
-
-                  {/* Optional Live URL */}
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-semibold flex items-center gap-1.5">
-                      <Globe className="size-3.5 text-primary" /> Live Website / Demo URL
-                      <span className="text-xs font-normal text-muted-foreground ml-1">(optional)</span>
-                    </Label>
-                    <Input
-                      name="deployed_url"
-                      type="url"
-                      placeholder="https://your-project.vercel.app or https://username.github.io/project"
-                      className="h-10 rounded-xl text-sm"
-                      defaultValue={submission?.deployed_url ?? ""}
-                    />
-                  </div>
-                </>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-semibold flex items-center gap-1.5">
+                    <Globe className="size-3.5 text-primary" /> Live Website / Demo URL
+                    <span className="text-xs font-normal text-muted-foreground ml-1">(optional)</span>
+                  </Label>
+                  <Input
+                    name="deployed_url"
+                    type="url"
+                    placeholder="https://your-project.vercel.app or https://username.github.io/project"
+                    className="h-10 rounded-xl text-sm"
+                    defaultValue={submission?.deployed_url ?? ""}
+                  />
+                </div>
               )}
 
               {/* PDF */}
@@ -1537,9 +1544,9 @@ function TaskSubmitDialog({
               </div>
 
               <p className="text-[11px] text-muted-foreground rounded-lg bg-muted/40 px-3 py-2">
-                {isLiveUrlOnlyDomain(domain?.slug)
-                  ? "✦ Live Website / Demo URL is compulsory for this domain. Project PDF and screenshot are optional."
-                  : "✦ Provide at least one: GitHub link, Live URL, project PDF, or screenshot."}
+                {isVercelLiveUrlCompulsoryDomain(domain?.slug)
+                  ? "✦ Compulsory: A valid Vercel deployment URL (*.vercel.app) is required for Full Stack, MERN, and MEAN submissions. GitHub, PDF, and screenshot are optional."
+                  : "✦ Optional Live URL: Provide at least one of GitHub link, Live URL, project PDF, or screenshot."}
               </p>
             </>
           )}

@@ -89,7 +89,7 @@ export function EarnLearnView({ userId, fullName }: EarnLearnViewProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Wallet claim state
-  const [claimPoints, setClaimPoints] = useState("50");
+  const [claimPoints, setClaimPoints] = useState("1000");
   const [claimTitle, setClaimTitle] = useState("50% Discount Voucher");
   const [claimNote, setClaimNote] = useState("");
   const [submittingClaim, setSubmittingClaim] = useState(false);
@@ -1400,7 +1400,7 @@ export function EarnLearnView({ userId, fullName }: EarnLearnViewProps) {
                   <Store className="size-4 text-[#f95c4b]" /> Skyrovix Rewards Store
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Redeem your available points (<strong className="text-emerald-600">{summary.availablePoints} pts</strong>) to generate instant promo codes usable at checkout.
+                  Redeem your available points (<strong className="text-emerald-600">{summary.availablePoints} pts</strong>) to generate instant promo codes usable at checkout. Minimum <strong className="text-foreground">{settings.min_claim_points} available points</strong> required to claim.
                 </p>
               </div>
             </div>
@@ -1408,7 +1408,10 @@ export function EarnLearnView({ userId, fullName }: EarnLearnViewProps) {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {rewards.map((rw: any) => {
                 const cost = Number(rw.points_required);
-                const canAfford = summary.availablePoints >= cost;
+                const minClaimPts = Math.max(1, Number(settings.min_claim_points || 1000));
+                const meetsMinClaim = summary.availablePoints >= minClaimPts;
+                const canAfford = meetsMinClaim && summary.availablePoints >= cost;
+                const neededPts = Math.max(cost, minClaimPts) - summary.availablePoints;
                 const outOfStock = rw.stock_count >= 0 && Number(rw.claimed_count) >= Number(rw.stock_count);
                 const alreadyClaimed = rewardClaims.some(
                   (c: any) => c.reward_id === rw.id && ["pending", "approved", "completed"].includes(c.status)
@@ -1455,8 +1458,10 @@ export function EarnLearnView({ userId, fullName }: EarnLearnViewProps) {
                           </>
                         ) : outOfStock ? (
                           "Out of Stock"
+                        ) : !meetsMinClaim ? (
+                          `Need ${minClaimPts - summary.availablePoints} more pts (Min ${minClaimPts})`
                         ) : !canAfford ? (
-                          `Need ${cost - summary.availablePoints} more pts`
+                          `Need ${neededPts} more pts`
                         ) : (
                           "Redeem Reward"
                         )}

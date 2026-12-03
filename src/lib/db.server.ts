@@ -370,7 +370,7 @@ async function ensureSchemaMigrated(pool: mysql.Pool) {
         instagram_post_reward_points INT NOT NULL DEFAULT 50,
         acquisition_milestone_50_points INT NOT NULL DEFAULT 250,
         acquisition_milestone_100_points INT NOT NULL DEFAULT 600,
-        min_claim_points INT NOT NULL DEFAULT 50,
+        min_claim_points INT NOT NULL DEFAULT 1000,
         qualifying_action VARCHAR(50) NOT NULL DEFAULT 'application_approved',
         updated_by VARCHAR(100) NULL,
         updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

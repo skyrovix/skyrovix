@@ -178,24 +178,26 @@ const LIVE_URL_MANDATORY_DOMAINS = new Set([
   "mean",
   "meanstack",
   "meanstackdevelopment",
-  "uiux",
-  "uiuxdesign",
-  "flutter",
-  "flutterdevelopment",
-  "mobile",
-  "mobileapp",
-  "mobileappdevelopment",
-  "mobiledevelopment",
-  "android",
-  "androiddevelopment",
-  "ios",
-  "iosdevelopment",
-  "reactnative",
 ]);
 
 function isLiveUrlMandatoryDomain(domain?: unknown): boolean {
   const norm = String(domain || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   return LIVE_URL_MANDATORY_DOMAINS.has(norm);
+}
+
+function isValidVercelLiveUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      host.endsWith(".vercel.app") &&
+      host.split(".").length >= 3 &&
+      Boolean(host.split(".")[0])
+    );
+  } catch {
+    return false;
+  }
 }
 
 const NEVER_SELECT_COLUMNS: Record<string, Set<string>> = {
@@ -760,13 +762,13 @@ export async function executeMysqlQuery(
         let item = isStaff ? { ...rawItem } : sanitizeNonStaffMutationItem(table, rawItem, currentUser!);
         if (!isStaff && table === "submissions" && Number(item.task_number) !== 0 && isLiveUrlMandatoryDomain(item.domain)) {
           const live = String(item.deployed_url || "").trim();
-          if (!/^https?:\/\/\S+/i.test(live)) {
+          if (!live || !isValidVercelLiveUrl(live)) {
             return {
               data: null,
               count: null,
               error: {
                 message:
-                  "Live Website / Demo URL is compulsory for Full Stack, MERN, MEAN, UI/UX, and Mobile Development submissions.",
+                  "A valid Vercel Live URL (*.vercel.app) is compulsory for Full Stack, MERN Stack, and MEAN Stack submissions.",
               },
             };
           }
@@ -819,13 +821,13 @@ export async function executeMysqlQuery(
         const domainFromReq = updates.domain || req.filters?.find((f) => f.column === "domain")?.value;
         if (isLiveUrlMandatoryDomain(domainFromReq)) {
           const live = String(updates.deployed_url || "").trim();
-          if (!/^https?:\/\/\S+/i.test(live)) {
+          if (!live || !isValidVercelLiveUrl(live)) {
             return {
               data: null,
               count: null,
               error: {
                 message:
-                  "Live Website / Demo URL is compulsory for Full Stack, MERN, MEAN, UI/UX, and Mobile Development submissions.",
+                  "A valid Vercel Live URL (*.vercel.app) is compulsory for Full Stack, MERN Stack, and MEAN Stack submissions.",
               },
             };
           }

@@ -199,7 +199,7 @@ async function getSettingsTx(queryFn: (sql: string, params?: any[]) => Promise<{
     instagram_post_reward_points: Number(r.instagram_post_reward_points ?? 50),
     acquisition_milestone_50_points: Number(r.acquisition_milestone_50_points ?? 250),
     acquisition_milestone_100_points: Number(r.acquisition_milestone_100_points ?? 600),
-    min_claim_points: Number(r.min_claim_points ?? 50),
+    min_claim_points: Number(r.min_claim_points ?? 1000),
     qualifying_action: String(r.qualifying_action || "application_approved"),
     attribution_window_days: Math.max(1, Number(r.attribution_window_days ?? 30)),
     voucher_expiry_days: Math.max(1, Number(r.voucher_expiry_days ?? 90)),
@@ -1716,8 +1716,13 @@ export async function redeemRewardServer(input: {
       [verifiedUserId]
     );
     const wallet = walletRes.rows[0];
-    if (!wallet || Number(wallet.available_points) < cost) {
-      throw new Error(`Insufficient points. Need ${cost} points, you have ${wallet?.available_points ?? 0}.`);
+    const minClaimPts = Math.max(1, Number(settings.min_claim_points || 1000));
+    const availablePts = Number(wallet?.available_points || 0);
+    if (!wallet || availablePts < minClaimPts) {
+      throw new Error(`Minimum ${minClaimPts} available referral points required to claim rewards (you have ${availablePts}).`);
+    }
+    if (availablePts < cost) {
+      throw new Error(`Insufficient points. Need ${cost} points, you have ${availablePts}.`);
     }
 
     const debitRes = await client.query(

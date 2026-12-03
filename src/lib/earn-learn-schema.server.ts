@@ -214,6 +214,16 @@ export async function ensureEarnLearnUnifiedSchema(): Promise<void> {
         WHERE rc.generated_coupon_code IS NOT NULL AND TRIM(rc.generated_coupon_code) != ''
       `);
 
+      // Enforce 1000-point minimum claim default unless explicitly overridden by an admin
+      await dbQuery(
+        `ALTER TABLE earn_learn_settings MODIFY COLUMN min_claim_points INT NOT NULL DEFAULT 1000`
+      ).catch(() => {});
+      await dbQuery(
+        `UPDATE earn_learn_settings
+         SET min_claim_points = 1000
+         WHERE id = 'default' AND min_claim_points = 50 AND (updated_by IS NULL OR updated_by = '')`
+      ).catch(() => {});
+
       earnLearnExtendedMigrated = true;
     } catch (err: any) {
       console.warn("[earn-learn-schema] Non-fatal migration warning:", err?.message);
