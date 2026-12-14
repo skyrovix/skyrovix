@@ -16,8 +16,7 @@ dist-ssr
 .nitro
 *.local
 
-# Auto-generated
-src/lib/email-assets.ts
+# Auto-generated (tracked for reliable server/VPS builds)
 
 # Wrangler / Cloudflare
 .wrangler/

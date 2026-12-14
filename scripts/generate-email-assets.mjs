@@ -12,8 +12,8 @@ const images = [
   { key: "seal", file: "seal-transparent.png", mime: "image/png" },
   { key: "msme", file: "msme-transparent.png", mime: "image/png" },
   { key: "msmeLogo2", file: "msme-logo2.png", mime: "image/png" },
-  { key: "sigFounder", file: "sig-hari-transparent.png", mime: "image/png" },
-  { key: "sigCofounder", file: "sig-mahesh-transparent.png", mime: "image/png" },
+  { key: "sigFounder", file: "new-founder-sig.png", mime: "image/png" },
+  { key: "sigCofounder", file: "new-cofounder-sig.png", mime: "image/png" },
   { key: "yrTech", file: "yr-tech logo.png", mime: "image/png" },
   { key: "vinix", file: "vinix.png", mime: "image/png" },
 ];
