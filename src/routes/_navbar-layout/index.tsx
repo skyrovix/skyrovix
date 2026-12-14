@@ -10,8 +10,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { AuroraBackground } from "@/components/AuroraBackground";
-import { FadeUp, Reveal } from "@/components/motion";
+import { HeroBackdrop } from "@/components/HeroBackdrop";
+import { HeroEntrance, Reveal, Stagger, RunningNumber } from "@/components/motion";
 import {
   BookOpen, Layers, Monitor, Server, BarChart3, Brain, Palette,
   Code2, Shield, TrendingUp, ArrowRight, Award, FileCheck, Rocket,
@@ -29,6 +29,104 @@ import yrTechLogo from "@/assets/yr-tech.webp";
 import vinixLogo from "@/assets/vinix.webp";
 import skyrovixLogo from "@/assets/logo.webp";
 import skyrovixLogoWhite from "@/assets/sk-logo-white.webp";
+import { EMAIL_ASSETS } from "@/lib/email-assets";
+import { COMPANY } from "@/lib/constants";
+import { QRCodeSVG } from "qrcode.react";
+
+const collegeLogoModules = import.meta.glob<string>(
+  "../../assets/college-logo-verified/*.png",
+  { eager: true, import: "default" }
+);
+
+const COLLEGE_DISPLAY_NAMES: Record<string, string> = {
+  "aditya-univ": "Aditya University",
+  "aktu": "AKTU Lucknow",
+  "alliance-univ": "Alliance University",
+  "amrita": "Amrita Vishwa Vidyapeetham",
+  "andhra-univ": "Andhra University",
+  "anna-university": "Anna University",
+  "bamu": "Dr. BAMU Aurangabad",
+  "banasthali": "Banasthali Vidyapith",
+  "bharathiar": "Bharathiar University",
+  "bits-pilani": "BITS Pilani",
+  "cbit": "CBIT Hyderabad",
+  "cmrit": "CMR Inst. of Technology",
+  "csjmu": "CSJMU Kanpur",
+  "dayananda-sagar": "Dayananda Sagar University",
+  "dbatu": "Dr. BATU Lonere",
+  "dy-patil-univ": "D.Y. Patil Vidyapeeth",
+  "erode-sengunthar": "Erode Sengunthar EC",
+  "ggsipu": "GGSIPU Delhi",
+  "gndec": "GNDEC Ludhiana",
+  "graphic-era": "Graphic Era University",
+  "griet": "GRIET Hyderabad",
+  "gtu": "Gujarat Technological Univ",
+  "gujarat-univ": "Gujarat University",
+  "hbtu": "HBTU Kanpur",
+  "hindustan-hits": "Hindustan Inst. of Tech",
+  "ignou": "IGNOU",
+  "iit-jodhpur": "IIT Jodhpur",
+  "iit-patna": "IIT Patna",
+  "jain-univ": "JAIN University",
+  "jntuh": "JNTU Hyderabad",
+  "jnvu": "Jai Narain Vyas Univ",
+  "jss-ate": "JSS Academy of Tech",
+  "kakatiya-kits": "KITS Warangal",
+  "kakatiya-univ": "Kakatiya University",
+  "kalasalingam": "Kalasalingam Academy",
+  "kannur-univ": "Kannur University",
+  "kl-university": "KL University",
+  "lpu": "Lovely Professional Univ",
+  "lucknow-univ": "University of Lucknow",
+  "mahendra": "Mahendra Engineering College",
+  "malla-reddy": "Malla Reddy University",
+  "manipal-jaipur": "Manipal Univ. Jaipur",
+  "msit-delhi": "MSIT New Delhi",
+  "mumbai-univ": "University of Mumbai",
+  "niet-noida": "NIET Greater Noida",
+  "niit-univ": "NIIT University",
+  "nit-kurukshetra": "NIT Kurukshetra",
+  "nit-surathkal": "NITK Surathkal",
+  "oriental-univ": "Oriental University",
+  "periyar-univ": "Periyar University",
+  "presidency-univ": "Presidency University",
+  "raisoni": "G.H. Raisoni College",
+  "reva-univ": "REVA University",
+  "rgpv": "RGPV Bhopal",
+  "rmlau": "Dr. RMLAU Ayodhya",
+  "sairam-ce": "Sri Sairam Engineering",
+  "sandip-univ": "Sandip University",
+  "saurashtra": "Saurashtra University",
+  "shivaji-univ": "Shivaji University",
+  "sppu-pune": "Savitribai Phule Pune Univ",
+  "sreenidhi": "Sreenidhi Inst. (SNIST)",
+  "srm-ist": "SRM IST",
+  "subharti": "Subharti University",
+  "svce-chennai": "Sri Venkateswara CE",
+  "takshashila": "Takshashila University",
+  "veltech": "Vel Tech University",
+  "vignan": "Vignan's Foundation",
+  "vistas-vels": "Vels University (VISTAS)",
+  "vit-bhopal": "VIT Bhopal",
+  "vit-vellore": "VIT Vellore",
+  "vtu": "VTU Belagavi",
+};
+
+const STUDENT_CAMPUS_LOGOS = Object.entries(collegeLogoModules)
+  .map(([filePath, src], idx) => {
+    const slug = filePath.split("/").pop()?.replace(/\.[^.]+$/, "") || `college-${idx}`;
+    const name = COLLEGE_DISPLAY_NAMES[slug] || slug.replace(/-/g, " ");
+    return {
+      id: slug,
+      src,
+      name,
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const STUDENT_CAMPUS_SPLIT = Math.ceil(STUDENT_CAMPUS_LOGOS.length / 2);
+const STUDENT_CAMPUS_ROW_1 = STUDENT_CAMPUS_LOGOS.slice(0, STUDENT_CAMPUS_SPLIT);
+const STUDENT_CAMPUS_ROW_2 = STUDENT_CAMPUS_LOGOS.slice(STUDENT_CAMPUS_SPLIT);
 
 const FounderProfileView = lazy(() =>
   import("@/components/FounderProfileView").then((m) => ({ default: m.FounderProfileView }))
@@ -39,6 +137,56 @@ const ApplicationFormDialog = lazy(() =>
 const FlyingRocketAnimation = lazy(() =>
   import("@/components/FlyingRocketAnimation").then((m) => ({ default: m.FlyingRocketAnimation }))
 );
+
+type ImpactStageId = "learn" | "build" | "grow";
+
+const IMPACT_STAGES: Record<
+  ImpactStageId,
+  {
+    id: ImpactStageId;
+    step: string;
+    label: string;
+    headline: string;
+    description: string;
+    highlights: string[];
+    ctaLabel: string;
+    ctaTo: "/internship" | "/projects" | "/verify-certificate";
+  }
+> = {
+  learn: {
+    id: "learn",
+    step: "STAGE 01",
+    label: "Learn",
+    headline: "Master Industry-Demanded Tech Tracks",
+    description:
+      "Start with structured roadmaps across 25+ domains — Full Stack, AI/ML, Python, Cyber Security, Data Analytics, and UI/UX.",
+    highlights: ["Instant Offer Letter", "1–6 Month Roadmaps", "Zero Application Fee"],
+    ctaLabel: "Explore Internship Tracks",
+    ctaTo: "/internship",
+  },
+  build: {
+    id: "build",
+    step: "STAGE 02",
+    label: "Build",
+    headline: "Ship Real-World Capstone & Project Challenges",
+    description:
+      "Tackle industry-grade assignments and deploy live GitHub repositories reviewed by mentors with actionable feedback.",
+    highlights: ["50+ Real Projects", "GitHub + Live Demo", "Mentor Code Review"],
+    ctaLabel: "Browse Project Challenges",
+    ctaTo: "/projects",
+  },
+  grow: {
+    id: "grow",
+    step: "STAGE 03",
+    label: "Grow",
+    headline: "Graduate with Dual Verified Credentials",
+    description:
+      "Unlock QR-verifiable Completion & Skill Achievement Certificates, LORs, and Earn & Learn rewards built for recruiters.",
+    highlights: ["QR Verified Credentials", "MSME Registered", "Earn & Learn Rewards"],
+    ctaLabel: "Verify a Credential",
+    ctaTo: "/verify-certificate",
+  },
+};
 
 const COURSE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   BookOpen, Layers, Monitor, Server, BarChart3, Brain, Palette, Code2, Shield, TrendingUp,
@@ -109,11 +257,109 @@ export const Route = createFileRoute("/_navbar-layout/")({
   component: Landing,
 });
 
+type CredentialPreviewType = "completion" | "project" | "skill";
+type CredentialDomainKey = "fullstack" | "aiml" | "cybersecurity";
+
+const CREDENTIAL_TYPE_TABS: ReadonlyArray<{
+  id: CredentialPreviewType;
+  label: string;
+  title: string;
+  subtitle: string;
+  certCode: string;
+  metaRightLabel: string;
+  metaRightValue: string;
+  statusText: string;
+}> = [
+  {
+    id: "completion",
+    label: "Completion Cert",
+    title: "CERTIFICATE OF EXCELLENCE",
+    subtitle: "VIRTUAL INTERNSHIP & SKILL DEVELOPMENT",
+    certCode: "SKX-CERT-2026",
+    metaRightLabel: "INTERN ID",
+    metaRightValue: "SKX-2026-0708",
+    statusText: "Verified & Completed",
+  },
+  {
+    id: "project",
+    label: "Project Cert",
+    title: "PROJECT COMPLETION CERTIFICATE",
+    subtitle: "INDUSTRY CAPSTONE • CHALLENGE EVALUATION",
+    certCode: "SKX-PROJ-2026",
+    metaRightLabel: "LEVEL",
+    metaRightValue: "Advanced",
+    statusText: "Verified & Approved",
+  },
+  {
+    id: "skill",
+    label: "Skill Cert",
+    title: "SKILL ACHIEVEMENT CERTIFICATE",
+    subtitle: "INDEPENDENT TECHNICAL SKILL VALIDATION",
+    certCode: "SKX-SKIL-2026",
+    metaRightLabel: "SCORE",
+    metaRightValue: "94 / 100",
+    statusText: "Distinction Tier",
+  },
+];
+
+const CREDENTIAL_DOMAINS: Record<
+  CredentialDomainKey,
+  {
+    label: string;
+    domainTitle: string;
+    projectTitle: string;
+    skills: string;
+    verifySlug: string;
+  }
+> = {
+  fullstack: {
+    label: "Full Stack",
+    domainTitle: "Full Stack Development",
+    projectTitle: "Multi-Tenant SaaS Workflow Platform",
+    skills: "React, TypeScript, Node.js, MySQL",
+    verifySlug: "SKX-CERT-2026-FS",
+  },
+  aiml: {
+    label: "AI & ML",
+    domainTitle: "AI & Machine Learning",
+    projectTitle: "Enterprise RAG Document Intelligence Engine",
+    skills: "Python, PyTorch, Vector DB, FastAPI",
+    verifySlug: "SKX-CERT-2026-AI",
+  },
+  cybersecurity: {
+    label: "Cyber Security",
+    domainTitle: "Cyber Security",
+    projectTitle: "Zero-Trust API Gateway & Audit Monitor",
+    skills: "OWASP, JWT RBAC, Threat Modeling, SIEM",
+    verifySlug: "SKX-CERT-2026-CS",
+  },
+};
+
 function Landing() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [applyDomain, setApplyDomain] = useState<string | null>(null);
   const [isFounder, setIsFounder] = useState(false);
+  const [impactStage, setImpactStage] = useState<ImpactStageId>("learn");
+  const [impactPaused, setImpactPaused] = useState(false);
+  const [previewCertType, setPreviewCertType] = useState<CredentialPreviewType>("completion");
+  const [previewDomainKey, setPreviewDomainKey] = useState<CredentialDomainKey>("fullstack");
+  const [certTilt, setCertTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [activeJourneyStep, setActiveJourneyStep] = useState(0);
+
+  useEffect(() => {
+    if (impactPaused) return;
+    const order: ImpactStageId[] = ["learn", "build", "grow"];
+    const timer = window.setInterval(() => {
+      setImpactStage((prev) => order[(order.indexOf(prev) + 1) % order.length]);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [impactPaused]);
+
+  const selectImpactStage = (stage: ImpactStageId) => {
+    setImpactStage(stage);
+    setImpactPaused(true);
+  };
 
   const { data: feeSettings } = useQuery<PublicFeeSettings>({
     queryKey: ["public-fee-settings"],
@@ -134,11 +380,61 @@ function Landing() {
   const premiumFee = feeSettings?.premiumPlan?.amount ?? 200;
 
   const steps = useMemo(() => [
-    { icon: Rocket, title: "Apply", desc: "Pick a domain, duration, and track plan." },
-    { icon: FileCheck, title: "Offer + ID", desc: "Instant offer letter & digital ID card." },
-    { icon: GraduationCap, title: "Duration Tasks", desc: "5 to 12+ real projects matched to your duration (1–6 months)." },
-    { icon: IndianRupee, title: "Plan Payment", desc: `Pay certification fee as per chosen plan (Standard ₹${certFee} / Premium ₹${premiumFee}) via UPI/Cashfree.` },
-    { icon: Award, title: "Certificate", desc: "Verified certificate with QR code." },
+    {
+      icon: Rocket,
+      title: "Apply",
+      timing: "2 Mins • Free",
+      desc: "Pick a domain, duration, and track plan.",
+      summary: "Choose from 25+ industry tracks and 1 to 6 month durations with zero upfront application fee.",
+      iconBg: "from-[#f95c4b] to-orange-500 shadow-[#f95c4b]/25",
+      cornerTint: "bg-orange-50/90 dark:bg-orange-500/10",
+      ctaLabel: "Browse Internships",
+      to: "/internship" as const,
+    },
+    {
+      icon: FileCheck,
+      title: "Offer + ID",
+      timing: "Instant Delivery",
+      desc: "Instant offer letter & digital ID card.",
+      summary: "Receive your signed Offer Letter via email and unlock your digital Intern ID inside your dashboard immediately.",
+      iconBg: "from-sky-400 to-blue-600 shadow-blue-500/25",
+      cornerTint: "bg-sky-50/90 dark:bg-sky-500/10",
+      ctaLabel: "Apply Now",
+      to: "/internship" as const,
+    },
+    {
+      icon: GraduationCap,
+      title: "Duration Tasks",
+      timing: "Self-Paced",
+      desc: "5 to 12+ real projects matched to your duration (1–6 months).",
+      summary: "Build hands-on projects via GitHub and live deployments with mentor reviews and revision feedback.",
+      iconBg: "from-violet-400 to-purple-600 shadow-purple-500/25",
+      cornerTint: "bg-violet-50/90 dark:bg-violet-500/10",
+      ctaLabel: "Explore Challenges",
+      to: "/projects" as const,
+    },
+    {
+      icon: IndianRupee,
+      title: "Plan Payment",
+      timing: "At Completion",
+      desc: `Pay certification fee as per chosen plan (Standard ₹${certFee} / Premium ₹${premiumFee}) via UPI/Cashfree.`,
+      summary: "Certification fees unlock only after all required tasks are reviewed and approved — zero hidden charges.",
+      iconBg: "from-amber-400 to-orange-500 shadow-amber-500/25",
+      cornerTint: "bg-amber-50/90 dark:bg-amber-500/10",
+      ctaLabel: "See Tracks & Plans",
+      to: "/internship" as const,
+    },
+    {
+      icon: Award,
+      title: "Certificate",
+      timing: "QR Verified",
+      desc: "Verified certificate with QR code.",
+      summary: "Download your MSME-listed Completion Certificate, LOR, Project Certificate, and Skill Certificate.",
+      iconBg: "from-emerald-400 to-teal-600 shadow-emerald-500/25",
+      cornerTint: "bg-emerald-50/90 dark:bg-emerald-500/10",
+      ctaLabel: "Verify Certificate",
+      to: "/verify-certificate" as const,
+    },
   ], [certFee, premiumFee]);
 
   const faqItems = useMemo(() => [
@@ -174,14 +470,12 @@ function Landing() {
       <FAQJsonLd faqs={FAQ_DATA} />
       <BreadcrumbJsonLd items={[{ name: "Home", url: "https://skyrovix.in/" }]} />
       {/* ─── MOBILE HERO (Clean Single Section, Full Viewport) ─── */}
-      <section className="lg:hidden relative w-full min-h-[100dvh] pt-20 sm:pt-24 pb-0 flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#faf8f2] via-[#fff5f3]/80 to-[#faf8f2] dark:from-[#181619] dark:via-[#1e191d] dark:to-[#181619]">
-        {/* Soft background ambient glow */}
-        <div aria-hidden="true" className="pointer-events-none absolute -top-12 -right-12 size-64 rounded-full bg-[#f95c4b]/12 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute top-1/2 -left-16 size-60 rounded-full bg-[#ee9590]/15 blur-3xl" />
+      <section className="lg:hidden relative w-full min-h-[100dvh] pt-20 sm:pt-24 pb-0 flex flex-col justify-between overflow-hidden">
+        <HeroBackdrop variant="mobile" />
 
         <div className="relative z-10 w-full max-w-lg mx-auto px-4 flex flex-col items-start text-left flex-1 justify-center">
           {/* Internship Platform Badge */}
-          <FadeUp delay={0.02} duration={0.5}>
+          <HeroEntrance delay={0.02} duration={0.5}>
             <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-gradient-to-r from-[#f95c4b]/10 via-[#ee9590]/10 to-[#f95c4b]/5 px-3 py-1.5 text-[10px] sm:text-[11px] font-extrabold text-[#f95c4b] dark:text-[#ee9590] shadow-2xs backdrop-blur-md">
               <span className="relative flex size-2 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#f95c4b] opacity-75" />
@@ -189,10 +483,10 @@ function Landing() {
               </span>
               <span className="tracking-wide">INDIA'S MOST PRACTICAL VIRTUAL INTERNSHIP</span>
             </div>
-          </FadeUp>
+          </HeroEntrance>
 
           {/* Primary Heading with Running Letters Dynamic Animation */}
-          <FadeUp delay={0.06} duration={0.6}>
+          <HeroEntrance delay={0.08} duration={0.6}>
             <h1 className="font-display text-[29px] sm:text-4xl leading-[1.14] font-black tracking-tight text-[#181619] dark:text-white text-left break-words">
               Build Skills.<br />
               Gain Experience.<br />
@@ -206,17 +500,17 @@ function Landing() {
                 ]}
               />
             </h1>
-          </FadeUp>
+          </HeroEntrance>
 
           {/* Sub-headline description */}
-          <FadeUp delay={0.10} duration={0.6}>
+          <HeroEntrance delay={0.14} duration={0.6}>
             <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed text-left font-medium">
               Skyrovix empowers students and aspiring engineers with hands-on capstone projects, 1-on-1 mentor guidance, and verified MSME credentials that accelerate your tech career.
             </p>
-          </FadeUp>
+          </HeroEntrance>
 
           {/* Checklist items — 2x2 grid */}
-          <FadeUp delay={0.14} duration={0.6} className="w-full">
+          <HeroEntrance delay={0.20} duration={0.6} className="w-full">
             <div className="mt-3 grid grid-cols-2 gap-2 w-full">
               {[
                 { label: "Real-world Projects", icon: Code2, desc: "GitHub Tasks", color: "text-[#f95c4b]" },
@@ -238,18 +532,18 @@ function Landing() {
                 </div>
               ))}
             </div>
-          </FadeUp>
+          </HeroEntrance>
 
           {/* Buttons Row */}
-          <FadeUp delay={0.18} duration={0.6} className="w-full">
+          <HeroEntrance delay={0.26} duration={0.6} className="w-full">
             <div className="mt-3 flex flex-row items-center gap-2.5 w-full">
               <Link to="/internship" className="flex-1">
-                <Button size="default" className="w-full rounded-xl bg-gradient-to-r from-[#f95c4b] to-[#ea5342] text-white border-0 px-3 py-2.5 text-xs font-bold shadow-md shadow-[#f95c4b]/25 flex items-center justify-center gap-1.5 cursor-pointer">
+                <Button size="default" className="motion-btn-hover w-full rounded-xl bg-gradient-to-r from-[#f95c4b] to-[#ea5342] text-white border-0 px-3 py-2.5 text-xs font-bold shadow-md shadow-[#f95c4b]/25 flex items-center justify-center gap-1.5 cursor-pointer">
                   Explore Internships <ArrowRight className="size-3.5" />
                 </Button>
               </Link>
               <a href="#how-it-works" className="flex-1">
-                <Button size="default" variant="outline" className="w-full rounded-xl border border-border/70 dark:border-white/15 px-3 py-2.5 text-xs font-bold text-[#181619] dark:text-white bg-white/70 dark:bg-white/5 backdrop-blur-md flex items-center justify-center gap-1.5 cursor-pointer">
+                <Button size="default" variant="outline" className="w-full rounded-xl border border-border/70 dark:border-white/15 px-3 py-2.5 text-xs font-bold text-[#181619] dark:text-white bg-white/70 dark:bg-white/5 backdrop-blur-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform">
                   <Play className="size-3 fill-current text-[#f95c4b]" />
                   How It Works
                 </Button>
@@ -279,18 +573,18 @@ function Landing() {
                     <Star key={i} className="size-3 fill-amber-500 text-amber-500" />
                   ))}
                 </div>
-                <span className="font-extrabold text-[#181619] dark:text-white text-[11px]">4.9/5</span>
-                <span className="text-[10px] text-muted-foreground font-medium">(1,000+ Students)</span>
+                <span className="font-extrabold text-[#181619] dark:text-white text-[11px]"><RunningNumber value={stats?.averageRating || "4.9/5"} /></span>
+                <span className="text-[10px] text-muted-foreground font-medium">(<RunningNumber value={stats?.studentsEnrolledDisplay || "1,000+"} /> Students)</span>
               </div>
 
               <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
                 <CheckCircle2 className="size-3" /> Govt MSME Registered
               </span>
             </div>
-          </FadeUp>
+          </HeroEntrance>
 
           {/* Coupon Banner - Fixed wrap and legible on mobile */}
-          <FadeUp delay={0.22} duration={0.6} className="w-full">
+          <HeroEntrance delay={0.32} duration={0.6} className="w-full">
             <div className="mt-3 p-2.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50/60 to-amber-500/5 dark:from-amber-500/10 dark:via-[#201d22]/90 dark:to-transparent border border-amber-500/30 w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 backdrop-blur-md shadow-2xs">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="size-7.5 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-xs">
@@ -313,7 +607,7 @@ function Landing() {
                 <ChevronRight className="size-3" />
               </button>
             </div>
-          </FadeUp>
+          </HeroEntrance>
         </div>
 
         {/* Continuous Running Letters Highlights Ticker on Mobile (Full Width at Bottom) */}
@@ -324,8 +618,9 @@ function Landing() {
 
       {/* ─── DESKTOP HERO (lg+) ─── */}
       <div className="hidden lg:block w-full">
-        <AuroraBackground className="h-screen max-h-screen flex flex-col justify-between overflow-hidden">
-          <section className="relative flex-1 pt-16 lg:pt-16 pb-2 flex items-center justify-center overflow-hidden">
+        <div className="relative h-screen max-h-screen flex flex-col justify-between overflow-hidden">
+          <HeroBackdrop variant="desktop" />
+          <section className="relative z-[1] flex-1 pt-20 lg:pt-20 pb-3 flex items-center justify-center overflow-hidden">
             {/* Floating programming language icons across entire hero */}
             <MobileFloatingIcons />
             <div className="mx-auto max-w-7xl px-4 relative z-10 w-full">
@@ -335,7 +630,7 @@ function Landing() {
               <div className="lg:col-span-7 flex flex-col items-start text-left w-full px-2 sm:px-0">
 
                 {/* Internship Platform Badge */}
-                <FadeUp delay={0.02} duration={0.5}>
+                <HeroEntrance delay={0.02} duration={0.5}>
                   <div className="mb-3 sm:mb-3.5 inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-gradient-to-r from-[#f95c4b]/10 via-[#ee9590]/10 to-[#f95c4b]/5 px-3.5 py-1.5 text-[10px] sm:text-[11px] font-extrabold text-[#f95c4b] dark:text-[#ee9590] shadow-2xs backdrop-blur-md">
                     <span className="relative flex size-2 shrink-0">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#f95c4b] opacity-75" />
@@ -343,10 +638,10 @@ function Landing() {
                     </span>
                     <span className="tracking-wide">INDIA'S MOST PRACTICAL VIRTUAL INTERNSHIP PLATFORM</span>
                   </div>
-                </FadeUp>
+                </HeroEntrance>
 
                 {/* Primary Heading with Running Letters Dynamic Animation */}
-                <FadeUp delay={0.08} duration={0.65}>
+                <HeroEntrance delay={0.08} duration={0.65}>
                   <h1 className="font-display text-2xl sm:text-4xl lg:text-[44px] xl:text-[50px] leading-[1.12] font-black tracking-tight text-[#181619] dark:text-white text-left break-words">
                     Build Skills.<br />
                     Gain Experience.<br />
@@ -360,17 +655,17 @@ function Landing() {
                       ]}
                     />
                   </h1>
-                </FadeUp>
+                </HeroEntrance>
 
                 {/* Sub-headline description */}
-                <FadeUp delay={0.14} duration={0.65}>
+                <HeroEntrance delay={0.14} duration={0.65}>
                   <p className="mt-2.5 sm:mt-3 max-w-xl text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed text-left font-medium break-words">
                     Skyrovix empowers students and aspiring engineers with hands-on capstone projects, 1-on-1 mentor guidance, and verified MSME credentials that accelerate your tech career.
                   </p>
-                </FadeUp>
+                </HeroEntrance>
 
                 {/* Checklist items — glassmorphism on dark */}
-                <FadeUp delay={0.20} duration={0.65} className="w-full max-w-lg">
+                <HeroEntrance delay={0.20} duration={0.65} className="w-full max-w-lg">
                   <div className="mt-3 sm:mt-3.5 grid grid-cols-2 gap-1.5 sm:gap-2 max-w-lg w-full min-w-0">
                     {[
                       { label: "Real-world Projects", icon: Code2, desc: "GitHub Tasks", color: "text-[#f95c4b]", bg: "bg-white/90 dark:bg-[#201d22]/90 border-border/60 hover:border-[#f95c4b]/40" },
@@ -380,7 +675,7 @@ function Landing() {
                     ].map((item, idx) => (
                       <div
                         key={idx}
-                        className={`flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border ${item.bg} backdrop-blur-sm transition-all duration-300 shadow-2xs hover:scale-[1.02] hover:shadow-md cursor-default min-w-0`}
+                        className={`flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border ${item.bg} backdrop-blur-sm transition-all duration-300 shadow-2xs hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-md cursor-default min-w-0`}
                       >
                         <div className={`size-6 sm:size-7 rounded-lg bg-[#f95c4b]/10 dark:bg-white/10 flex items-center justify-center ${item.color} shrink-0 shadow-2xs`}>
                           <item.icon className="size-3 sm:size-3.5" />
@@ -392,18 +687,18 @@ function Landing() {
                       </div>
                     ))}
                   </div>
-                </FadeUp>
+                </HeroEntrance>
 
                 {/* Buttons Row with smooth CSS hover & tap */}
-                <FadeUp delay={0.26} duration={0.65} className="w-full sm:w-auto">
-                  <div className="mt-3.5 sm:mt-4 flex flex-row items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+                <HeroEntrance delay={0.26} duration={0.65} className="w-full sm:w-auto">
+                  <div className="mt-4 flex flex-row items-center gap-3 w-full sm:w-auto">
                     <Link to="/internship" className="block">
-                      <Button size="default" className="group rounded-xl bg-gradient-to-r from-[#f95c4b] to-[#ea5342] hover:opacity-95 text-white border-0 px-5 sm:px-6 py-2.5 sm:py-5 text-xs sm:text-sm font-bold shadow-lg shadow-[#f95c4b]/25 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0">
+                      <Button size="default" className="motion-btn-hover group h-11 rounded-xl bg-gradient-to-r from-[#f95c4b] to-[#ea5342] hover:opacity-95 text-white border-0 px-6 text-sm font-bold shadow-lg shadow-[#f95c4b]/25 cursor-pointer">
                         Explore Internships <ArrowRight className="ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-1" />
                       </Button>
                     </Link>
                     <a href="#how-it-works" className="block">
-                      <Button size="default" variant="outline" className="rounded-xl border border-border/70 dark:border-white/15 px-4 sm:px-5 py-2.5 sm:py-5 text-xs sm:text-sm font-bold text-[#181619] dark:text-white hover:bg-white dark:hover:bg-white/10 hover:border-[#f95c4b] transition-all flex items-center justify-center gap-2 bg-white/60 dark:bg-white/5 backdrop-blur-md cursor-pointer hover:-translate-y-0.5 active:scale-95 duration-200 shadow-2xs">
+                      <Button size="default" variant="outline" className="h-11 rounded-xl border border-border/70 dark:border-white/15 px-5 text-sm font-bold text-[#181619] dark:text-white hover:bg-white dark:hover:bg-white/10 hover:border-[#f95c4b] transition-all flex items-center justify-center gap-2 bg-white/75 dark:bg-white/5 backdrop-blur-md cursor-pointer hover:-translate-y-0.5 active:scale-95 duration-200 shadow-2xs">
                         <div className="size-5 rounded-full bg-[#f95c4b]/10 dark:bg-white/15 flex items-center justify-center text-[#f95c4b] dark:text-white">
                           <Play className="size-2.5 fill-current ml-0.5" />
                         </div>
@@ -412,20 +707,20 @@ function Landing() {
                     </a>
                   </div>
 
-                  {/* Trust & Social Proof Row with perfectly centered student circle avatars */}
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2 sm:gap-2.5 text-xs text-muted-foreground font-medium">
+                  {/* Trust & Social Proof Row with synced rating & student count */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground font-medium">
                     {/* Overlapping Student Circle Avatars with 100% centered letters */}
                     <div className="flex -space-x-2 shrink-0 select-none">
-                      <div className="size-6 sm:size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-amber-500 to-orange-500 text-white font-black text-[10px] sm:text-[10.5px] grid place-items-center shadow-xs">
+                      <div className="size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-amber-500 to-orange-500 text-white font-black text-[10.5px] grid place-items-center shadow-xs">
                         <span className="translate-y-[0.5px]">H</span>
                       </div>
-                      <div className="size-6 sm:size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-blue-500 to-indigo-600 text-white font-black text-[10px] sm:text-[10.5px] grid place-items-center shadow-xs">
+                      <div className="size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-blue-500 to-indigo-600 text-white font-black text-[10.5px] grid place-items-center shadow-xs">
                         <span className="translate-y-[0.5px]">P</span>
                       </div>
-                      <div className="size-6 sm:size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-emerald-500 to-teal-600 text-white font-black text-[10px] sm:text-[10.5px] grid place-items-center shadow-xs">
+                      <div className="size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-emerald-500 to-teal-600 text-white font-black text-[10.5px] grid place-items-center shadow-xs">
                         <span className="translate-y-[0.5px]">S</span>
                       </div>
-                      <div className="size-6 sm:size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-purple-500 to-pink-500 text-white font-black text-[10px] sm:text-[10.5px] grid place-items-center shadow-xs">
+                      <div className="size-6.5 rounded-full ring-2 ring-white dark:ring-[#181619] bg-gradient-to-tr from-purple-500 to-pink-500 text-white font-black text-[10.5px] grid place-items-center shadow-xs">
                         <span className="translate-y-[0.5px]">R</span>
                       </div>
                     </div>
@@ -433,53 +728,67 @@ function Landing() {
                     <div className="flex items-center gap-1.5 shrink-0">
                       <div className="flex text-amber-500">
                         {[...Array(5)].map((_, i) => (
-                          <Star key={i} className="size-3 sm:size-3.5 fill-amber-500 text-amber-500" />
+                          <Star key={i} className="size-3.5 fill-amber-500 text-amber-500" />
                         ))}
                       </div>
-                      <span className="font-extrabold text-[#181619] dark:text-white text-[11px] sm:text-xs">4.9/5 Rating</span>
-                      <span className="text-[10.5px] sm:text-[11px] text-muted-foreground font-medium">(1,000+ Students)</span>
+                      <span className="font-extrabold text-[#181619] dark:text-white text-xs tabular-nums">
+                        <RunningNumber value={stats?.averageRating || "4.8/5"} /> Rating
+                      </span>
+                      <span className="text-[11px] text-muted-foreground font-medium tabular-nums">
+                        (<RunningNumber value={stats?.studentsEnrolledDisplay || "1,084+"} /> Students)
+                      </span>
                     </div>
 
                     <span className="hidden sm:inline text-muted-foreground/30">•</span>
-                    <span className="inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
-                      <CheckCircle2 className="size-3 sm:size-3.5" /> Govt MSME Registered
+                    <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
+                      <CheckCircle2 className="size-3.5" /> Govt MSME Registered
                     </span>
                   </div>
-                </FadeUp>
+                </HeroEntrance>
 
                 {/* Coupon banner */}
-                <FadeUp delay={0.30} duration={0.65} className="w-full max-w-lg">
-                  <div className="mt-3 sm:mt-3.5 p-2 sm:p-2.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-white/90 to-amber-500/5 dark:from-amber-500/10 dark:via-[#201d22]/90 dark:to-transparent border border-amber-500/30 max-w-lg w-full flex flex-row items-center justify-between gap-2.5 backdrop-blur-md shadow-2xs min-w-0 transition-transform duration-300 hover:shadow-md">
-                    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                      <div className="size-7 sm:size-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                        <Sparkles className="size-3.5 sm:size-4" />
+                <HeroEntrance delay={0.32} duration={0.65} className="w-full max-w-lg">
+                  <div className="mt-3.5 p-2.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-white/95 to-amber-500/5 dark:from-amber-500/10 dark:via-[#201d22]/90 dark:to-transparent border border-dashed border-amber-500/45 max-w-lg w-full flex flex-row items-center justify-between gap-2.5 backdrop-blur-md shadow-xs min-w-0 transition-all duration-300 hover:shadow-md hover:border-amber-500/70">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="size-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                        <Sparkles className="size-4" />
                       </div>
                       <div className="text-left min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">FIRST100 COUPON</p>
+                          <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">FIRST100 COUPON</p>
                           <span className="text-[8.5px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.2 rounded-full border border-amber-500/30">Limited</span>
                         </div>
-                        <p className="text-[9.5px] sm:text-[10.5px] text-slate-600 dark:text-slate-400 font-medium truncate">First 100 students get 100% Free Virtual Internship!</p>
+                        <p className="text-[10.5px] text-slate-600 dark:text-slate-400 font-medium truncate">First 100 students get 100% Free Virtual Internship!</p>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setApplyDomain(DOMAINS[0]?.slug)}
-                      className="whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg bg-[#181619] hover:bg-[#f95c4b] dark:bg-[#f95c4b] text-white text-[10.5px] sm:text-xs font-extrabold shadow-sm transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 flex items-center gap-1"
+                      className="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg bg-[#181619] hover:bg-[#f95c4b] dark:bg-[#f95c4b] text-white text-xs font-extrabold shadow-sm transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 flex items-center gap-1"
                     >
                       <span>Apply with FIRST100</span>
                       <ChevronRight className="size-3" />
                     </button>
                   </div>
-                </FadeUp>
+                </HeroEntrance>
 
               </div>
 
               {/* Right Column: Dynamic Graphic & Stats overlay */}
               <div className="lg:col-span-5 flex flex-col items-center relative w-full lg:mt-0 mt-6">
 
-                {/* Student team image - clean without blue background, enlarged for high impact */}
-                <div className="relative w-full max-w-[480px] sm:max-w-[520px] lg:max-w-[530px] xl:max-w-[560px] flex items-center justify-center">
+                {/* Student team image - clean entrance + luminous studio stage */}
+                <HeroEntrance delay={0.14} duration={0.75} className="w-full flex items-center justify-center">
+                  <div className="relative w-full max-w-[480px] sm:max-w-[520px] lg:max-w-[530px] xl:max-w-[560px] flex items-center justify-center">
+                  {/* Soft luminous coral/amber studio glow anchoring the hero graphic */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-6 inset-y-4 rounded-full blur-3xl opacity-80 dark:opacity-60"
+                    style={{
+                      background:
+                        "radial-gradient(circle at 52% 48%, rgba(249, 92, 75, 0.22) 0%, rgba(251, 146, 60, 0.13) 45%, rgba(139, 92, 246, 0.08) 75%, transparent 100%)",
+                    }}
+                  />
                   <img
                     src={heroTeamImage}
                     alt="Skyrovix Interns"
@@ -491,34 +800,35 @@ function Landing() {
                     className="relative z-10 w-full max-w-[360px] sm:max-w-[460px] lg:max-w-[500px] xl:max-w-[540px] h-auto object-contain select-none pointer-events-none drop-shadow-sm"
                   />
 
-                  {/* Floating Badge Cards positioned relative to the student team image */}
-                  {/* Real-world Projects — left side */}
-                  <div className="animate-float-badge-1 absolute top-[28%] -left-2 sm:-left-6 lg:-left-10 xl:-left-14 bg-white dark:bg-[#201d22] border border-[#e5e7eb] dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 cursor-default hover:scale-105 transition-transform duration-200">
-                    <div className="size-6 sm:size-7 rounded-lg bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b] font-bold shrink-0 shadow-2xs"><Code2 className="size-3 sm:size-3.5" /></div>
-                    <span className="text-[9.5px] sm:text-[10.5px] font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">Real-world Projects</span>
+                  {/* Floating Badge Cards positioned cleanly around the student visual */}
+                  {/* Live Projects — left side */}
+                  <div className="animate-float-badge-1 absolute top-[26%] -left-2 sm:-left-6 lg:-left-10 xl:-left-12 bg-white/95 dark:bg-[#201d22] border border-[#f95c4b]/20 dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 cursor-default hover:scale-105 transition-transform duration-200">
+                    <div className="size-7 rounded-lg bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b] font-bold shrink-0 shadow-2xs"><Rocket className="size-3.5" /></div>
+                    <span className="text-[10.5px] font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">5–20 Live Projects</span>
                   </div>
 
-                  {/* Industry Recognized Certificate — top center */}
-                  <div className="animate-float-badge-2 absolute -top-4 sm:-top-6 left-1/2 -translate-x-1/2 bg-white dark:bg-[#201d22] border border-[#e5e7eb] dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 whitespace-nowrap cursor-default hover:scale-105 transition-transform duration-200">
-                    <div className="size-6 sm:size-7 rounded-lg bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b] font-bold shrink-0 shadow-2xs"><GraduationCap className="size-3 sm:size-3.5" /></div>
-                    <span className="text-[9.5px] sm:text-[10.5px] font-bold text-gray-800 dark:text-gray-200">Industry Certificate</span>
+                  {/* QR Instant Verify — top center */}
+                  <div className="animate-float-badge-2 absolute -top-3 sm:-top-5 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-[#201d22] border border-[#f95c4b]/20 dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 whitespace-nowrap cursor-default hover:scale-105 transition-transform duration-200">
+                    <div className="size-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold shrink-0 shadow-2xs"><ShieldCheck className="size-3.5" /></div>
+                    <span className="text-[10.5px] font-bold text-gray-800 dark:text-gray-200">QR Instant Verify</span>
                   </div>
 
-                  {/* Internship Offer Letter — right side top */}
-                  <div className="animate-float-badge-3 absolute top-[20%] -right-2 sm:-right-6 lg:-right-10 xl:-right-14 bg-white dark:bg-[#201d22] border border-[#e5e7eb] dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 cursor-default hover:scale-105 transition-transform duration-200">
-                    <div className="size-6 sm:size-7 rounded-lg bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b] font-bold shrink-0 shadow-2xs"><FileText className="size-3 sm:size-3.5" /></div>
-                    <span className="text-[9.5px] sm:text-[10.5px] font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">Offer Letter</span>
+                  {/* Instant Offer Letter — right side top */}
+                  <div className="animate-float-badge-3 absolute top-[18%] -right-2 sm:-right-6 lg:-right-10 xl:-right-12 bg-white/95 dark:bg-[#201d22] border border-[#f95c4b]/20 dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 cursor-default hover:scale-105 transition-transform duration-200">
+                    <div className="size-7 rounded-lg bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b] font-bold shrink-0 shadow-2xs"><FileCheck className="size-3.5" /></div>
+                    <span className="text-[10.5px] font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">Instant Offer Letter</span>
                   </div>
 
-                  {/* Task-based internship — right side bottom */}
-                  <div className="animate-float-badge-4 absolute bottom-[26%] -right-2 sm:-right-6 lg:-right-10 xl:-right-14 bg-white dark:bg-[#201d22] border border-[#e5e7eb] dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 cursor-default hover:scale-105 transition-transform duration-200">
-                    <div className="size-6 sm:size-7 rounded-lg bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b] font-bold shrink-0 shadow-2xs"><Users className="size-3 sm:size-3.5" /></div>
-                    <span className="text-[9.5px] sm:text-[10.5px] font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">Task-based</span>
+                  {/* MSME Registered — right side bottom */}
+                  <div className="animate-float-badge-4 absolute bottom-[24%] -right-2 sm:-right-6 lg:-right-10 xl:-right-12 bg-white/95 dark:bg-[#201d22] border border-[#f95c4b]/20 dark:border-white/10 rounded-xl p-2 shadow-lg backdrop-blur-md flex items-center gap-2 z-20 cursor-default hover:scale-105 transition-transform duration-200">
+                    <div className="size-7 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 font-bold shrink-0 shadow-2xs"><Award className="size-3.5" /></div>
+                    <span className="text-[10.5px] font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">MSME UDYAM Listed</span>
                   </div>
                 </div>
+                </HeroEntrance>
 
                 {/* Statistics Card — 2×2 on mobile, 4-col on sm+ with compact padding */}
-                <FadeUp delay={0.25} duration={0.65} className="relative z-30 w-full mt-2 sm:mt-2.5">
+                <HeroEntrance delay={0.30} duration={0.65} className="relative z-30 w-full mt-2 sm:mt-2.5">
                   <div className="relative z-30 w-full bg-white dark:bg-[#201d22] rounded-2xl border border-[#e5e7eb] dark:border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.06)] grid grid-cols-2 sm:grid-cols-4 max-w-xl overflow-hidden backdrop-blur-md">
                     {/* Students Enrolled */}
                     <div className="text-center flex flex-col items-center justify-center py-2.5 sm:py-3 px-1.5 border-r border-b sm:border-b-0 border-slate-100 dark:border-slate-800/80 transition-colors duration-200 hover:bg-slate-50/50 dark:hover:bg-white/5">
@@ -526,7 +836,7 @@ function Landing() {
                         <Users className="size-3.5 sm:size-4" />
                       </div>
                       <div className="text-sm sm:text-base font-extrabold text-[#181619] dark:text-white leading-tight tracking-tight">
-                        {stats?.studentsEnrolledDisplay || "1,077+"}
+                        <RunningNumber value={stats?.studentsEnrolledDisplay || "1,077+"} />
                       </div>
                       <div className="mt-0.5 text-[9.5px] sm:text-[10px] text-muted-foreground font-bold leading-tight">Students Enrolled</div>
                     </div>
@@ -537,7 +847,7 @@ function Landing() {
                         <Briefcase className="size-3.5 sm:size-4" />
                       </div>
                       <div className="text-sm sm:text-base font-extrabold text-[#181619] dark:text-white leading-tight tracking-tight">
-                        {stats?.internshipDomainsDisplay || "25+"}
+                        <RunningNumber value={stats?.internshipDomainsDisplay || "25+"} />
                       </div>
                       <div className="mt-0.5 text-[9.5px] sm:text-[10px] text-muted-foreground font-bold leading-tight">Internship Domains</div>
                     </div>
@@ -548,7 +858,7 @@ function Landing() {
                         <Code2 className="size-3.5 sm:size-4" />
                       </div>
                       <div className="text-sm sm:text-base font-extrabold text-[#181619] dark:text-white leading-tight tracking-tight">
-                        {stats?.projectsAvailableDisplay || "175+"}
+                        <RunningNumber value={stats?.projectsAvailableDisplay || "175+"} />
                       </div>
                       <div className="mt-0.5 text-[9.5px] sm:text-[10px] text-muted-foreground font-bold leading-tight">Projects Available</div>
                     </div>
@@ -559,12 +869,12 @@ function Landing() {
                         <Star className="size-3.5 sm:size-4 fill-amber-500" />
                       </div>
                       <div className="text-sm sm:text-base font-extrabold text-[#181619] dark:text-white leading-tight tracking-tight">
-                        {stats?.averageRating || "4.9/5"}
+                        <RunningNumber value={stats?.averageRating || "4.9/5"} />
                       </div>
                       <div className="mt-0.5 text-[9.5px] sm:text-[10px] text-muted-foreground font-bold leading-tight">Average Rating</div>
                     </div>
                   </div>
-                </FadeUp>
+                </HeroEntrance>
 
               </div>
             </div>
@@ -573,12 +883,16 @@ function Landing() {
 
         {/* Continuous Running Letters Highlights Ticker */}
         <HeroRunningTicker />
-      </AuroraBackground>
+      </div>
     </div>
 
       {/* ─── OUR IMPACT (TRUSTED BY STUDENTS, BUILT FOR A BETTER FUTURE) ─── */}
       <Reveal delay={0.1}>
-        <section className="relative border-b border-[#e5e7eb] dark:border-white/10 bg-gradient-to-b from-[#faf8f2] via-white to-white dark:from-[#181619] dark:via-[#161418] dark:to-[#181619] py-14 sm:py-18 lg:py-20 overflow-hidden z-10">
+        <section
+          onMouseEnter={() => setImpactPaused(true)}
+          onMouseLeave={() => setImpactPaused(false)}
+          className="relative border-b border-[#e5e7eb] dark:border-white/10 bg-gradient-to-b from-[#faf8f2] via-white to-white dark:from-[#181619] dark:via-[#161418] dark:to-[#181619] py-14 sm:py-18 lg:py-20 overflow-hidden z-10"
+        >
           {/* Soft ambient decorative shapes in Skyrovix signature coral brand colors */}
           <div
             aria-hidden="true"
@@ -591,7 +905,7 @@ function Landing() {
 
           <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              {/* Left Column: Styled in Skyrovix signature website colors */}
+              {/* Left Column: Interactive Impact Pillars + Live Spotlight */}
               <div className="lg:col-span-7 flex flex-col items-start text-left">
                 {/* Badge + Horizontal Line */}
                 <div className="flex items-center gap-3.5">
@@ -605,13 +919,12 @@ function Landing() {
                 </div>
 
                 {/* Main Heading */}
-                <h2 className="mt-6 text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-black tracking-tight text-slate-900 dark:text-white leading-[1.16]">
+                <h2 className="mt-5 text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-black tracking-tight text-slate-900 dark:text-white leading-[1.14]">
                   Trusted by Students,
                   <br />
                   Built for a{" "}
                   <span className="relative inline-block bg-gradient-to-r from-[#f95c4b] via-[#f95c4b] to-[#ee9590] bg-clip-text text-transparent">
                     Better Future
-                    {/* Decorative hand-drawn curved scribble underline SVG matching the image */}
                     <svg
                       className="absolute -bottom-2.5 sm:-bottom-3 left-0 w-[104%] h-3 sm:h-3.5 text-[#f95c4b] dark:text-[#ee9590] pointer-events-none overflow-visible"
                       viewBox="0 0 250 14"
@@ -630,60 +943,223 @@ function Landing() {
                 </h2>
 
                 {/* Description */}
-                <p className="mt-6 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-xl">
-                  SKYROVIX has already empowered thousands of students with industry-relevant skills, hands-on projects and internship opportunities. Our growing community is a testament to the trust and support we receive from learners across India.
+                <p className="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal max-w-xl">
+                  SKYROVIX empowers students with industry-relevant skills, real-world projects, and verified credentials — explore our three-step journey below.
                 </p>
 
-                {/* Learn | Build | Grow Badges */}
-                <div className="mt-9 sm:mt-11 flex flex-wrap items-center gap-3 sm:gap-5">
-                  {/* Learn */}
-                  <div className="flex items-center gap-2.5 sm:gap-3 group cursor-default">
-                    <div className="size-11 sm:size-12 rounded-full bg-[#f95c4b]/10 dark:bg-[#f95c4b]/15 border border-[#f95c4b]/20 flex items-center justify-center text-[#f95c4b] dark:text-[#ee9590] shadow-2xs shrink-0 transition-transform duration-300 group-hover:scale-105">
-                      <GraduationCap className="size-5 sm:size-5.5 stroke-[2.2]" />
-                    </div>
-                    <span className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">
-                      Learn
-                    </span>
-                  </div>
-
-                  {/* Divider */}
-                  <span className="text-slate-300 dark:text-slate-700 font-light select-none text-base sm:text-lg">|</span>
-
-                  {/* Build */}
-                  <div className="flex items-center gap-2.5 sm:gap-3 group cursor-default">
-                    <div className="size-11 sm:size-12 rounded-full bg-[#f95c4b]/10 dark:bg-[#f95c4b]/15 border border-[#f95c4b]/20 flex items-center justify-center text-[#f95c4b] dark:text-[#ee9590] shadow-2xs shrink-0 transition-transform duration-300 group-hover:scale-105">
-                      <Code2 className="size-5 sm:size-5.5 stroke-[2.2]" />
-                    </div>
-                    <span className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">
-                      Build
-                    </span>
-                  </div>
-
-                  {/* Divider */}
-                  <span className="text-slate-300 dark:text-slate-700 font-light select-none text-base sm:text-lg">|</span>
-
-                  {/* Grow */}
-                  <div className="flex items-center gap-2.5 sm:gap-3 group cursor-default">
-                    <div className="size-11 sm:size-12 rounded-full bg-[#f95c4b]/10 dark:bg-[#f95c4b]/15 border border-[#f95c4b]/20 flex items-center justify-center text-[#f95c4b] dark:text-[#ee9590] shadow-2xs shrink-0 transition-transform duration-300 group-hover:scale-105">
-                      <Rocket className="size-5 sm:size-5.5 stroke-[2.2]" />
-                    </div>
-                    <span className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">
-                      Grow
-                    </span>
-                  </div>
+                {/* Interactive Learn | Build | Grow Tabs */}
+                <div className="mt-7 flex flex-wrap items-center gap-2.5 sm:gap-3" role="tablist" aria-label="Skyrovix journey stages">
+                  {(["learn", "build", "grow"] as ImpactStageId[]).map((stageId, idx) => {
+                    const active = impactStage === stageId;
+                    const Icon = stageId === "learn" ? GraduationCap : stageId === "build" ? Code2 : Rocket;
+                    const label = IMPACT_STAGES[stageId].label;
+                    return (
+                      <button
+                        key={stageId}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => selectImpactStage(stageId)}
+                        className={`flex items-center gap-2.5 px-3.5 py-2 rounded-full border transition-all duration-300 cursor-pointer ${
+                          active
+                            ? "bg-[#181619] text-white border-[#181619] dark:bg-[#f95c4b] dark:border-[#f95c4b] shadow-md shadow-[#f95c4b]/15 scale-[1.03]"
+                            : "bg-white/90 dark:bg-[#201d22] text-slate-700 dark:text-slate-200 border-[#f95c4b]/20 hover:border-[#f95c4b]/60 hover:bg-[#faf8f2]"
+                        }`}
+                      >
+                        <span
+                          className={`size-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            active
+                              ? "bg-[#f95c4b] text-white dark:bg-[#181619]"
+                              : "bg-[#f95c4b]/10 text-[#f95c4b] dark:text-[#ee9590]"
+                          }`}
+                        >
+                          <Icon className="size-4 stroke-[2.2]" />
+                        </span>
+                        <span className="text-left leading-tight pr-1">
+                          <span className={`block text-[9px] font-mono uppercase tracking-wider ${active ? "text-[#ee9590] dark:text-white/80" : "text-slate-400"}`}>
+                            0{idx + 1}
+                          </span>
+                          <span className="text-xs sm:text-sm font-extrabold">{label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
+
+                {/* Interactive Stage Spotlight Card */}
+                {(() => {
+                  const stage = IMPACT_STAGES[impactStage];
+                  return (
+                    <div className="mt-5 w-full max-w-xl rounded-2xl border border-[#f95c4b]/20 bg-white/95 dark:bg-[#201d22]/90 p-5 shadow-sm transition-all duration-300">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] font-black tracking-[0.16em] uppercase text-[#f95c4b]">
+                          {stage.step} • {stage.label}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {(["learn", "build", "grow"] as ImpactStageId[]).map((dot) => (
+                            <button
+                              key={dot}
+                              type="button"
+                              aria-label={`Select ${dot} stage`}
+                              onClick={() => selectImpactStage(dot)}
+                              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                impactStage === dot ? "w-5 bg-[#f95c4b]" : "w-1.5 bg-slate-300 dark:bg-slate-600 hover:bg-[#f95c4b]/50"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+
+                      <h3 className="mt-1.5 text-base sm:text-lg font-extrabold text-[#181619] dark:text-white">
+                        {stage.headline}
+                      </h3>
+                      <p className="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {stage.description}
+                      </p>
+
+                      <div className="mt-3.5 flex flex-wrap gap-2">
+                        {stage.highlights.map((h) => (
+                          <span
+                            key={h}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#faf8f2] dark:bg-white/5 border border-[#f95c4b]/15 text-[#181619] dark:text-slate-200"
+                          >
+                            <CheckCircle2 className="size-3 text-[#f95c4b]" />
+                            {h}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                        <Link
+                          to={stage.ctaTo as any}
+                          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#f95c4b] hover:text-[#d94b3b] transition-colors group"
+                        >
+                          <span>{stage.ctaLabel}</span>
+                          <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                        </Link>
+                        <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
+                          <span><RunningNumber value={stats?.studentsEnrolledDisplay || "1,077+"} /> Learners</span>
+                          <span>•</span>
+                          <span><RunningNumber value={stats?.collegesCountDisplay || "70+"} /> Campuses</span>
+                          <span>•</span>
+                          <span><RunningNumber value={stats?.averageRating || "4.9/5"} /> ★</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
-              {/* Right Column: Animated Flying Rocket */}
+              {/* Right Column: Interactive Flying Rocket Stage */}
               <div className="lg:col-span-5 w-full flex items-center justify-center">
                 <Suspense fallback={<div className="h-48 w-48" />}>
-                  <FlyingRocketAnimation />
+                  <FlyingRocketAnimation
+                    activeStage={impactStage}
+                    onSelectStage={selectImpactStage}
+                  />
                 </Suspense>
               </div>
             </div>
           </div>
         </section>
       </Reveal>
+
+      {/* ─── STUDENT CAMPUSES MARQUEE (Right-to-Left, Community Representation Only) ─── */}
+      {STUDENT_CAMPUS_LOGOS.length > 0 && (
+        <section className="py-12 sm:py-16 border-b border-[#e5e7eb]/70 dark:border-white/10 bg-[#faf8f2]/70 dark:bg-[#181619]/60 overflow-hidden relative z-10">
+          <div className="mx-auto max-w-6xl px-4 text-center mb-8">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-[#f95c4b]/10 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#f95c4b] dark:text-[#ee9590] mb-3">
+              <GraduationCap className="size-3.5 text-[#f95c4b]" />
+              <span>STUDENT COMMUNITY • 70+ CAMPUSES ACROSS INDIA</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181619] dark:text-white">
+              Students From{" "}
+              <span className="text-[#f95c4b]">Campuses Across India</span>
+            </h2>
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+              Learners from engineering, arts, and science institutions across India independently enroll in Skyrovix to gain hands-on internship and project experience.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {/* Row 1: Right-to-Left */}
+            <div className="college-marquee-container py-1">
+              <div
+                className="college-marquee-track items-center gap-4 sm:gap-5 px-3"
+                style={{ animationDuration: "62s" }}
+              >
+                {[0, 1].map((dupIdx) => (
+                  <div
+                    key={dupIdx}
+                    aria-hidden={dupIdx === 1}
+                    className="flex items-center gap-4 sm:gap-5 shrink-0"
+                  >
+                    {STUDENT_CAMPUS_ROW_1.map((item) => (
+                      <div
+                        key={`r1-${dupIdx}-${item.id}`}
+                        title={item.name}
+                        className="h-22 sm:h-25 w-[170px] sm:w-[198px] px-3.5 py-2.5 rounded-2xl bg-white border border-[#f95c4b]/15 shadow-xs hover:border-[#f95c4b]/45 hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center gap-1.5 shrink-0 text-center"
+                      >
+                        <img
+                          src={item.src}
+                          alt={dupIdx === 0 ? `${item.name} emblem` : ""}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-10 sm:h-12 w-auto max-w-[140px] object-contain shrink-0"
+                        />
+                        <span className="text-[10.5px] sm:text-[11px] font-bold text-[#181619] leading-tight line-clamp-1 w-full">
+                          {item.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 2: Left-to-Right */}
+            <div className="college-marquee-container py-1">
+              <div
+                className="college-marquee-track-reverse items-center gap-4 sm:gap-5 px-3"
+                style={{ animationDuration: "62s" }}
+              >
+                {[0, 1].map((dupIdx) => (
+                  <div
+                    key={dupIdx}
+                    aria-hidden={dupIdx === 1}
+                    className="flex items-center gap-4 sm:gap-5 shrink-0"
+                  >
+                    {STUDENT_CAMPUS_ROW_2.map((item) => (
+                      <div
+                        key={`r2-${dupIdx}-${item.id}`}
+                        title={item.name}
+                        className="h-22 sm:h-25 w-[170px] sm:w-[198px] px-3.5 py-2.5 rounded-2xl bg-white border border-[#f95c4b]/15 shadow-xs hover:border-[#f95c4b]/45 hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center gap-1.5 shrink-0 text-center"
+                      >
+                        <img
+                          src={item.src}
+                          alt={dupIdx === 0 ? `${item.name} emblem` : ""}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-10 sm:h-12 w-auto max-w-[140px] object-contain shrink-0"
+                        />
+                        <span className="text-[10.5px] sm:text-[11px] font-bold text-[#181619] leading-tight line-clamp-1 w-full">
+                          {item.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mx-auto max-w-4xl px-4 mt-6 text-center">
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              *Logos shown above reflect colleges attended by enrolled learners and alumni on the platform. Skyrovix operates independently and does not claim official institutional partnership or endorsement.
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* ─── COMPACT ABOUT ─── */}
       <section className="py-20 sm:py-24 overflow-hidden relative z-10">
@@ -714,7 +1190,9 @@ function Landing() {
                       key={s.label}
                       className="group rounded-2xl border border-slate-200/50 dark:border-slate-800/60 bg-white/70 dark:bg-[#201d22]/70 p-4 text-center shadow-sm hover:shadow-md transition-all duration-300 cursor-default hover:-translate-y-1"
                     >
-                      <div className={`text-2xl font-black ${s.color}`}>{s.value}</div>
+                      <div className={`text-2xl font-black ${s.color}`}>
+                        <RunningNumber value={s.value} />
+                      </div>
                       <div className="text-[11px] text-muted-foreground font-bold mt-1 uppercase tracking-wider">{s.label}</div>
                     </div>
                   ))}
@@ -730,27 +1208,143 @@ function Landing() {
       <section id="how-it-works" className="border-y border-[#e5e7eb] dark:border-white/10 bg-[#faf8f2] dark:bg-[#181619] py-20 sm:py-24 relative z-10 scroll-mt-20">
         <div className="mx-auto max-w-7xl px-4">
           <Reveal>
-            <div className="mx-auto mb-14 max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-4 px-4 py-1.5 text-xs font-semibold rounded-full border border-border/60 uppercase tracking-widest text-[#f95c4b] dark:text-[#ee9590] bg-[#f95c4b]/10 border-[#f95c4b]/20">How it works</Badge>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800 dark:text-white">Your journey to certification</h2>
-              <p className="mt-3 text-sm sm:text-base text-muted-foreground font-medium">A simple 5-step journey from application to certification.</p>
+            <div className="mx-auto mb-12 max-w-2xl text-center">
+              <Badge variant="secondary" className="mb-4 px-4 py-1.5 text-xs font-semibold rounded-full border border-border/60 uppercase tracking-widest text-[#f95c4b] dark:text-[#ee9590] bg-[#f95c4b]/10 border-[#f95c4b]/20">
+                How it works
+              </Badge>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Your journey to certification
+              </h2>
+              <p className="mt-3 text-sm sm:text-base text-muted-foreground font-medium">
+                A transparent 5-step path from free registration to QR-verified certification. Click any step to inspect details.
+              </p>
             </div>
           </Reveal>
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-5">
-            {steps.map((s, i) => (
+
+          {/* Connected Step Cards Pipeline */}
+          <div className="relative">
+            {/* Desktop connecting track bar behind cards */}
+            <div
+              aria-hidden="true"
+              className="hidden lg:block pointer-events-none absolute top-[52px] left-[8%] right-[8%] h-1 rounded-full bg-slate-200/80 dark:bg-white/10 z-0 overflow-hidden"
+            >
               <div
-                key={i}
-                className="group relative rounded-2xl border border-border/50 bg-white/70 dark:bg-[#201d22]/70 p-6 backdrop-blur motion-card-hover cursor-default"
-              >
-                <div className="absolute -top-3 left-6 grid size-7 place-items-center rounded-full bg-[#f95c4b] text-xs font-extrabold text-white shadow-md shadow-[#f95c4b]/30 ring-4 ring-[#f95c4b]/15 transition-transform duration-300 group-hover:scale-110">{i + 1}</div>
-                <div className="size-11 rounded-2xl bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b] group-hover:bg-[#f95c4b] group-hover:text-white transition-all duration-300 mb-4 mt-1 shadow-sm">
-                  <s.icon className="size-5 transition-transform duration-500 group-hover:rotate-12" />
-                </div>
-                <h3 className="font-bold text-gray-900 dark:text-white transition-colors duration-300 group-hover:text-[#f95c4b] dark:group-hover:text-[#ee9590] text-[15px]">{s.title}</h3>
-                <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-normal font-medium">{s.desc}</p>
-              </div>
-            ))}
+                className="h-full bg-gradient-to-r from-[#f95c4b] via-[#ee9590] to-emerald-500 transition-all duration-500 ease-out rounded-full"
+                style={{ width: `${(activeJourneyStep / Math.max(1, steps.length - 1)) * 100}%` }}
+              />
+            </div>
+
+            <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5 relative z-10 items-stretch" staggerDelay={0.07}>
+              {steps.map((s, i) => {
+                const isActive = activeJourneyStep === i;
+                const isPassed = i <= activeJourneyStep;
+                return (
+                  <button
+                    key={s.title}
+                    type="button"
+                    onClick={() => setActiveJourneyStep(i)}
+                    aria-pressed={isActive}
+                    className={`group relative flex flex-col justify-between text-left h-full overflow-hidden rounded-2xl border p-5 sm:p-6 transition-all duration-300 cursor-pointer ${
+                      isActive
+                        ? "border-[#f95c4b] bg-white dark:bg-[#201d22] shadow-xl shadow-[#f95c4b]/10 -translate-y-1"
+                        : "border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#201d22]/90 shadow-xs hover:shadow-lg hover:-translate-y-0.5 hover:border-[#f95c4b]/40"
+                    }`}
+                  >
+                    {/* Subtle Top-Right Pastel Corner Accent */}
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -top-9 -right-9 size-24 rounded-full ${s.cornerTint} transition-transform duration-500 ${
+                        isActive ? "scale-115" : "group-hover:scale-110"
+                      }`}
+                    />
+
+                    <div className="relative z-10 w-full">
+                      {/* Header Row: Gradient Icon Tile + Clean Step Pill */}
+                      <div className="flex items-center justify-between gap-2 mb-4">
+                        <div
+                          className={`size-11 rounded-xl bg-gradient-to-br ${s.iconBg} text-white flex items-center justify-center shadow-md transition-transform duration-300 ${
+                            isActive ? "scale-105" : "group-hover:scale-105"
+                          }`}
+                        >
+                          <s.icon className="size-5" />
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
+                            isActive
+                              ? "bg-[#f95c4b] text-white"
+                              : isPassed
+                              ? "bg-[#f95c4b]/15 text-[#f95c4b]"
+                              : "bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          Step 0{i + 1}
+                        </span>
+                      </div>
+
+                      <h3 className="font-bold text-[#181619] dark:text-white transition-colors duration-200 group-hover:text-[#f95c4b] dark:group-hover:text-[#ee9590] text-[15px] leading-snug">
+                        {s.title}
+                      </h3>
+                      <p className="mt-2 text-xs text-muted-foreground leading-relaxed font-medium">
+                        {s.desc}
+                      </p>
+                    </div>
+
+                    <div className="relative z-10 mt-4 pt-3 border-t border-slate-100 dark:border-white/10 w-full flex items-center justify-between">
+                      <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                        {s.timing}
+                      </span>
+                      <ChevronRight
+                        className={`size-3.5 transition-transform duration-200 ${
+                          isActive
+                            ? "text-[#f95c4b] translate-x-0.5"
+                            : "text-slate-400 group-hover:text-[#f95c4b] group-hover:translate-x-0.5"
+                        }`}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </Stagger>
           </div>
+
+          {/* Interactive Selected Step Detail Strip */}
+          {(() => {
+            const active = steps[activeJourneyStep] ?? steps[0];
+            return (
+              <div className="mt-6 rounded-2xl border border-[#f95c4b]/20 bg-white dark:bg-[#201d22] p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-start sm:items-center gap-3.5">
+                  <div className={`size-10 rounded-xl bg-gradient-to-br ${active.iconBg} text-white flex items-center justify-center shrink-0 shadow-sm`}>
+                    <active.icon className="size-4.5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#f95c4b]">
+                        Step 0{activeJourneyStep + 1} Details
+                      </span>
+                      <span className="size-1 rounded-full bg-slate-300 dark:bg-white/20" />
+                      <span className="text-[11px] font-semibold text-muted-foreground">
+                        {active.timing}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm font-semibold text-[#181619] dark:text-white mt-0.5">
+                      {active.summary}
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  asChild
+                  size="sm"
+                  className="w-full sm:w-auto justify-center shrink-0 rounded-xl bg-[#181619] hover:bg-[#2b272d] dark:bg-[#f95c4b] dark:hover:bg-[#e04838] text-white font-bold text-xs h-10 sm:h-9 px-4"
+                >
+                  <Link to={active.to}>
+                    {active.ctaLabel}
+                    <ArrowRight className="ml-1.5 size-3.5" />
+                  </Link>
+                </Button>
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -809,119 +1403,358 @@ function Landing() {
       </Reveal>
 
       {/* ─── WHY SKYROVIX ─── */}
-      <section className="py-20 sm:py-24 relative z-10">
+      <section className="py-14 sm:py-24 relative z-10 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#2e2a32_1px,transparent_1px)] [background-size:20px_20px]">
         <div className="mx-auto max-w-7xl px-4">
           <Reveal>
-            <div className="mx-auto mb-14 max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-4 px-4 py-1.5 text-xs font-semibold rounded-full border border-border/60 uppercase tracking-widest text-[#f95c4b] dark:text-[#ee9590] bg-[#f95c4b]/10 border-[#f95c4b]/20">Why Skyrovix</Badge>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800 dark:text-white">Built differently</h2>
-              <p className="mt-3 text-sm sm:text-base text-muted-foreground font-medium">Everything you need to launch your career — in one platform.</p>
+            <div className="mx-auto mb-10 sm:mb-14 max-w-2xl text-center">
+              <Badge variant="secondary" className="mb-3 sm:mb-4 px-4 py-1.5 text-xs font-semibold rounded-full border border-border/60 uppercase tracking-widest text-[#f95c4b] dark:text-[#ee9590] bg-[#f95c4b]/10 border-[#f95c4b]/20">Why Skyrovix</Badge>
+              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-800 dark:text-white">Built differently</h2>
+              <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-muted-foreground font-medium">Everything you need to launch your career — in one platform.</p>
             </div>
           </Reveal>
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6" staggerDelay={0.07}>
             {[
-              { icon: Briefcase, title: "Real Projects", desc: "Build portfolio-grade work, not toy assignments. Every task ships production-quality code.", bg: "bg-violet-50/80 dark:bg-violet-950/20 text-violet-600 dark:text-violet-400" },
-              { icon: MessageSquare, title: "Mentor Reviews", desc: "Get detailed feedback on every submission. Revise, improve, and ship better work.", bg: "bg-emerald-50/80 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400" },
-              { icon: Clock, title: "Self-Paced", desc: "Learn on your schedule. Finish in 2 weeks or take 2 months — it's up to you.", bg: "bg-amber-50/80 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400" },
-              { icon: Award, title: "Verified Certificate", desc: "Every certificate has a unique ID and QR code. Share it with recruiters instantly.", bg: "bg-purple-50/80 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400" },
-              { icon: ShieldCheck, title: "MSME Registered", desc: "Issued by a registered IT company. Adds real weight to your resume and LinkedIn.", bg: "bg-red-50/80 dark:bg-red-950/20 text-red-600 dark:text-red-400" },
-              { icon: IndianRupee, title: "No Hidden Fees", desc: `Apply and start for free. Pay only nominal fee (from ₹${certFee}) as per your plan at certification — no strings attached.`, bg: "bg-blue-50/80 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400" },
+              {
+                icon: Briefcase,
+                title: "Real Projects",
+                desc: "Build portfolio-grade work, not toy assignments. Every task ships production-quality code.",
+                iconBg: "from-sky-400 to-blue-600 shadow-blue-500/25",
+                cornerTint: "bg-sky-50/90 dark:bg-sky-500/10",
+                ctaText: "Explore Projects",
+                ctaColor: "text-sky-600 dark:text-sky-400",
+                to: "/projects" as const,
+              },
+              {
+                icon: MessageSquare,
+                title: "Mentor Reviews",
+                desc: "Get detailed feedback on every submission. Revise, improve, and ship better work.",
+                iconBg: "from-rose-400 to-[#f95c4b] shadow-rose-500/25",
+                cornerTint: "bg-rose-50/90 dark:bg-rose-500/10",
+                ctaText: "View Reviews",
+                ctaColor: "text-[#f95c4b] dark:text-[#ee9590]",
+                to: "/reviews" as const,
+              },
+              {
+                icon: Clock,
+                title: "Self-Paced",
+                desc: "Learn on your schedule. Finish in 2 weeks or take 2 months — it's up to you.",
+                iconBg: "from-violet-400 to-purple-600 shadow-purple-500/25",
+                cornerTint: "bg-violet-50/90 dark:bg-violet-500/10",
+                ctaText: "Start Anytime",
+                ctaColor: "text-violet-600 dark:text-violet-400",
+                to: "/internship" as const,
+              },
+              {
+                icon: Award,
+                title: "Verified Certificate",
+                desc: "Every certificate has a unique ID and QR code. Share it with recruiters instantly.",
+                iconBg: "from-emerald-400 to-teal-600 shadow-emerald-500/25",
+                cornerTint: "bg-emerald-50/90 dark:bg-emerald-500/10",
+                ctaText: "Verify Now",
+                ctaColor: "text-emerald-600 dark:text-emerald-400",
+                to: "/verify-certificate" as const,
+              },
+              {
+                icon: ShieldCheck,
+                title: "MSME Registered",
+                desc: "Issued by a registered IT company. Adds real weight to your resume and LinkedIn.",
+                iconBg: "from-[#f95c4b] to-orange-500 shadow-[#f95c4b]/25",
+                cornerTint: "bg-orange-50/90 dark:bg-orange-500/10",
+                ctaText: "About Skyrovix",
+                ctaColor: "text-[#f95c4b] dark:text-[#ee9590]",
+                to: "/about" as const,
+              },
+              {
+                icon: IndianRupee,
+                title: "No Hidden Fees",
+                desc: `Apply and start for free. Pay only nominal fee (from ₹${certFee}) as per your plan at certification — no strings attached.`,
+                iconBg: "from-blue-500 to-indigo-600 shadow-indigo-500/25",
+                cornerTint: "bg-indigo-50/90 dark:bg-indigo-500/10",
+                ctaText: "Browse Tracks",
+                ctaColor: "text-indigo-600 dark:text-indigo-400",
+                to: "/internship" as const,
+              },
             ].map((b) => (
-              <div
+              <Link
                 key={b.title}
-                className="group rounded-2xl border border-border/50 bg-white/70 dark:bg-[#201d22]/70 p-6 motion-card-hover cursor-default"
+                to={b.to}
+                className="group relative flex flex-col justify-between h-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#201d22] p-6 sm:p-7 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
               >
-                <div className={`grid size-11 place-items-center rounded-2xl ${b.bg} transition-all duration-300 group-hover:scale-110 shadow-sm`}>
-                  <b.icon className="size-5" />
+                {/* Signature Top-Right Pastel Quarter-Circle Corner */}
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -top-10 -right-10 size-28 sm:size-32 rounded-full ${b.cornerTint} transition-transform duration-500 group-hover:scale-110`}
+                />
+
+                <div className="relative z-10">
+                  <div className={`grid size-12 place-items-center rounded-xl bg-gradient-to-br ${b.iconBg} text-white shadow-md transition-transform duration-300 group-hover:scale-105`}>
+                    <b.icon className="size-5.5" />
+                  </div>
+                  <h3 className="mt-5 font-bold text-gray-900 dark:text-white transition-colors duration-300 group-hover:text-[#f95c4b] dark:group-hover:text-[#ee9590] text-base">
+                    {b.title}
+                  </h3>
+                  <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed font-medium">
+                    {b.desc}
+                  </p>
                 </div>
-                <h3 className="mt-4 font-bold text-gray-900 dark:text-white transition-colors duration-300 group-hover:text-[#f95c4b] dark:group-hover:text-[#ee9590] text-[15px]">{b.title}</h3>
-                <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-normal font-medium">{b.desc}</p>
-              </div>
+
+                <div className={`relative z-10 mt-5 inline-flex items-center gap-1.5 text-xs font-bold ${b.ctaColor}`}>
+                  <span>{b.ctaText}</span>
+                  <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                </div>
+              </Link>
             ))}
-          </div>
+          </Stagger>
         </div>
       </section>
 
       {/* ─── DOMAINS ─── */}
-      <section className="border-y border-[#e5e7eb] dark:border-white/10 bg-[#faf8f2] dark:bg-[#181619] py-20 sm:py-24 relative z-10">
+      <section className="border-y border-[#e5e7eb] dark:border-white/10 bg-[#faf8f2] dark:bg-[#181619] py-14 sm:py-24 relative z-10 overflow-hidden">
         <div className="mx-auto max-w-7xl px-4">
           <Reveal>
-            <div className="mx-auto mb-14 max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-4 px-4 py-1.5 text-xs font-semibold rounded-full border border-border/60 uppercase tracking-widest text-[#f95c4b] dark:text-[#ee9590] bg-[#f95c4b]/10 border-[#f95c4b]/20">Domains</Badge>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800 dark:text-white flex items-center justify-center gap-4">
-                <span className="text-blue-500/30 text-2xl font-light">\\</span>
-                Explore Internship Domains
-                <span className="text-blue-500/30 text-2xl font-light">//</span>
-              </h2>
-              <p className="mt-3 text-sm sm:text-base text-muted-foreground font-medium">Select a track to launch your professional task-based curriculum.</p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-12">
+              <div className="max-w-2xl text-left">
+                <Badge variant="secondary" className="mb-3 px-4 py-1.5 text-xs font-semibold rounded-full border uppercase tracking-widest text-[#f95c4b] dark:text-[#ee9590] bg-[#f95c4b]/10 border-[#f95c4b]/20">
+                  Domains
+                </Badge>
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  Explore Internship Domains
+                </h2>
+                <p className="mt-2 sm:mt-2.5 text-sm sm:text-base text-muted-foreground font-medium">
+                  Select a specialization track to view real-world projects or apply immediately in 60 seconds.
+                </p>
+              </div>
+              <Button
+                asChild
+                variant="outline"
+                className="w-full sm:w-auto justify-center md:self-auto rounded-xl border-[#f95c4b]/30 bg-white dark:bg-[#201d22] text-[#181619] dark:text-white hover:bg-[#f95c4b]/10 hover:border-[#f95c4b] font-bold h-10 px-4 text-xs shadow-2xs shrink-0"
+              >
+                <Link to="/internship" search={{ apply: undefined }}>
+                  Browse All {stats?.internshipDomainsDisplay || "25+"} Domains
+                  <ArrowRight className="ml-1.5 size-3.5 text-[#f95c4b]" />
+                </Link>
+              </Button>
             </div>
           </Reveal>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
-            {[
-              { slug: "fullstack", name: "Full Stack Development", count: "12 Projects", icon: Code2, bg: "bg-violet-50 text-violet-600 dark:bg-violet-950/30 dark:text-violet-400" },
-              { slug: "datascience", name: "Data Science & Analytics", count: "12 Projects", icon: BarChart3, bg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400" },
-              { slug: "aiml", name: "Artificial Intelligence", count: "12 Projects", icon: Brain, bg: "bg-purple-50 text-purple-600 dark:bg-purple-950/30 dark:text-purple-400" },
-              { slug: "mernstack", name: "Cloud Computing", count: "12 Projects", icon: Cloud, bg: "bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400" },
-              { slug: "cybersecurity", name: "Cyber Security", count: "12 Projects", icon: Shield, bg: "bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400" },
-              { slug: "uiux", name: "UI/UX Design", count: "12 Projects", icon: Palette, bg: "bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400" },
-              { slug: "all", name: "View All Domains", count: "30+ Domains", icon: LayoutGrid, bg: "bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400", isLink: true },
-            ].map((d, i) => {
+          <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch" staggerDelay={0.05}>
+            {([
+              {
+                slug: "fullstack",
+                name: "Full Stack Development",
+                stack: "React • Node.js • MySQL",
+                count: "5–20 Projects",
+                tag: "Popular",
+                icon: Code2,
+                iconBg: "from-violet-500 to-purple-600 shadow-purple-500/25",
+                cornerTint: "bg-violet-50/90 dark:bg-violet-500/10",
+                accentText: "text-violet-600 dark:text-violet-400",
+              },
+              {
+                slug: "datascience",
+                name: "Data Science & Analytics",
+                stack: "Python • Pandas • ML",
+                count: "5–12 Projects",
+                tag: "High Demand",
+                icon: BarChart3,
+                iconBg: "from-emerald-400 to-teal-600 shadow-emerald-500/25",
+                cornerTint: "bg-emerald-50/90 dark:bg-emerald-500/10",
+                accentText: "text-emerald-600 dark:text-emerald-400",
+              },
+              {
+                slug: "aiml",
+                name: "Artificial Intelligence",
+                stack: "PyTorch • LLMs • Vision",
+                count: "5–12 Projects",
+                tag: "Trending",
+                icon: Brain,
+                iconBg: "from-[#f95c4b] to-rose-600 shadow-rose-500/25",
+                cornerTint: "bg-rose-50/90 dark:bg-rose-500/10",
+                accentText: "text-[#f95c4b] dark:text-[#ee9590]",
+              },
+              {
+                slug: "cloudcomputing",
+                name: "Cloud Computing",
+                stack: "AWS • Serverless • Docker",
+                count: "5–12 Projects",
+                tag: "Remote",
+                icon: Cloud,
+                iconBg: "from-sky-400 to-blue-600 shadow-blue-500/25",
+                cornerTint: "bg-sky-50/90 dark:bg-sky-500/10",
+                accentText: "text-sky-600 dark:text-sky-400",
+              },
+              {
+                slug: "cybersecurity",
+                name: "Cyber Security",
+                stack: "OWASP • Pentest • Auth",
+                count: "5–12 Projects",
+                tag: "Security",
+                icon: Shield,
+                iconBg: "from-red-500 to-orange-500 shadow-red-500/25",
+                cornerTint: "bg-red-50/90 dark:bg-red-500/10",
+                accentText: "text-red-600 dark:text-red-400",
+              },
+              {
+                slug: "uiux",
+                name: "UI/UX Design",
+                stack: "Figma • Prototypes • Systems",
+                count: "5–20 Projects",
+                tag: "Creative",
+                icon: Palette,
+                iconBg: "from-amber-400 to-orange-500 shadow-amber-500/25",
+                cornerTint: "bg-amber-50/90 dark:bg-amber-500/10",
+                accentText: "text-amber-600 dark:text-amber-400",
+              },
+              {
+                slug: "mernstack",
+                name: "MERN Stack Development",
+                stack: "MongoDB • Express • React",
+                count: "5–20 Projects",
+                tag: "Full Stack",
+                icon: Layers,
+                iconBg: "from-teal-500 to-cyan-600 shadow-cyan-500/25",
+                cornerTint: "bg-cyan-50/90 dark:bg-cyan-500/10",
+                accentText: "text-teal-600 dark:text-teal-400",
+              },
+            ] as const).map((d) => {
               const CardIcon = d.icon;
-              const cardContent = (
-                <div className="flex flex-col items-center text-center p-5 h-full">
-                  <div className={`size-12 rounded-2xl flex items-center justify-center shadow-sm ${d.bg} transition-transform duration-300 group-hover:scale-110 group-hover:shadow-md`}>
-                    <CardIcon className="size-5" />
-                  </div>
-                  <h3 className="mt-4 text-xs sm:text-sm font-bold text-gray-900 dark:text-white leading-tight transition-colors duration-300 group-hover:text-[#f95c4b] dark:group-hover:text-[#ee9590]">{d.name}</h3>
-                  <p className="mt-2 text-[10px] sm:text-xs text-muted-foreground font-semibold">{d.count}</p>
-                </div>
-              );
-
-              if (d.isLink) {
-                return (
-                  <div
-                    key={i}
-                    className="h-full"
-                  >
-                    <Link
-                      to="/internship"
-                      search={{ apply: undefined }}
-                      className="group block h-full rounded-2xl border border-border/50 bg-white/70 dark:bg-[#201d22]/70 motion-card-hover"
-                    >
-                      {cardContent}
-                    </Link>
-                  </div>
-                );
-              }
-
               return (
                 <div
-                  key={i}
-                  className="h-full"
+                  key={d.slug}
+                  className="group relative flex flex-col justify-between h-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#201d22] p-5 sm:p-6 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
                 >
-                  <button
-                    onClick={() => setApplyDomain(d.slug)}
-                    className="group w-full h-full text-left rounded-2xl border border-border/50 bg-white/70 dark:bg-[#201d22]/70 motion-card-hover cursor-pointer"
-                  >
-                    {cardContent}
-                  </button>
+                  {/* Top-Right Pastel Quarter-Circle Corner */}
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -top-10 -right-10 size-28 rounded-full ${d.cornerTint} transition-transform duration-500 group-hover:scale-110`}
+                  />
+
+                  <div className="relative z-10">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className={`size-11 rounded-xl bg-gradient-to-br ${d.iconBg} text-white flex items-center justify-center shadow-md transition-transform duration-300 group-hover:scale-105`}>
+                        <CardIcon className="size-5" />
+                      </div>
+                      <span className="inline-flex items-center rounded-lg bg-[#faf8f2] dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/10 px-2.5 py-1 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                        {d.count}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-4 text-[15px] font-extrabold text-[#181619] dark:text-white leading-snug transition-colors duration-200 group-hover:text-[#f95c4b] dark:group-hover:text-[#ee9590]">
+                      {d.name}
+                    </h3>
+                    <p className="mt-1.5 text-xs text-muted-foreground font-medium">
+                      {d.stack}
+                    </p>
+                  </div>
+
+                  <div className="relative z-10 mt-5 pt-3.5 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setApplyDomain(d.slug)}
+                      className={`inline-flex items-center gap-1 text-xs font-bold ${d.accentText} hover:underline cursor-pointer`}
+                    >
+                      Quick Apply
+                      <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </button>
+                    <Link
+                      to="/internship/$slug"
+                      params={{ slug: d.slug }}
+                      className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#181619] dark:hover:text-white transition-colors"
+                    >
+                      Syllabus
+                    </Link>
+                  </div>
                 </div>
               );
-            })}
-          </div>
+            }).concat(
+              <Link
+                key="all-domains"
+                to="/internship"
+                search={{ apply: undefined }}
+                className="group relative flex flex-col justify-between h-full overflow-hidden rounded-2xl border border-[#181619] dark:border-[#f95c4b]/30 bg-[#181619] text-white p-5 sm:p-6 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-12 -right-12 size-36 rounded-full bg-[#f95c4b]/20 blur-xl transition-transform duration-500 group-hover:scale-125"
+                />
+                <div className="relative z-10">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="size-11 rounded-xl bg-gradient-to-br from-[#f95c4b] to-[#ee9590] text-white flex items-center justify-center shadow-md shadow-[#f95c4b]/25 transition-transform duration-300 group-hover:scale-105">
+                      <LayoutGrid className="size-5" />
+                    </div>
+                    <span className="inline-flex items-center rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[10px] font-bold text-[#ee9590]">
+                      All Catalog
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 text-lg font-extrabold leading-snug">
+                    <span className="tabular-nums">
+                      <RunningNumber value={stats?.internshipDomainsDisplay || "25+"} />
+                    </span>{" "}
+                    Domains Ready
+                  </h3>
+                  <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
+                    Python, Java, DevOps, Mobile App, Flutter, Digital Marketing &amp; more tracks.
+                  </p>
+                </div>
+
+                <div className="relative z-10 mt-5 pt-3.5 border-t border-white/15 flex items-center justify-between text-xs font-bold text-[#f95c4b]">
+                  <span>View All Internships</span>
+                  <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </div>
+              </Link>
+            )}
+          </Stagger>
         </div>
       </section>
 
 
       {/* ─── TESTIMONIALS ─── */}
-      <section className="py-20 sm:py-24 overflow-hidden">
-        <div className="mx-auto max-w-5xl px-4">
+      <section className="py-14 sm:py-24 overflow-hidden bg-background relative z-10">
+        <div className="mx-auto max-w-7xl px-4">
           <Reveal>
-            <div className="mx-auto mb-14 max-w-2xl text-center">
-              <Badge variant="secondary" className="mb-4 px-4 py-1.5 text-xs font-medium rounded-full border border-border/60">Testimonials</Badge>
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">What students say</h2>
-              <p className="mt-3 text-sm sm:text-base text-muted-foreground px-2">Real reviews from interns who completed the program.</p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
+              <div className="max-w-2xl text-left">
+                <Badge variant="secondary" className="mb-3 px-4 py-1.5 text-xs font-semibold rounded-full border uppercase tracking-widest text-[#f95c4b] dark:text-[#ee9590] bg-[#f95c4b]/10 border-[#f95c4b]/20">
+                  Student Reviews
+                </Badge>
+                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  What students say
+                </h2>
+                <p className="mt-2 sm:mt-2.5 text-sm sm:text-base text-muted-foreground font-medium">
+                  Real experiences from interns across India who built projects and earned verified credentials.
+                </p>
+              </div>
+
+              {/* Rating Summary + Actions */}
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto">
+                <div className="inline-flex items-center justify-between sm:justify-start gap-2.5 rounded-2xl border border-[#f95c4b]/20 bg-white dark:bg-[#201d22] px-4 py-2.5 sm:py-2 shadow-2xs">
+                  <div className="flex items-center gap-0.5 text-amber-500">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <Star key={idx} className="size-3.5 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-extrabold text-[#181619] dark:text-white tabular-nums">
+                      <RunningNumber value={stats?.averageRating || "4.8/5"} />
+                    </span>
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      Verified Rating
+                    </span>
+                  </div>
+                </div>
+
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full sm:w-auto justify-center rounded-xl border-[#f95c4b]/30 bg-white dark:bg-[#201d22] text-[#181619] dark:text-white hover:bg-[#f95c4b]/10 hover:border-[#f95c4b] font-bold h-10 px-4 text-xs shadow-2xs"
+                >
+                  <Link to="/reviews">
+                    Write or Read Reviews
+                    <ArrowRight className="ml-1.5 size-3.5 text-[#f95c4b]" />
+                  </Link>
+                </Button>
+              </div>
             </div>
           </Reveal>
         </div>
@@ -951,116 +1784,398 @@ function Landing() {
         </div>
       </section>
 
-      {/* ─── CTA ─── */}
-      <section className="px-4 py-20 sm:py-24">
+      {/* ─── VERIFIED CREDENTIAL SHOWCASE CTA ─── */}
+      <section className="px-4 py-16 sm:py-22">
         <div className="mx-auto max-w-6xl">
           <Reveal>
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#181619] via-[#201d22] to-[#181619] border border-white/10 p-8 sm:p-12 md:p-16 shadow-2xl shadow-black/40">
-              {/* Diagonal light overlay */}
-              <div className="absolute inset-0 bg-[linear-gradient(45deg,transparent_40%,rgba(255,255,255,0.02)_50%,transparent_60%)]" />
+            {(() => {
+              const activeCred =
+                CREDENTIAL_TYPE_TABS.find((t) => t.id === previewCertType) ?? CREDENTIAL_TYPE_TABS[0];
+              const activeDomain = CREDENTIAL_DOMAINS[previewDomainKey];
 
-              {/* Glow orbs */}
-              <div className="absolute -top-32 -right-32 size-[500px] rounded-full bg-[#f95c4b]/20 blur-[120px]" />
-              <div className="absolute -bottom-32 -left-32 size-[400px] rounded-full bg-indigo-500/8 blur-[100px]" />
+              return (
+                <div className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#1e1b20] border border-[#f95c4b]/20 dark:border-white/10 shadow-2xl shadow-[#181619]/10">
+                  {/* Skyrovix Top Gradient Accent Bar */}
+                  <div className="h-1.5 w-full bg-gradient-to-r from-[#f95c4b] via-[#ee9590] to-[#181619]" />
 
-              {/* Decorative rings */}
-              <div className="absolute top-10 right-10 size-32 rounded-full border border-white/5" />
-              <div className="absolute top-16 right-16 size-48 rounded-full border border-white/5" />
-              <div className="absolute -bottom-8 -left-8 size-40 rounded-full border border-white/5" />
+                  {/* Subtle Architectural Dot Grid & Warm Skyrovix Ambient Accents */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(#181619_1px,transparent_1px)] dark:bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:22px_22px] opacity-[0.025] dark:opacity-[0.04]"
+                  />
+                  <div aria-hidden="true" className="pointer-events-none absolute -top-28 -right-24 size-[420px] rounded-full bg-[#f95c4b]/10 blur-[120px]" />
+                  <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -left-24 size-[340px] rounded-full bg-[#faf8f2] dark:bg-[#f95c4b]/5 blur-[95px]" />
 
-              <div className="relative flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
-                {/* Left: Content */}
-                <div className="flex-1 text-center lg:text-left">
-                  <div className="hidden sm:inline-flex items-center gap-2 rounded-full bg-white/8 px-4 py-1.5 text-xs font-medium text-white/70 border border-white/10 mb-5 backdrop-blur-sm">
-                    <span className="size-1.5 rounded-full bg-emerald-400 shadow-lg shadow-emerald-400/50" />
-                    No application fee — pay only certification fee as per plan at completion
-                  </div>
-
-                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-[1.15] text-white">
-                    Ready to build
-                    <br />
-                    <span className="bg-gradient-to-r from-[#f95c4b] via-[#ee9590] to-white bg-clip-text text-transparent">something real?</span>
-                  </h2>
-
-                  <p className="mt-4 text-sm sm:text-base text-white/60 max-w-lg leading-relaxed">
-                    Get your offer letter and ID card instantly. Complete practical duration tasks (5–12+ projects), get mentor feedback, and earn a verified certificate.
-                  </p>
-
-                  <div className="mt-8 flex flex-wrap justify-center lg:justify-start gap-3">
-                    <div className="transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-                      <Button asChild size="lg" className="rounded-xl bg-[#f95c4b] text-white hover:bg-[#e04b3a] border-0 shadow-xl shadow-[#f95c4b]/30 font-bold h-12 px-8 transition-all duration-300 group cursor-pointer">
-                        <Link to="/auth" search={{ redirect: undefined }}>
-                          Apply now
-                          <ArrowRight className="ml-1.5 size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </Link>
-                      </Button>
-                    </div>
-                    <div className="transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.98]">
-                      <Button asChild size="lg" variant="outline" className="rounded-xl bg-white/5 border border-white/15 text-white/90 hover:bg-white/12 hover:text-white h-12 px-8 backdrop-blur-sm transition-all duration-300 cursor-pointer">
-                        <Link to="/internship" search={{ apply: undefined }}>Explore Internships</Link>
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Trust line */}
-                  <div className="mt-6 flex items-center justify-center lg:justify-start gap-4 text-white/40 text-xs">
-                    <span className="flex items-center gap-1.5">
-                      <Award size={12} />
-                      25+ domains
-                    </span>
-                    <span className="size-1 rounded-full bg-white/20" />
-                    <span className="flex items-center gap-1.5">
-                      <GraduationCap size={12} />
-                      Verified certificate
-                    </span>
-                    <span className="size-1 rounded-full bg-white/20" />
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck size={12} />
-                      MSME registered
-                    </span>
-                  </div>
-                </div>
-
-                {/* Right: Visual */}
-                <div className="hidden sm:block shrink-0 w-56 sm:w-64 lg:w-72">
-                  <div className="relative">
-                    {/* Glow behind card */}
-                    <div className="absolute inset-0 bg-gradient-to-b from-blue-400/20 to-purple-400/20 blur-3xl rounded-2xl" />
-                    {/* Mock certificate card */}
-                    <div className="relative rounded-2xl bg-gradient-to-br from-white/10 to-white/5 border border-white/10 backdrop-blur-sm p-5 shadow-2xl">
-                      <div className="hidden sm:flex items-center gap-3 mb-4">
-                        <div className="size-10 rounded-xl bg-white/10 flex items-center justify-center">
-                          <Award size={20} className="text-blue-300" />
+                  <div className="relative z-10 p-4 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-10 items-center">
+                    {/* Left Column: Credential Messaging, Feature Pills & Single-Row CTAs */}
+                    <div className="lg:col-span-6 text-left min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-4 sm:mb-5">
+                        <div className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-[#f95c4b]/10 px-3 sm:px-3.5 py-1.5 text-[10px] sm:text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#f95c4b] border border-[#f95c4b]/25">
+                          <Award className="size-3.5 text-[#f95c4b]" />
+                          <span>VERIFIED CREDENTIAL</span>
                         </div>
-                        <div>
-                          <p className="text-white font-semibold text-sm">Certificate</p>
-                          <p className="text-white/40 text-xs">Upon completion</p>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#faf8f2] dark:bg-white/[0.06] px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-white/10">
+                          <Sparkles className="size-3 text-[#f95c4b]" />
+                          3 Credential Tiers
+                        </span>
+                      </div>
+
+                      <h2 className="font-display text-2xl sm:text-4xl lg:text-[2.65rem] font-extrabold leading-[1.14] tracking-tight text-[#181619] dark:text-white">
+                        Earn a Recognized
+                        <br />
+                        <span className="bg-gradient-to-r from-[#f95c4b] via-[#e04838] to-[#181619] dark:to-[#ee9590] bg-clip-text text-transparent">
+                          Certificate of Completion
+                        </span>
+                      </h2>
+
+                      <p className="mt-3 sm:mt-4 text-xs sm:text-[15px] text-slate-600 dark:text-slate-300 max-w-lg leading-relaxed font-normal">
+                        Showcase your achievement with verified SKYROVIX credentials — covering Internship Completion, Real-World Project Challenges, and Technical Skill Validation with zero application fee.
+                      </p>
+
+                      {/* Credential Value Highlights */}
+                      <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#faf8f2] dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 px-2.5 py-1.5 text-[10.5px] sm:text-[11.5px] font-semibold text-[#181619] dark:text-slate-200">
+                          <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                          QR Instant Verify
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#faf8f2] dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 px-2.5 py-1.5 text-[10.5px] sm:text-[11.5px] font-semibold text-[#181619] dark:text-slate-200">
+                          <Award className="size-3.5 text-[#f95c4b]" />
+                          LinkedIn Ready
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#faf8f2] dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 px-2.5 py-1.5 text-[10.5px] sm:text-[11.5px] font-semibold text-[#181619] dark:text-slate-200">
+                          <FileCheck className="size-3.5 text-amber-600 dark:text-amber-400" />
+                          Dual Project &amp; Skill Certs
+                        </span>
+                      </div>
+
+                      {/* Responsive Action Buttons: stacked clean 1+2 on mobile, single row on sm+ */}
+                      <div className="mt-5 sm:mt-6 grid grid-cols-2 sm:flex sm:flex-nowrap items-center gap-2 sm:gap-2.5">
+                        <Button
+                          asChild
+                          size="default"
+                          className="motion-btn-hover col-span-2 sm:col-span-1 w-full sm:w-auto justify-center shrink-0 whitespace-nowrap rounded-xl bg-[#181619] text-white hover:bg-[#2c282e] dark:bg-[#f95c4b] dark:hover:bg-[#e04838] border-0 shadow-lg shadow-[#181619]/15 font-bold h-10 px-4.5 text-xs cursor-pointer group"
+                        >
+                          <Link to="/auth" search={{ redirect: undefined }}>
+                            Start Your Journey
+                            <ArrowRight className="ml-1.5 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                          </Link>
+                        </Button>
+
+                        <Button
+                          asChild
+                          size="default"
+                          variant="outline"
+                          className="w-full sm:w-auto justify-center shrink-0 whitespace-nowrap rounded-xl bg-[#faf8f2] dark:bg-white/[0.06] border border-[#f95c4b]/25 text-[#181619] dark:text-white hover:bg-[#f95c4b]/10 hover:border-[#f95c4b]/50 font-semibold h-10 px-2.5 sm:px-3.5 text-[11px] sm:text-xs transition-all duration-200 cursor-pointer"
+                        >
+                          <Link to="/verify-certificate">
+                            Verify Certificate
+                            <CheckCircle2 className="ml-1 sm:ml-1.5 size-3.5 text-emerald-600 dark:text-emerald-400" />
+                          </Link>
+                        </Button>
+
+                        <Button
+                          asChild
+                          size="default"
+                          variant="outline"
+                          className="w-full sm:w-auto justify-center shrink-0 whitespace-nowrap rounded-xl bg-white dark:bg-white/[0.04] border border-slate-200 dark:border-white/15 text-[#181619] dark:text-slate-200 hover:bg-[#faf8f2] hover:border-[#f95c4b]/40 hover:text-[#f95c4b] font-semibold h-10 px-2.5 sm:px-3.5 text-[11px] sm:text-xs transition-all duration-200 cursor-pointer"
+                        >
+                          <Link to="/internship" search={{ apply: undefined }}>
+                            Explore Tracks
+                            <FileText className="ml-1 sm:ml-1.5 size-3.5 text-[#f95c4b]" />
+                          </Link>
+                        </Button>
+                      </div>
+
+                      {/* Subtle Trust & Running Count Line */}
+                      <div className="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center gap-x-3.5 sm:gap-x-4 gap-y-2 text-slate-600 dark:text-slate-400 text-[11px] sm:text-xs font-medium">
+                        <span className="flex items-center gap-1.5">
+                          <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                          MSME (UDYAM-TN-17-0076606)
+                        </span>
+                        <span className="size-1 rounded-full bg-slate-300 dark:bg-white/20 hidden sm:inline-block" />
+                        <span className="flex items-center gap-1.5">
+                          <Award className="size-3.5 text-[#f95c4b]" />
+                          <strong className="text-[#181619] dark:text-white font-bold tabular-nums">
+                            <RunningNumber value={stats?.internshipDomainsDisplay || "25+"} />
+                          </strong>{" "}
+                          Domains
+                        </span>
+                        <span className="size-1 rounded-full bg-slate-300 dark:bg-white/20 hidden sm:inline-block" />
+                        <span className="flex items-center gap-1.5">
+                          <Users className="size-3.5 text-[#f95c4b]" />
+                          <strong className="text-[#181619] dark:text-white font-bold tabular-nums">
+                            <RunningNumber value={stats?.studentsEnrolledDisplay || "1,084+"} />
+                          </strong>{" "}
+                          Learners
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Right Column: Interactive Multi-Certificate Stage + Floating Verified Pill */}
+                    <div className="lg:col-span-6 relative flex flex-col items-center lg:items-end pb-6 sm:pb-7 min-w-0">
+                      <div className="relative w-full max-w-[550px]">
+                        {/* Interactive Credential & Domain Controls: full-width 3-col on mobile */}
+                        <div className="mb-3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2">
+                          <div
+                            role="tablist"
+                            aria-label="Preview certificate type"
+                            className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex items-center rounded-xl bg-[#faf8f2] dark:bg-white/[0.05] p-1 border border-[#f95c4b]/20 dark:border-white/10 shadow-2xs"
+                          >
+                            {CREDENTIAL_TYPE_TABS.map((tab) => {
+                              const isActive = previewCertType === tab.id;
+                              return (
+                                <button
+                                  key={tab.id}
+                                  type="button"
+                                  role="tab"
+                                  aria-selected={isActive}
+                                  onClick={() => setPreviewCertType(tab.id)}
+                                  className={`px-1.5 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap text-center truncate ${
+                                    isActive
+                                      ? "bg-[#181619] dark:bg-[#f95c4b] text-white shadow-sm"
+                                      : "text-slate-600 dark:text-slate-300 hover:text-[#181619] dark:hover:text-white"
+                                  }`}
+                                >
+                                  {tab.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-xl bg-[#faf8f2] dark:bg-white/[0.05] p-1 border border-slate-200/80 dark:border-white/10">
+                            {(Object.keys(CREDENTIAL_DOMAINS) as CredentialDomainKey[]).map((key) => {
+                              const isDomainActive = previewDomainKey === key;
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  onClick={() => setPreviewDomainKey(key)}
+                                  className={`px-1.5 sm:px-2 py-1.5 sm:py-1 rounded-lg text-[10px] sm:text-[10.5px] font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap text-center truncate ${
+                                    isDomainActive
+                                      ? "bg-white dark:bg-white/15 text-[#f95c4b] shadow-2xs border border-[#f95c4b]/25"
+                                      : "text-slate-500 dark:text-slate-400 hover:text-[#181619] dark:hover:text-white"
+                                  }`}
+                                >
+                                  {CREDENTIAL_DOMAINS[key].label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="h-2 rounded-full bg-white/10 w-3/4" />
-                        <div className="h-2 rounded-full bg-white/8 w-1/2" />
-                      </div>
-                      <div className="mt-4 pt-4 border-t border-white/10">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="size-6 rounded-full bg-emerald-400/20 flex items-center justify-center">
-                              <ShieldCheck size={12} className="text-emerald-400" />
+
+                        {/* Interactive 3D Hover Stage */}
+                        <div
+                          className="relative group"
+                          style={{ perspective: "1100px" }}
+                          onMouseMove={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            const nx = (e.clientX - rect.left) / rect.width - 0.5;
+                            const ny = (e.clientY - rect.top) / rect.height - 0.5;
+                            setCertTilt({
+                              x: Number((-ny * 7).toFixed(2)),
+                              y: Number((nx * 8).toFixed(2)),
+                            });
+                          }}
+                          onMouseLeave={() => setCertTilt({ x: 0, y: 0 })}
+                        >
+                          {/* Soft Skyrovix halo behind certificate */}
+                          <div
+                            aria-hidden="true"
+                            className="absolute -inset-2 sm:-inset-3 rounded-3xl bg-gradient-to-tr from-[#f95c4b]/20 via-[#ee9590]/15 to-[#181619]/10 blur-2xl opacity-75 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+                          />
+
+                          {/* White Skyrovix-Themed Certificate Card */}
+                          <div
+                            className="relative w-full rounded-xl sm:rounded-2xl overflow-hidden shadow-2xl border border-[#f95c4b]/25 bg-white text-[#181619] select-none flex flex-col transition-transform duration-300 ease-out"
+                            style={{
+                              aspectRatio: "1.414 / 1",
+                              transform: `rotateX(${certTilt.x}deg) rotateY(${certTilt.y}deg) translateY(${certTilt.x !== 0 || certTilt.y !== 0 ? "-3px" : "0px"})`,
+                            }}
+                          >
+                            {/* Subtle Gloss Sheen on Hover */}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-tr from-transparent via-white/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                            />
+
+                            {/* Top Coral-to-Obsidian Accent & Bottom Strip */}
+                            <div className="h-0.5 sm:h-1 w-full shrink-0 bg-gradient-to-r from-[#f95c4b] via-[#ee9590] to-[#181619]" />
+                            <div className="absolute bottom-0 inset-x-0 h-0.5 bg-[#181619]/80 pointer-events-none" />
+
+                            {/* Crisp Dual Theme Borders */}
+                            <div className="absolute inset-1.5 top-2 sm:inset-2 sm:top-3 rounded-lg sm:rounded-xl pointer-events-none border border-[#f95c4b]/25" />
+                            <div className="absolute inset-2.5 top-3 sm:inset-3.5 sm:top-4.5 rounded-md sm:rounded-lg pointer-events-none border border-[#181619]/10" />
+
+                            {/* Tilted Skyrovix Watermark */}
+                            {EMAIL_ASSETS?.skyrovixLogo && (
+                              <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+                                <img
+                                  src={EMAIL_ASSETS.skyrovixLogo}
+                                  alt=""
+                                  className="w-[44%] sm:w-[46%] max-w-[240px] object-contain opacity-[0.10] -rotate-18"
+                                />
+                              </div>
+                            )}
+
+                            <div className="relative z-10 flex-1 flex flex-col justify-between p-2.5 sm:p-5">
+                              {/* Header Logos & Center Skyrovix Wordmark */}
+                              <div className="flex items-center justify-between gap-1">
+                                <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                                  <img src={EMAIL_ASSETS?.logo || skyrovixLogo} alt="Skyrovix" className="h-4 sm:h-7 w-auto object-contain" />
+                                  <img src={vinixLogo} alt="Vinix" className="h-2.5 sm:h-4.5 w-auto object-contain" />
+                                </div>
+
+                                <div className="flex flex-col items-center text-center px-0.5 sm:px-1 min-w-0">
+                                  {EMAIL_ASSETS?.skyrovixLogo ? (
+                                    <img src={EMAIL_ASSETS.skyrovixLogo} alt="SKYROVIX" className="h-3.5 sm:h-6 w-auto object-contain" />
+                                  ) : (
+                                    <div className="text-[9px] sm:text-sm font-black tracking-[0.22em] text-[#181619] uppercase leading-none">
+                                      SKYROVIX
+                                    </div>
+                                  )}
+                                  <p className="text-[4.2px] sm:text-[6.5px] font-bold tracking-wider text-slate-700 mt-0.5 truncate max-w-full">
+                                    Skill Development &amp; Future Tech Innovations • MSME Certified
+                                  </p>
+                                  <p className="text-[3.8px] sm:text-[5.5px] text-[#f95c4b] font-semibold tracking-wide truncate max-w-full">
+                                    Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                                  <img src={yrTechLogo} alt="YR Novatech" className="h-4.5 sm:h-7.5 w-auto object-contain" />
+                                  {EMAIL_ASSETS?.msmeLogo2 && (
+                                    <img src={EMAIL_ASSETS.msmeLogo2} alt="MSME India" className="h-3 sm:h-5.5 w-auto object-contain rounded-xs" />
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Certificate Center Citation (Dynamic by Type & Domain) */}
+                              <div className="text-center my-auto py-0.5">
+                                <h3 className="text-[9px] sm:text-[15px] font-black tracking-[0.12em] sm:tracking-[0.16em] uppercase text-[#181619] leading-tight">
+                                  {activeCred.title}
+                                </h3>
+                                <p className="text-[4.5px] sm:text-[6.8px] font-bold tracking-[0.16em] sm:tracking-[0.2em] text-[#f95c4b] uppercase mt-0.5">
+                                  {activeCred.subtitle}
+                                </p>
+                                <div className="mx-auto w-10 sm:w-14 h-[1.5px] sm:h-0.5 bg-gradient-to-r from-[#f95c4b] to-[#181619] my-0.5 sm:my-1 rounded-full" />
+
+                                <p className="text-[5.5px] sm:text-[8px] italic text-slate-600">
+                                  This certificate is proudly awarded to
+                                </p>
+                                <div className="text-[11px] sm:text-lg font-black tracking-wide uppercase font-display text-[#181619] mt-0.5 leading-tight">
+                                  HARIHARAN S
+                                </div>
+                                <div className="mx-auto w-14 sm:w-24 h-[1.5px] sm:h-0.5 bg-[#f95c4b] my-0.5 sm:my-1 rounded-full" />
+
+                                {previewCertType === "completion" && (
+                                  <p className="text-[4.8px] sm:text-[7.2px] max-w-md mx-auto leading-snug sm:leading-relaxed text-slate-700 px-1.5 sm:px-2">
+                                    In recognition of outstanding performance and successful completion of the industry-oriented virtual internship program in{" "}
+                                    <span className="font-bold text-[#f95c4b]">{activeDomain.domainTitle}</span>, demonstrating technical proficiency, professional dedication, and capstone project completion.
+                                  </p>
+                                )}
+
+                                {previewCertType === "project" && (
+                                  <p className="text-[4.8px] sm:text-[7.2px] max-w-md mx-auto leading-snug sm:leading-relaxed text-slate-700 px-1.5 sm:px-2">
+                                    For designing, engineering, and delivering the evaluated project challenge{" "}
+                                    <span className="font-bold text-[#181619]">&ldquo;{activeDomain.projectTitle}&rdquo;</span> under the{" "}
+                                    <span className="font-bold text-[#f95c4b]">{activeDomain.domainTitle}</span> track, meeting all technical &amp; deployment benchmarks.
+                                  </p>
+                                )}
+
+                                {previewCertType === "skill" && (
+                                  <p className="text-[4.8px] sm:text-[7.2px] max-w-md mx-auto leading-snug sm:leading-relaxed text-slate-700 px-1.5 sm:px-2">
+                                    For demonstrating independently verified technical mastery in{" "}
+                                    <span className="font-bold text-[#f95c4b]">{activeDomain.skills}</span> within the{" "}
+                                    <span className="font-bold text-[#181619]">{activeDomain.domainTitle}</span> assessment rubric.
+                                  </p>
+                                )}
+
+                                {/* Metadata Badges Pill */}
+                                <div className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-0.5 rounded-full mt-1 sm:mt-1.5 text-[4.2px] sm:text-[6px] font-mono border bg-[#faf8f2]/90 border-[#f95c4b]/25 text-[#181619] shadow-2xs">
+                                  <span>CERT ID: <strong className="text-[#181619]">{activeCred.certCode}</strong></span>
+                                  <span className="text-slate-300">|</span>
+                                  <span>{activeCred.metaRightLabel}: <strong className="text-[#f95c4b]">{activeCred.metaRightValue}</strong></span>
+                                  <span className="text-slate-300">|</span>
+                                  <span>STATUS: <strong className="text-emerald-700">{activeCred.statusText}</strong></span>
+                                </div>
+                              </div>
+
+                              {/* 4-Column Bottom: Founder Sig + Seal + QR + Co-Founder Sig */}
+                              <div className="grid grid-cols-4 items-end gap-0.5 sm:gap-1 pt-0.5">
+                                <div className="text-center">
+                                  {EMAIL_ASSETS?.sigFounder && (
+                                    <img src={EMAIL_ASSETS.sigFounder} alt="Founder Sign" className="h-3 sm:h-5.5 mx-auto object-contain" />
+                                  )}
+                                  <div className="w-9 sm:w-14 h-px mx-auto my-0.5 bg-[#f95c4b]/60" />
+                                  <p className="font-bold text-[4.5px] sm:text-[7px] text-[#181619] leading-tight truncate">{COMPANY.founder.name}</p>
+                                  <p className="text-[3.8px] sm:text-[5.5px] text-[#f95c4b] font-bold leading-tight truncate">{COMPANY.founder.title}</p>
+                                </div>
+
+                                <div className="text-center">
+                                  {EMAIL_ASSETS?.seal && (
+                                    <img src={EMAIL_ASSETS.seal} alt="Official Seal" className="size-3.5 sm:size-6 mx-auto object-contain" />
+                                  )}
+                                  <p className="font-bold text-[4px] sm:text-[6.2px] text-slate-600 leading-tight mt-0.5 truncate">Official Seal</p>
+                                  <p className="text-[3.6px] sm:text-[5.2px] text-[#f95c4b] font-semibold leading-tight truncate">SKYROVIX</p>
+                                </div>
+
+                                <div className="text-center">
+                                  <div className="p-0.5 inline-block rounded bg-white border border-slate-200">
+                                    <QRCodeSVG value={`https://skyrovix.in/verify-certificate?sample=${activeDomain.verifySlug}`} size={16} />
+                                  </div>
+                                  <p className="font-bold text-[4px] sm:text-[6.2px] text-slate-600 leading-tight truncate">Digitally Verified</p>
+                                  <p className="text-[3.6px] sm:text-[5.2px] text-slate-500 font-mono leading-tight truncate">Scan QR</p>
+                                </div>
+
+                                <div className="text-center">
+                                  {EMAIL_ASSETS?.sigCofounder && (
+                                    <img src={EMAIL_ASSETS.sigCofounder} alt="Co-Founder Sign" className="h-3 sm:h-5.5 mx-auto object-contain" />
+                                  )}
+                                  <div className="w-9 sm:w-14 h-px mx-auto my-0.5 bg-[#f95c4b]/60" />
+                                  <p className="font-bold text-[4.5px] sm:text-[7px] text-[#181619] leading-tight truncate">{COMPANY.cofounder.name}</p>
+                                  <p className="text-[3.8px] sm:text-[5.5px] text-[#f95c4b] font-bold leading-tight truncate">{COMPANY.cofounder.title}</p>
+                                </div>
+                              </div>
+
+                              {/* Security Footer */}
+                              <div className="flex items-center justify-between text-[3.8px] sm:text-[5.5px] text-slate-500 pt-0.5 sm:pt-1 border-t border-slate-200 mt-0.5 sm:mt-1 gap-1 sm:gap-2">
+                                <span className="truncate">Digitally verifiable credential issued by SKYROVIX (Ministry of MSME, Govt. of India).</span>
+                                <span className="shrink-0">Verify: <span className="text-[#f95c4b] font-bold">skyrovix.in/verify-certificate</span></span>
+                              </div>
                             </div>
-                            <span className="text-white/50 text-xs">Verified</span>
                           </div>
-                          <div className="flex -space-x-1">
-                            <div className="size-5 rounded-full bg-white/15 border border-white/10" />
-                            <div className="size-5 rounded-full bg-white/10 border border-white/10" />
-                            <div className="size-5 rounded-full bg-white/8 border border-white/10" />
+
+                          {/* Interactive Hint on Bottom Left */}
+                          <div className="mt-2 sm:mt-2.5 flex items-center justify-between px-1">
+                            <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              Tap tabs above to switch preview
+                            </span>
                           </div>
+
+                          {/* Floating Bottom-Right Verified & Valid Pill positioned cleanly below the certificate */}
+                          <Link
+                            to="/verify-certificate"
+                            className="animate-float-badge-2 absolute -bottom-4 sm:-bottom-6 right-1.5 sm:right-3 bg-white text-[#181619] rounded-xl border border-[#f95c4b]/25 shadow-xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2 sm:gap-2.5 z-20 hover:border-[#f95c4b] hover:shadow-2xl transition-all duration-200"
+                          >
+                            <div className="size-6 sm:size-7.5 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                              <ShieldCheck className="size-3.5 sm:size-4" />
+                            </div>
+                            <div className="leading-tight">
+                              <p className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-slate-400">
+                                {activeCred.certCode}
+                              </p>
+                              <p className="text-[10.5px] sm:text-xs font-extrabold text-[#181619]">
+                                Verified &amp; Valid
+                              </p>
+                            </div>
+                          </Link>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
           </Reveal>
         </div>
       </section>
@@ -1105,74 +2220,132 @@ const AVATAR_PALETTE = [
   { bg: "#ffe4e6", text: "#be123c" },
 ];
 
-function MarqueeCard({ item }: { item: MarqueeItem }) {
-  const initials = item.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
-  const p = AVATAR_PALETTE[item.name.charCodeAt(0) % AVATAR_PALETTE.length];
+function ReviewShowcaseCard({
+  item,
+  className = "",
+}: {
+  item: MarqueeItem;
+  className?: string;
+}) {
+  const initials =
+    item.name
+      .split(" ")
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2) || "SX";
+  const p = AVATAR_PALETTE[(item.name.charCodeAt(0) || 0) % AVATAR_PALETTE.length];
 
   return (
-    <div className="relative flex-shrink-0 w-full sm:w-[350px] mx-2 sm:mx-3 select-none rounded-2xl bg-white dark:bg-[#201d22] flex flex-col overflow-hidden shadow-[0_8px_30px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_-6px_rgba(0,0,0,0.3)] border border-border/30">
-      {/* Glass accent bar */}
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-400 via-indigo-500 to-purple-500" />
+    <div
+      className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#201d22] shadow-xs hover:shadow-xl hover:border-[#f95c4b]/35 transition-all duration-300 select-none ${className}`}
+    >
+      {/* Skyrovix Coral-to-Obsidian Top Accent */}
+      <div className="h-1 w-full shrink-0 bg-gradient-to-r from-[#f95c4b] via-[#ee9590] to-[#181619]" />
 
-      {/* Decorative quote */}
-      <div className="absolute -top-1 right-3 text-[56px] font-serif leading-none text-blue-100 dark:text-blue-900/30 select-none">"</div>
+      {/* Subtle Top-Right Pastel Corner Accent */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-9 -right-9 size-24 rounded-full bg-[#f95c4b]/[0.07] dark:bg-[#f95c4b]/10 transition-transform duration-500 group-hover:scale-110"
+      />
 
-      <div className="p-4 sm:p-5 flex flex-col flex-1">
-        {/* Stars + verified */}
-        <div className="flex items-center justify-between mb-3 mt-1">
-          <div className="flex gap-0.5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Star key={i} size={13} fill={i < item.rating ? "#f59e0b" : "#e5e7eb"} color={i < item.rating ? "#f59e0b" : "#e5e7eb"} />
-            ))}
+      <div className="relative z-10 p-5 flex flex-col flex-1 justify-between">
+        <div>
+          {/* Stars + Verified Pill */}
+          <div className="flex items-center justify-between gap-2 mb-3.5">
+            <div className="flex items-center gap-1.5">
+              <div className="flex gap-0.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star
+                    key={i}
+                    size={13}
+                    fill={i < item.rating ? "#f59e0b" : "#e5e7eb"}
+                    color={i < item.rating ? "#f59e0b" : "#e5e7eb"}
+                  />
+                ))}
+              </div>
+              <span className="text-[11px] font-bold text-[#181619] dark:text-slate-200 tabular-nums">
+                {item.rating}.0
+              </span>
+            </div>
+
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-0.5 border border-emerald-200 dark:border-emerald-800 shrink-0">
+              <CheckCircle2 className="size-3" />
+              Verified
+            </span>
           </div>
-          <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2 py-0.5 border border-emerald-300/60 dark:border-emerald-800 shrink-0">
-            ✓ Verified
-          </span>
+
+          {/* Review Text */}
+          <p className="text-[13px] leading-[1.7] text-slate-700 dark:text-slate-300 line-clamp-4 font-medium">
+            &ldquo;{item.content}&rdquo;
+          </p>
         </div>
 
-        {/* Review text */}
-        <p className="flex-1 text-[13px] leading-[1.8] text-slate-700 dark:text-slate-300 relative z-10 line-clamp-4">
-          "{item.content}"
-        </p>
+        {/* Author Footer */}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 dark:border-white/10 pt-3.5 mt-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="grid size-9 shrink-0 place-items-center rounded-xl text-xs font-extrabold shadow-xs"
+              style={{ background: p.bg, color: p.text }}
+            >
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold text-[#181619] dark:text-white text-[13px] leading-tight truncate">
+                {item.name}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate mt-0.5">
+                {item.role}
+              </p>
+            </div>
+          </div>
 
-        {/* Author */}
-        <div className="flex items-center gap-3 border-t border-border/20 pt-3.5 mt-4">
-          <div
-            className="grid size-9 shrink-0 place-items-center rounded-xl text-xs font-bold shadow-sm ring-2 ring-white dark:ring-[#0f172a]"
-            style={{ background: p.bg, color: p.text }}
-          >
-            {initials}
-          </div>
-          <div className="min-w-0">
-            <p className="font-semibold text-gray-900 dark:text-white text-[13px] leading-tight truncate">{item.name}</p>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium truncate mt-0.5">{item.role}</p>
-          </div>
+          <span className="text-[10px] font-semibold text-[#f95c4b] bg-[#f95c4b]/10 px-2 py-0.5 rounded-md shrink-0">
+            Skyrovix
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-function ReviewsMarquee() {
-  const { data: liveReviews = [] } = useRecentReviews(20);
+function isShowcaseQualityReview(r: { rating: number; content?: string | null }) {
+  const txt = (r.content ?? "").trim();
+  if (r.rating < 4) return false;
+  if (txt.length < 25) return false;
+  if (/^\.{2,}$/.test(txt)) return false;
+  if (!/[a-zA-Z]{3,}/.test(txt)) return false;
+  return true;
+}
 
-  const allItems: MarqueeItem[] = [
-    ...liveReviews.map((r) => ({
+function ReviewsMarquee() {
+  const { data: liveReviews = [] } = useRecentReviews(24);
+
+  const curatedLive: MarqueeItem[] = liveReviews
+    .filter(isShowcaseQualityReview)
+    .map((r) => ({
       id: r.id,
       rating: r.rating,
-      content: r.content,
-      name: r.profiles?.full_name ?? "Anonymous",
-      role: r.target_type === "internship" ? "Internship" : "Course",
-    })),
-    ...STATIC_REVIEWS,
+      content: r.content.trim(),
+      name: r.profiles?.full_name?.trim() || "Verified Intern",
+      role: r.target_type === "internship" ? "Internship Track" : "Course Track",
+    }));
+
+  const seenContent = new Set(curatedLive.map((c) => c.content.toLowerCase()));
+  const allItems: MarqueeItem[] = [
+    ...curatedLive,
+    ...STATIC_REVIEWS.filter((s) => !seenContent.has(s.content.toLowerCase())),
   ];
 
   const mid = Math.ceil(allItems.length / 2);
-  const row1 = [...allItems.slice(0, mid), ...allItems.slice(0, mid)];
-  const row2 = [...allItems.slice(mid), ...allItems.slice(mid)];
+  const firstHalf = allItems.slice(0, mid);
+  const secondHalf = allItems.slice(mid);
+  const row1 = [...firstHalf, ...firstHalf];
+  const row2 = [...(secondHalf.length > 0 ? secondHalf : firstHalf), ...(secondHalf.length > 0 ? secondHalf : firstHalf)];
 
-  const duration1 = row1.length * 5;
-  const duration2 = row2.length * 5;
+  const duration1 = Math.max(28, row1.length * 4.5);
+  const duration2 = Math.max(30, row2.length * 4.5);
 
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1191,23 +2364,22 @@ function ReviewsMarquee() {
     return () => el.removeEventListener("scroll", onScroll);
   }, [allItems.length]);
 
-  // Auto-advance carousel
+  // Auto-advance carousel on mobile
   useEffect(() => {
     if (allItems.length <= 1) return;
-    const start = () => {
-      autoTimer.current = setInterval(() => {
-        if (autoPaused.current) return;
-        const el = scrollRef.current;
-        if (!el) return;
-        const next = (activeIdx + 1) % allItems.length;
-        el.scrollTo({ left: el.clientWidth * next, behavior: "smooth" });
-      }, 4000);
+    autoTimer.current = setInterval(() => {
+      if (autoPaused.current) return;
+      const el = scrollRef.current;
+      if (!el) return;
+      const next = (activeIdx + 1) % allItems.length;
+      el.scrollTo({ left: el.clientWidth * next, behavior: "smooth" });
+    }, 4500);
+    return () => {
+      if (autoTimer.current) clearInterval(autoTimer.current);
     };
-    start();
-    return () => { if (autoTimer.current) clearInterval(autoTimer.current); };
   }, [activeIdx, allItems.length]);
 
-  // Pause on user interaction, resume after 6s idle
+  // Pause on touch/scroll, resume after idle
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -1215,7 +2387,9 @@ function ReviewsMarquee() {
     const pause = () => {
       autoPaused.current = true;
       clearTimeout(resumeTimeout);
-      resumeTimeout = setTimeout(() => { autoPaused.current = false; }, 6000);
+      resumeTimeout = setTimeout(() => {
+        autoPaused.current = false;
+      }, 6000);
     };
     el.addEventListener("touchstart", pause, { passive: true });
     el.addEventListener("scroll", pause, { passive: true });
@@ -1227,19 +2401,18 @@ function ReviewsMarquee() {
   }, []);
 
   return (
-    <div className="relative mt-6 py-1">
-      {/* Mobile: modern vertical-style snap carousel */}
+    <div className="relative mt-2 py-1">
+      {/* Mobile: clean snap carousel */}
       <div className="sm:hidden px-4">
-        <div ref={scrollRef} className="flex snap-x snap-mandatory gap-0 overflow-x-auto scroll-smooth pb-6">
-          {allItems.map((item, i) => (
+        <div ref={scrollRef} className="flex snap-x snap-mandatory gap-0 overflow-x-auto scroll-smooth pb-5">
+          {allItems.slice(0, 10).map((item, i) => (
             <div key={`m-${item.id}-${i}`} className="snap-center shrink-0 w-full px-1">
-              <MobileReviewCard item={item} />
+              <ReviewShowcaseCard item={item} className="h-full" />
             </div>
           ))}
         </div>
-        {/* Dots */}
         <div className="flex items-center justify-center gap-1.5">
-          {allItems.map((_, i) => (
+          {allItems.slice(0, 10).map((_, i) => (
             <button
               key={i}
               type="button"
@@ -1247,12 +2420,12 @@ function ReviewsMarquee() {
                 const el = scrollRef.current;
                 if (el) el.scrollTo({ left: el.clientWidth * i, behavior: "smooth" });
               }}
-              className="min-h-[28px] min-w-[24px] inline-flex items-center justify-center p-1 cursor-pointer focus-visible:outline-none"
+              className="min-h-[28px] min-w-[20px] inline-flex items-center justify-center p-1 cursor-pointer focus-visible:outline-none"
               aria-label={`Go to review ${i + 1}`}
             >
               <span
                 className={`h-1.5 rounded-full transition-all duration-300 block ${
-                  i === activeIdx ? "w-6 bg-[#f95c4b]" : "w-1.5 bg-gray-400 dark:bg-white/30"
+                  i === activeIdx % Math.min(allItems.length, 10) ? "w-6 bg-[#f95c4b]" : "w-1.5 bg-slate-300 dark:bg-white/30"
                 }`}
               />
             </button>
@@ -1260,78 +2433,47 @@ function ReviewsMarquee() {
         </div>
       </div>
 
-      {/* Desktop: animated marquee rows */}
-      <div className="hidden sm:block">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-[#f8fafc] dark:from-[#020617] to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-[#f8fafc] dark:from-[#020617] to-transparent" />
-        <div className="space-y-4 overflow-hidden">
-          <div className="flex items-stretch" style={{ animation: `marquee-left ${duration1}s linear infinite` }}>
-            {row1.map((item, i) => <MarqueeCard key={`r1-${item.id}-${i}`} item={item} />)}
+      {/* Desktop: counter-scrolling dual marquee with background-matched fade edges */}
+      <div className="hidden sm:block relative">
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 md:w-32 bg-gradient-to-r from-background to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 md:w-32 bg-gradient-to-l from-background to-transparent" />
+        <div className="space-y-5 overflow-hidden py-1">
+          <div className="marquee-track flex w-max items-stretch" style={{ animation: `reviews-marquee-left ${duration1}s linear infinite` }}>
+            {row1.map((item, i) => (
+              <ReviewShowcaseCard
+                key={`r1-${item.id}-${i}`}
+                item={item}
+                className="w-[350px] shrink-0 mx-2.5"
+              />
+            ))}
           </div>
-          <div className="flex items-stretch" style={{ animation: `marquee-right ${duration2}s linear infinite` }}>
-            {row2.map((item, i) => <MarqueeCard key={`r2-${item.id}-${i}`} item={item} />)}
+          <div className="marquee-track flex w-max items-stretch" style={{ animation: `reviews-marquee-right ${duration2}s linear infinite` }}>
+            {row2.map((item, i) => (
+              <ReviewShowcaseCard
+                key={`r2-${item.id}-${i}`}
+                item={item}
+                className="w-[350px] shrink-0 mx-2.5"
+              />
+            ))}
           </div>
         </div>
+        <p className="mt-5 text-center text-[11px] font-medium text-muted-foreground">
+          Showing top verified reviews • Hover any card to pause
+        </p>
       </div>
 
       <style>{`
-        @keyframes marquee-left {
+        @keyframes reviews-marquee-left {
           0%   { transform: translateX(0); }
           100% { transform: translateX(-50%); }
         }
-        @keyframes marquee-right {
+        @keyframes reviews-marquee-right {
           0%   { transform: translateX(-50%); }
           100% { transform: translateX(0); }
         }
-        .flex:hover { animation-play-state: paused; }
+        .marquee-track:hover { animation-play-state: paused; }
         .snap-x::-webkit-scrollbar { display: none; }
       `}</style>
-    </div>
-  );
-}
-
-function MobileReviewCard({ item }: { item: MarqueeItem }) {
-  const initials = item.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
-  const p = AVATAR_PALETTE[item.name.charCodeAt(0) % AVATAR_PALETTE.length];
-
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-border/30 bg-white dark:bg-[#201d22] p-5 shadow-[0_8px_30px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_-6px_rgba(0,0,0,0.3)]">
-      {/* Glass accent bar */}
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-400 via-indigo-500 to-purple-500" />
-
-      {/* Decorative quote */}
-      <div className="absolute -top-1 right-3 text-[56px] font-serif leading-none text-blue-100 dark:text-blue-900/30 select-none">"</div>
-
-      {/* Stars + rating row */}
-      <div className="flex items-center justify-between mb-3 mt-1">
-        <div className="flex gap-0.5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Star key={i} size={13} fill={i < item.rating ? "#f59e0b" : "#e5e7eb"} color={i < item.rating ? "#f59e0b" : "#e5e7eb"} />
-          ))}
-        </div>
-        <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2 py-0.5 border border-emerald-300/60 dark:border-emerald-800 shrink-0">
-          ✓ Verified
-        </span>
-      </div>
-
-      {/* Review text */}
-      <p className="text-[13px] leading-[1.8] text-slate-700 dark:text-slate-300 mb-4 relative z-10 line-clamp-4">
-        "{item.content}"
-      </p>
-
-      {/* Author */}
-      <div className="flex items-center gap-3 border-t border-border/20 pt-3.5">
-        <div
-          className="grid size-9 shrink-0 place-items-center rounded-xl text-xs font-bold shadow-sm ring-2 ring-white dark:ring-[#0f172a]"
-          style={{ background: p.bg, color: p.text }}
-        >
-          {initials}
-        </div>
-        <div className="min-w-0">
-          <p className="font-semibold text-gray-900 dark:text-white text-[13px] leading-tight">{item.name}</p>
-          <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium truncate mt-0.5">{item.role}</p>
-        </div>
-      </div>
     </div>
   );
 }

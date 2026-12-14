@@ -6,10 +6,12 @@ const outPath = path.resolve("src/lib/email-assets.ts");
 
 const images = [
   { key: "logo", file: "sk-logo-transparent.png", mime: "image/png" },
+  { key: "skyrovixLogo", file: "skyrovix-logo-transparent.png", mime: "image/png" },
   { key: "logoWhite", file: "sk-logo-white.png", mime: "image/png" },
   { key: "topNavLogo", file: "top nav bar logo.png", mime: "image/png" },
   { key: "seal", file: "seal-transparent.png", mime: "image/png" },
   { key: "msme", file: "msme-transparent.png", mime: "image/png" },
+  { key: "msmeLogo2", file: "msme-logo2.jpeg", mime: "image/jpeg" },
   { key: "sigFounder", file: "sig-hari-transparent.png", mime: "image/png" },
   { key: "sigCofounder", file: "sig-mahesh-transparent.png", mime: "image/png" },
   { key: "yrTech", file: "yr-tech logo.png", mime: "image/png" },
@@ -21,8 +23,8 @@ lines.push("export const EMAIL_ASSETS: Record<string, string> = {");
 for (const img of images) {
   const filePath = path.join(assetsDir, img.file);
   if (!fs.existsSync(filePath)) {
-    console.error(`[generate-email-assets] MISSING: ${filePath}`);
-    process.exit(1);
+    console.warn(`[generate-email-assets] Skipping missing optional asset: ${filePath}`);
+    continue;
   }
   const buffer = fs.readFileSync(filePath);
   const b64 = buffer.toString("base64");

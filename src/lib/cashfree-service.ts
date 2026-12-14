@@ -187,16 +187,32 @@ export const createPaymentOrderServer = createServerFn({ method: "POST" })
           if (discountAmount > calculatedAmount) discountAmount = calculatedAmount;
           calculatedAmount = Math.max(0, calculatedAmount - discountAmount);
         } else {
-          const evalRes = await evaluateCheckoutDiscountServer({
+          const { validateAccountJoinOfferServer } = await import("./account-join-offers.server");
+          const joinOfferRes = await validateAccountJoinOfferServer({
             code: couponCode.trim(),
-            loyaltyTierId,
             userId,
+            applicationId,
             target: "certificate",
             originalAmount: calculatedAmount,
           });
-          if (evalRes.valid && evalRes.discountAmount > 0) {
-            discountAmount = evalRes.discountAmount;
-            calculatedAmount = evalRes.finalAmount;
+          if (joinOfferRes.matched) {
+            if (!joinOfferRes.valid) {
+              throw new Error(joinOfferRes.error || "Invalid joining offer code");
+            }
+            discountAmount = joinOfferRes.discountAmount || 0;
+            calculatedAmount = joinOfferRes.finalAmount ?? calculatedAmount;
+          } else {
+            const evalRes = await evaluateCheckoutDiscountServer({
+              code: couponCode.trim(),
+              loyaltyTierId,
+              userId,
+              target: "certificate",
+              originalAmount: calculatedAmount,
+            });
+            if (evalRes.valid && evalRes.discountAmount > 0) {
+              discountAmount = evalRes.discountAmount;
+              calculatedAmount = evalRes.finalAmount;
+            }
           }
         }
       } else if (loyaltyTierId && userId) {
@@ -615,6 +631,12 @@ export const verifyPaymentOrderServer = createServerFn({ method: "POST" })
              WHERE id = $1`,
             [applicationId]
           );
+
+          const { markAccountJoinOfferRedeemedTx } = await import("./account-join-offers.server");
+          await markAccountJoinOfferRedeemedTx(client, {
+            userId: existingOrder.user_id,
+            applicationId,
+          });
 
           // 3. Add / update legacy payment_records for admin verification transparency
           await client.query(

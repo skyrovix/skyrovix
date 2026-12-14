@@ -780,3 +780,171 @@ Note: This is an automated notification from Skyrovix. Please do not reply direc
   return sendEmail({ data: payload });
 }
 
+/**
+ * Skyrovix-branded HTML email for Account-Only students inviting them
+ * to join their first internship with an exclusive 50% OFF Certificate Fee offer.
+ */
+export function getAccountJoinOfferEmailHtml(params: {
+  studentName: string;
+  offerCode: string;
+  discountPct: number;
+  expiresAt?: string | null;
+  customMessage?: string;
+  joinUrl?: string;
+}): string {
+  const { studentName, offerCode, discountPct, expiresAt, customMessage } = params;
+  const joinUrl = params.joinUrl || `https://www.skyrovix.in/internship?offer=${encodeURIComponent(offerCode)}`;
+  const expiryText = expiresAt
+    ? `Valid until ${new Date(expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+    : "Limited-time Registered Account Offer";
+
+  const introText =
+    customMessage?.trim() ||
+    "We noticed you registered your Skyrovix student account earlier — now take the next step by applying for your first real-world virtual internship and enjoy an exclusive discount on your verified Certificate Fee upon completion.";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exclusive ${discountPct}% OFF Certificate Fee — Join Skyrovix Internship</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #faf8f2; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #181619;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #faf8f2; padding: 32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 620px; background-color: #ffffff; border-radius: 18px; overflow: hidden; border: 1px solid #f1d8d1; box-shadow: 0 12px 30px -10px rgba(24, 22, 25, 0.12);">
+          <tr>
+            <td style="height: 6px; background: linear-gradient(90deg, #f95c4b 0%, #ee9590 55%, #181619 100%);"></td>
+          </tr>
+          <tr>
+            <td style="background-color: #181619; padding: 26px 28px; text-align: left;">
+              <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #ee9590;">
+                SKYROVIX • EXCLUSIVE JOINING OFFER
+              </div>
+              <h1 style="margin: 8px 0 0; font-size: 24px; line-height: 1.25; font-weight: 800; color: #ffffff;">
+                Unlock <span style="color: #f95c4b;">${discountPct}% OFF</span> Your Certificate Fee!
+              </h1>
+              <p style="margin: 8px 0 0; font-size: 13px; color: #d4d4d8;">
+                Reserved exclusively for registered Skyrovix accounts starting their first internship
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 28px;">
+              <p style="margin: 0 0 14px; font-size: 15px; font-weight: 600; color: #181619;">
+                Hi ${studentName},
+              </p>
+              <p style="margin: 0 0 22px; font-size: 14px; line-height: 1.65; color: #475569;">
+                ${introText}
+              </p>
+
+              <!-- Personal Exclusive Offer Card -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #faf8f2; border: 1.5px dashed #f95c4b; border-radius: 14px; margin-bottom: 22px;">
+                <tr>
+                  <td style="padding: 20px; text-align: center;">
+                    <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #f95c4b;">
+                      YOUR PERSONAL ACCOUNT-LOCKED CODE
+                    </div>
+                    <div style="margin: 10px auto; display: inline-block; padding: 10px 22px; background-color: #181619; color: #ffffff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; font-weight: 900; letter-spacing: 0.12em; border-radius: 10px;">
+                      ${offerCode}
+                    </div>
+                    <div style="margin-top: 8px; font-size: 13px; font-weight: 700; color: #181619;">
+                      ${discountPct}% OFF on Internship Certificate Fee • ${expiryText}
+                    </div>
+                    <div style="margin-top: 4px; font-size: 11px; color: #64748b;">
+                      Exclusive to your Skyrovix account • Zero upfront application fee
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin: 0 0 10px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #181619;">
+                What you get when you join today:
+              </p>
+              <ul style="margin: 0 0 24px; padding-left: 18px; font-size: 13.5px; line-height: 1.7; color: #334155;">
+                <li>Instant Internship Offer Letter &amp; Digital Student ID Card</li>
+                <li>25+ Industry Domains (Full Stack, AI/ML, Python, UI/UX, Cyber Security &amp; more)</li>
+                <li>Real-world GitHub projects reviewed by Skyrovix mentors</li>
+                <li>MSME-verified Certificate of Completion + QR Verification at <strong>${discountPct}% OFF</strong></li>
+              </ul>
+
+              <div style="text-align: center; margin: 26px 0 8px;">
+                <a href="${joinUrl}" style="display: inline-block; background-color: #f95c4b; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; padding: 14px 28px; border-radius: 12px;">
+                  Join Internship &amp; Claim ${discountPct}% OFF &rarr;
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 18px 28px; background-color: #faf8f2; border-top: 1px solid #e5e7eb; font-size: 11.5px; color: #64748b; text-align: center;">
+              Issued by Skyrovix (Ministry of MSME, Govt. of India — UDYAM-TN-17-0076606)<br/>
+              www.skyrovix.in • Offer code is valid once per account before your first internship completion.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export async function sendAccountJoinOfferEmail(params: {
+  to: string;
+  studentName: string;
+  studentId: string;
+  offerCode: string;
+  discountPct: number;
+  expiresAt?: string | null;
+  customSubject?: string;
+  customMessage?: string;
+  joinUrl?: string;
+}) {
+  const joinUrl = params.joinUrl || `https://www.skyrovix.in/internship?offer=${encodeURIComponent(params.offerCode)}`;
+  const subject =
+    params.customSubject?.trim() ||
+    `Exclusive ${params.discountPct}% OFF Certificate Fee — Start Your Skyrovix Internship Today!`;
+
+  const body = `Hi ${params.studentName},
+
+You have already opened your Skyrovix account — now launch your first virtual internship and unlock an exclusive ${params.discountPct}% OFF discount on your official Certificate Fee!
+
+YOUR PERSONAL JOINING OFFER CODE: ${params.offerCode}
+Discount: ${params.discountPct}% OFF Certificate Fee
+${params.expiresAt ? `Valid Until: ${new Date(params.expiresAt).toLocaleDateString("en-IN")}` : "Limited Time Welcome Offer"}
+
+Join Internship Now: ${joinUrl}
+
+Note: This offer code is locked exclusively to your registered Skyrovix account (${params.to}). Zero upfront application fee!
+
+Warm Regards,
+Hariharan S
+Founder & CEO, Skyrovix
+www.skyrovix.in`;
+
+  const html = getAccountJoinOfferEmailHtml({
+    studentName: params.studentName,
+    offerCode: params.offerCode,
+    discountPct: params.discountPct,
+    expiresAt: params.expiresAt,
+    customMessage: params.customMessage,
+    joinUrl,
+  });
+
+  return sendEmail({
+    data: {
+      to: params.to,
+      studentName: params.studentName,
+      studentId: params.studentId,
+      documentType: "offer_coupon",
+      subject,
+      body,
+      html,
+      referenceId: params.offerCode,
+    },
+  });
+}
+

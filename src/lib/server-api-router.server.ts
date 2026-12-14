@@ -84,6 +84,8 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
       }
 
       const candidateRoots = [
+        ...(process.env.UPLOAD_DIR ? [path.resolve(process.env.UPLOAD_DIR)] : []),
+        "/opt/skyrovix-sites/shared-uploads",
         path.resolve(process.cwd(), "public", "uploads"),
         path.resolve(process.cwd(), ".output", "public", "uploads"),
       ];

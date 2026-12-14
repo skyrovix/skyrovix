@@ -383,6 +383,93 @@ function AboutPage() {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
+          INSPIRATION BEHIND SKYROVIX — THIRANEX
+      ───────────────────────────────────────────────────────────── */}
+      <section className="py-14 sm:py-20 bg-white dark:bg-[#141316]">
+        <div className="mx-auto max-w-6xl px-4">
+          <Reveal>
+            <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f95c4b]/20 bg-[#f95c4b]/10 px-3 py-1 text-xs font-bold tracking-widest text-[#f95c4b] dark:text-[#ee9590] uppercase mb-3">
+                <Sparkles className="size-3.5" /> Where It All Began
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
+                The Inspiration Behind <span className="brand-text">Skyrovix – Thiranex</span>
+              </h2>
+            </div>
+          </Reveal>
+
+          <div className="grid gap-8 lg:grid-cols-12 items-center">
+            {/* Thiranex Brand Tribute Card */}
+            <FadeUp delay={0.05} className="lg:col-span-5">
+              <div className="relative overflow-hidden rounded-3xl border border-[#f95c4b]/20 bg-gradient-to-br from-[#faf8f2] via-white to-[#fff5f3] dark:from-[#201d22] dark:via-[#1b181d] dark:to-[#181619] p-7 sm:p-8 shadow-sm">
+                <div className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-[#f95c4b]/10 blur-2xl" />
+                <div className="relative z-10 flex flex-col items-center text-center space-y-5">
+                  <div className="w-full rounded-2xl bg-white border border-slate-200/80 p-6 shadow-2xs flex items-center justify-center">
+                    <img
+                      src="/images/thiranex-logo.png"
+                      alt="Thiranex Logo"
+                      className="h-20 sm:h-24 w-auto object-contain"
+                      loading="lazy"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f95c4b]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#f95c4b]">
+                      First Internship Milestone
+                    </span>
+                    <p className="text-sm font-semibold text-foreground leading-relaxed">
+                      A special thank you to <strong>Thiranex</strong> for being part of the beginning of this journey.
+                    </p>
+                  </div>
+
+                  <div className="w-full pt-4 border-t border-[#f95c4b]/15">
+                    <p className="text-xs sm:text-sm font-extrabold italic text-[#181619] dark:text-white">
+                      “Every big vision starts somewhere.”
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </FadeUp>
+
+            {/* Story Narrative */}
+            <FadeUp delay={0.12} className="lg:col-span-7">
+              <div className="rounded-3xl border border-[#e5e7eb] dark:border-white/10 bg-[#faf8f2]/70 dark:bg-[#201d22]/90 p-6 sm:p-8 space-y-4 text-sm sm:text-base text-muted-foreground leading-relaxed shadow-sm">
+                <p className="text-base sm:text-lg font-extrabold text-foreground">
+                  Every journey has a beginning.
+                </p>
+
+                <p>
+                  My journey into the professional world started when I joined{" "}
+                  <strong className="font-bold text-foreground">Thiranex</strong> for my first internship experience.
+                </p>
+
+                <p>
+                  That experience gave me inspiration and helped me understand the importance of practical learning, real-world projects, and opportunities for students to grow beyond the classroom.
+                </p>
+
+                <blockquote className="rounded-2xl border-l-4 border-[#f95c4b] bg-white dark:bg-[#181619] px-5 py-4 text-foreground font-medium italic shadow-2xs">
+                  “It planted an idea in my mind — what if I could build a platform that provides students with meaningful learning experiences and opportunities?”
+                </blockquote>
+
+                <p className="font-bold text-[#f95c4b] text-base">
+                  That thought eventually became Skyrovix.
+                </p>
+
+                <p>
+                  Skyrovix is built with a vision to help students gain practical experience, develop real-world skills, and become confident in their careers.
+                </p>
+
+                <div className="pt-2 border-t border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-foreground">
+                  <span>A special thank you to Thiranex for being part of the beginning of this journey.</span>
+                  <span className="text-[#f95c4b] font-bold shrink-0">Every big vision starts somewhere.</span>
+                </div>
+              </div>
+            </FadeUp>
+          </div>
+        </div>
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
           04. FOUNDER STORY & CO-FOUNDER STORY
       ───────────────────────────────────────────────────────────── */}
       <FounderStorySection />

@@ -85,16 +85,16 @@ function ContactPage() {
       />
       <Navbar />
       <AuroraBackground>
-        <section className="relative pb-6 sm:pb-10 pt-20 sm:pt-24 md:pt-28">
+        <section className="relative pb-10 sm:pb-14 pt-28 sm:pt-32 md:pt-36">
           <div className="mx-auto max-w-5xl px-4">
             <FadeUp className="text-center">
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/20 bg-[#f95c4b]/10 px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs font-bold text-[#f95c4b] dark:text-[#ee9590] shadow-sm backdrop-blur">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-white/90 dark:bg-[#201d22]/90 px-3.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#f95c4b] dark:text-[#ee9590] shadow-sm backdrop-blur">
                 <Sparkles className="size-3 sm:size-3.5" /> Get in Touch
               </div>
-              <h1 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1]">
+              <h1 className="font-display text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.1] text-[#181619] dark:text-white">
                 Talk to <span className="brand-text">Skyrovix</span>.
               </h1>
-              <p className="mt-5 mx-auto max-w-2xl text-sm sm:text-base text-muted-foreground">
+              <p className="mt-4 sm:mt-5 mx-auto max-w-2xl text-sm sm:text-base text-slate-600 dark:text-slate-300 font-medium">
                 Questions about your internship, certificate verification, or partnerships? Send
                 us a message and our team will get back within 1–2 business days.
               </p>

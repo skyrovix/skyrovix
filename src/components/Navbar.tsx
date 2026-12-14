@@ -392,15 +392,27 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                       }}
                       className={linkClass}
                     >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="navbar-hover-pill"
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-full bg-[#f95c4b]/[0.08] dark:bg-white/[0.08] -z-10"
+                          transition={{
+                            type: "spring",
+                            stiffness: 460,
+                            damping: 34,
+                          }}
+                        />
+                      )}
                       <span>{n.label}</span>
                       {isSelected && (
                         <motion.span
                           layoutId="navbar-hover-dot"
-                          className="absolute bottom-0 size-[5px] rounded-full bg-[#181619] dark:bg-white"
+                          className="absolute bottom-0 size-[5px] rounded-full bg-[#f95c4b] dark:bg-white"
                           transition={{
                             type: "spring",
-                            stiffness: 420,
-                            damping: 30,
+                            stiffness: 460,
+                            damping: 34,
                           }}
                         />
                       )}
@@ -412,15 +424,27 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                       activeOptions={{ exact: n.to === "/" }}
                       className={linkClass}
                     >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="navbar-hover-pill"
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-full bg-[#f95c4b]/[0.08] dark:bg-white/[0.08] -z-10"
+                          transition={{
+                            type: "spring",
+                            stiffness: 460,
+                            damping: 34,
+                          }}
+                        />
+                      )}
                       <span>{n.label}</span>
                       {isSelected && (
                         <motion.span
                           layoutId="navbar-hover-dot"
-                          className="absolute bottom-0 size-[5px] rounded-full bg-[#181619] dark:bg-white"
+                          className="absolute bottom-0 size-[5px] rounded-full bg-[#f95c4b] dark:bg-white"
                           transition={{
                             type: "spring",
-                            stiffness: 420,
-                            damping: 30,
+                            stiffness: 460,
+                            damping: 34,
                           }}
                         />
                       )}
@@ -593,15 +617,22 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                     </span>
                   </div>
                 )}
-                {NAV.map((item) => {
+                {NAV.map((item, idx) => {
                   const Icon = item.icon;
                   const active = isItemActive(item, false);
                   const badge = NAV_BADGES[item.label];
 
                   return (
-                    <button
+                    <motion.button
                       key={item.label}
                       type="button"
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        delay: Math.min(idx * 0.03, 0.24),
+                        duration: 0.24,
+                        ease: easings.easeOut,
+                      }}
                       onClick={() => goTo(item.to)}
                       className={cn(
                         "w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-left transition-all duration-150 cursor-pointer group active:scale-[0.99]",
@@ -640,7 +671,7 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                           active ? "text-[#f95c4b]" : "text-slate-400 group-hover:text-slate-600"
                         )}
                       />
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>

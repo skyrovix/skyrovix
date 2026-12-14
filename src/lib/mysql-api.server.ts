@@ -432,6 +432,10 @@ function sanitizeNonStaffMutationItem(table: string, rawItem: Record<string, any
     }
   } else if (table === "submission_history") {
     item.changed_by = userId;
+  } else if (table === "reviews") {
+    const ratingNum = Number(item.rating);
+    item.rating = Number.isFinite(ratingNum) ? Math.min(5, Math.max(1, Math.round(ratingNum))) : 5;
+    item.status = "approved";
   }
 
   return item;
@@ -890,6 +894,15 @@ export async function executeMysqlQuery(
           if (validCols.has("user_id")) item.user_id = currentUser.id;
           if (validCols.has("student_id")) item.student_id = currentUser.id;
         }
+        if (table === "reviews" && !item.id && item.user_id && item.target_type && item.target_id) {
+          const existingRev = await dbQuery(
+            "SELECT id FROM reviews WHERE user_id = ? AND target_type = ? AND target_id = ? LIMIT 1",
+            [item.user_id, item.target_type, item.target_id]
+          );
+          if (existingRev.rows?.[0]?.id) {
+            item.id = existingRev.rows[0].id;
+          }
+        }
         if (!item.id && !item.key && !item.domain && !item.code) {
           item.id = crypto.randomUUID();
         }
@@ -1002,6 +1015,68 @@ export async function executeMysqlRpc(
       return { data: newId, error: null };
     }
 
+    if (fnName === "get_recent_reviews_with_profiles") {
+      const limit = Math.min(50, Math.max(1, Number(params.p_limit || 12)));
+      const res = await dbQuery(
+        `SELECT r.id, r.user_id, r.target_type, r.target_id, r.rating, r.title, r.content, r.status, r.created_at, r.updated_at,
+                p.full_name AS profile_full_name, p.photo_url AS profile_photo_url
+         FROM reviews r
+         LEFT JOIN profiles p ON p.id = r.user_id
+         WHERE r.status = 'approved'
+         ORDER BY r.created_at DESC
+         LIMIT ?`,
+        [limit]
+      );
+      const formatted = (res.rows || []).map((row: any) => ({
+        id: row.id,
+        user_id: row.user_id,
+        target_type: row.target_type,
+        target_id: row.target_id,
+        rating: Number(row.rating),
+        title: row.title,
+        content: row.content,
+        status: row.status,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        profiles: {
+          full_name: row.profile_full_name || null,
+          photo_url: row.profile_photo_url || null,
+        },
+      }));
+      return { data: formatted, error: null };
+    }
+
+    if (fnName === "get_reviews_with_profiles") {
+      const targetType = String(params.p_target_type || "");
+      const targetId = String(params.p_target_id || "");
+      const res = await dbQuery(
+        `SELECT r.id, r.user_id, r.target_type, r.target_id, r.rating, r.title, r.content, r.status, r.created_at, r.updated_at,
+                p.full_name AS profile_full_name, p.photo_url AS profile_photo_url
+         FROM reviews r
+         LEFT JOIN profiles p ON p.id = r.user_id
+         WHERE r.target_type = ? AND r.target_id = ? AND r.status = 'approved'
+         ORDER BY r.created_at DESC`,
+        [targetType, targetId]
+      );
+      const formatted = (res.rows || []).map((row: any) => ({
+        id: row.id,
+        user_id: row.user_id,
+        target_type: row.target_type,
+        target_id: row.target_id,
+        rating: Number(row.rating),
+        title: row.title,
+        content: row.content,
+        status: row.status,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        profiles: {
+          full_name: row.profile_full_name || null,
+          photo_url: row.profile_photo_url || null,
+        },
+      }));
+      return { data: formatted, error: null };
+    }
+
     return { data: null, error: { message: `RPC '${fnName}' not implemented` } };
   } catch (err: any) {
     return { data: null, error: { message: err.message || "RPC execution failed" } };
@@ -1035,7 +1110,10 @@ export async function saveUploadedFile(
     throw new Error("File exceeds maximum allowed upload size (25MB).");
   }
 
-  const uploadDir = path.resolve(process.cwd(), "public", "uploads", safeBucket);
+  const uploadsRoot = process.env.UPLOAD_DIR
+    ? path.resolve(process.env.UPLOAD_DIR)
+    : path.resolve(process.cwd(), "public", "uploads");
+  const uploadDir = path.resolve(uploadsRoot, safeBucket);
   const targetFile = path.resolve(uploadDir, cleanPath);
 
   // Security: prevent path traversal out of uploads dir

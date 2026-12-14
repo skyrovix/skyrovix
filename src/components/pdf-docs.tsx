@@ -1,14 +1,16 @@
-import { Document, Page, Text, View, StyleSheet, Image, Svg, Path, pdf, type DocumentProps } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Image, Svg, Defs, LinearGradient, Stop, Rect, pdf, type DocumentProps } from "@react-pdf/renderer";
 import type { ReactElement } from "react";
 import QRCode from "qrcode";
-import { COMPANY, durationConfig, getPublicSiteUrl } from "@/lib/constants";
+import { COMPANY, getDomain, getPublicSiteUrl } from "@/lib/constants";
 import { EMAIL_ASSETS } from "@/lib/email-assets";
 
 const logoImg = EMAIL_ASSETS?.logo || "";
+const skyrovixLogoImg = EMAIL_ASSETS?.skyrovixLogo || "";
 const logoWhiteImg = EMAIL_ASSETS?.logoWhite || "";
 const topNavLogoImg = EMAIL_ASSETS?.topNavLogo || "";
 const sealImg = EMAIL_ASSETS?.seal || "";
 const msmeImg = EMAIL_ASSETS?.msme || "";
+const msmeLogo2Img = EMAIL_ASSETS?.msmeLogo2 || "";
 const sigFounderImg = EMAIL_ASSETS?.sigFounder || "";
 const sigCofounderImg = EMAIL_ASSETS?.sigCofounder || "";
 const yrTechImg = EMAIL_ASSETS?.yrTech || "";
@@ -28,9 +30,11 @@ const C = {
 
 export type ImageAssets = {
   logo?: string;
+  skyrovixLogo?: string;
   logoWhite?: string;
   seal?: string;
   msme?: string;
+  msmeLogo2?: string;
   sigFounder?: string;
   sigCofounder?: string;
   yrTech?: string;
@@ -98,385 +102,388 @@ const s = StyleSheet.create({
   footerRight: { alignItems: "flex-end", gap: 1 },
 });
 
-// Executive styles matching the exact reference style (guaranteed 1 full A4 page)
+// Clean corporate executive Offer Letter styles (White page + Skyrovix #f95c4b & #181619 theme, 1 A4 page)
 const offerStyles = StyleSheet.create({
   page: {
-    paddingTop: 24,
-    paddingBottom: 20,
-    paddingHorizontal: 26,
-    fontSize: 8.5,
-    color: "#0f172a",
+    paddingTop: 30,
+    paddingBottom: 78,
+    paddingHorizontal: 40,
+    fontSize: 9.8,
+    color: "#334155",
     fontFamily: "Helvetica",
     position: "relative",
     backgroundColor: "#ffffff",
   },
-  frameOuter: {
+  topBandSvg: {
     position: "absolute",
-    top: 10,
-    left: 10,
-    right: 10,
-    bottom: 10,
-    borderWidth: 1.2,
-    borderColor: "#181619",
-    borderRadius: 4,
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 5,
   },
-  frameInner: {
+  bottomBand: {
     position: "absolute",
-    top: 12.5,
-    left: 12.5,
-    right: 12.5,
-    bottom: 12.5,
-    borderWidth: 0.5,
-    borderColor: "#f95c4b",
-    opacity: 0.35,
-    borderRadius: 3,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 3.5,
+    backgroundColor: "#464547",
+  },
+  outerBorder: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderWidth: 1,
+    borderColor: "#fdceca",
+  },
+  frameBorder: {
+    position: "absolute",
+    top: 9,
+    left: 9,
+    right: 9,
+    bottom: 9,
+    borderWidth: 0.75,
+    borderColor: "#e8e7e8",
+    borderRadius: 6,
   },
   watermark: {
     position: "absolute",
-    top: 320,
+    top: 345,
     left: 0,
     right: 0,
     alignItems: "center",
-    opacity: 0.02,
+    opacity: 0.13,
   },
-  watermarkText: {
-    fontSize: 60,
-    color: "#181619",
-    fontFamily: "Helvetica-Bold",
-    letterSpacing: 8,
+  watermarkImg: {
+    width: 315,
+    height: 92,
+    objectFit: "contain",
+    transform: "rotate(-18deg)",
   },
 
-  // Header matching reference
+  // Header
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingBottom: 9,
-    borderBottomWidth: 0.75,
-    borderBottomColor: "#cbd5e1",
-    marginBottom: 11,
+    alignItems: "flex-start",
+    paddingBottom: 12,
+    borderBottomWidth: 1.5,
+    borderBottomColor: "#fdc6c0",
+    marginBottom: 14,
   },
   headerLeft: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+  },
+  brandRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
   },
   brandLogo: {
-    width: 45,
-    height: 45,
+    width: 30,
+    height: 30,
     objectFit: "contain",
   },
-  headerDivider: {
-    width: 0.75,
-    height: 36,
-    backgroundColor: "#cbd5e1",
-    marginHorizontal: 11,
-  },
-  brandName: {
-    fontSize: 16.5,
-    fontFamily: "Helvetica-Bold",
-    color: "#181619",
-    letterSpacing: 0.5,
+  brandWordmarkImg: {
+    width: 96,
+    height: 28,
+    objectFit: "contain",
   },
   brandTagline: {
-    fontSize: 8.8,
+    fontSize: 6.8,
     fontFamily: "Helvetica-Bold",
     color: "#f95c4b",
-    marginTop: 0.8,
-  },
-  brandMeta: {
-    fontSize: 7.4,
-    color: "#64748b",
-    marginTop: 2,
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+    marginTop: 4,
   },
   headerRight: {
     alignItems: "flex-end",
-    justifyContent: "center",
   },
-  refLabel: {
-    fontSize: 7,
-    color: "#64748b",
-    letterSpacing: 0.8,
-    fontFamily: "Helvetica-Bold",
-    textTransform: "uppercase",
-  },
-  refValue: {
+  companyNameRight: {
     fontSize: 10.5,
     fontFamily: "Helvetica-Bold",
-    color: "#f95c4b",
-    marginTop: 0.5,
+    color: "#181619",
   },
-  dateLabel: {
-    fontSize: 7,
-    color: "#64748b",
-    letterSpacing: 0.8,
-    fontFamily: "Helvetica-Bold",
-    textTransform: "uppercase",
+  companyMetaRight: {
+    fontSize: 8.2,
+    color: "#475569",
     marginTop: 2.5,
   },
-  dateValue: {
+  companyContactRight: {
+    fontSize: 8.2,
+    fontFamily: "Helvetica-Bold",
+    color: "#f95c4b",
+    marginTop: 2.5,
+  },
+
+  // Date & Recipient
+  dateRow: {
+    alignItems: "flex-end",
+    marginBottom: 10,
+  },
+  dateBadge: {
+    backgroundColor: "#ffffff",
+    borderWidth: 0.75,
+    borderColor: "#fdc6c0",
+    borderRadius: 14,
+    paddingVertical: 4.5,
+    paddingHorizontal: 12,
+  },
+  dateText: {
     fontSize: 10,
     fontFamily: "Helvetica-Bold",
     color: "#181619",
-    marginTop: 0.5,
   },
-
-  // Title Block
-  titleContainer: {
-    marginBottom: 9,
-  },
-  titleText: {
-    fontSize: 17.5,
+  dateLabelCoral: {
+    color: "#f95c4b",
     fontFamily: "Helvetica-Bold",
-    color: "#181619",
-    letterSpacing: 1.3,
-    textTransform: "uppercase",
   },
-  titleDate: {
+  recipientBlock: {
+    marginBottom: 18,
+  },
+  toLabel: {
     fontSize: 9,
     fontFamily: "Helvetica-Bold",
     color: "#f95c4b",
-    marginTop: 2,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    marginBottom: 3,
+  },
+  recipientName: {
+    fontSize: 16,
+    fontFamily: "Helvetica-Bold",
+    color: "#181619",
+    marginBottom: 3,
+  },
+  recipientId: {
+    fontSize: 10.5,
+    color: "#475569",
   },
 
-  // Greeting & Intro
+  // Subject Bar
+  subjectBanner: {
+    backgroundColor: "#faf8f2",
+    borderWidth: 0.6,
+    borderColor: "#fedbd7",
+    borderLeftWidth: 4,
+    borderLeftColor: "#f95c4b",
+    borderTopRightRadius: 6,
+    borderBottomRightRadius: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginBottom: 18,
+  },
+  subjectText: {
+    fontSize: 11.5,
+    fontFamily: "Helvetica-Bold",
+    color: "#181619",
+  },
+
+  // Body
   greeting: {
-    fontSize: 9.8,
-    marginBottom: 5,
-    color: "#0f172a",
+    fontSize: 11.2,
+    color: "#334155",
+    marginBottom: 11,
   },
   bold: {
     fontFamily: "Helvetica-Bold",
+    color: "#f95c4b",
+  },
+  boldInk: {
+    fontFamily: "Helvetica-Bold",
+    color: "#181619",
   },
   bodyP: {
-    fontSize: 8.8,
-    lineHeight: 1.5,
+    fontSize: 11,
+    lineHeight: 1.62,
     color: "#334155",
-    marginBottom: 6,
+    marginBottom: 15,
   },
 
-  // Table (8 Rows)
+  // Clean 4-row Particulars Table (transparent background so watermark stays clearly visible behind table)
   table: {
-    borderWidth: 0.5,
-    borderColor: "#cbd5e1",
-    borderRadius: 3.5,
+    borderWidth: 0.75,
+    borderColor: "#dcdcdc",
+    borderRadius: 8,
     overflow: "hidden",
-    marginBottom: 10,
-  },
-  tableHeader: {
-    backgroundColor: "#181619",
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-  },
-  tableHeaderTitle: {
-    color: "#ffffff",
-    fontSize: 8.5,
-    fontFamily: "Helvetica-Bold",
-    letterSpacing: 0.8,
-    textTransform: "uppercase",
+    backgroundColor: "transparent",
+    marginBottom: 20,
   },
   tableRow: {
     flexDirection: "row",
-    borderTopWidth: 0.5,
-    borderTopColor: "#e2e8f0",
-    backgroundColor: "#ffffff",
+    borderBottomWidth: 0.75,
+    borderBottomColor: "#e2e8f0",
+    backgroundColor: "transparent",
   },
   tableRowAlt: {
+    position: "relative",
     flexDirection: "row",
-    borderTopWidth: 0.5,
-    borderTopColor: "#e2e8f0",
+    borderBottomWidth: 0.75,
+    borderBottomColor: "#e2e8f0",
+    backgroundColor: "transparent",
+  },
+  tableRowLast: {
+    position: "relative",
+    flexDirection: "row",
+    backgroundColor: "transparent",
+  },
+  tableRowAltFill: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: "#faf8f2",
+    opacity: 0.68,
   },
   colKey: {
-    width: 180,
-    fontSize: 8.2,
-    color: "#403b42",
-    backgroundColor: "#faf8f2",
-    paddingVertical: 4.2,
-    paddingHorizontal: 10,
-    borderRightWidth: 0.5,
-    borderRightColor: "#e2e8f0",
+    width: 185,
+    fontSize: 10.5,
+    fontFamily: "Helvetica-Bold",
+    color: "#64748b",
+    paddingVertical: 10.5,
+    paddingHorizontal: 16,
   },
   colVal: {
     flex: 1,
-    fontSize: 8.4,
+    fontSize: 10.8,
     fontFamily: "Helvetica-Bold",
     color: "#181619",
-    paddingVertical: 4.2,
-    paddingHorizontal: 10,
+    paddingVertical: 10.5,
+    paddingHorizontal: 16,
   },
-
-  // Cards
-  cardBox: {
-    backgroundColor: "#faf8f2",
-    borderWidth: 0.5,
-    borderColor: "#e2e8f0",
-    borderRadius: 4,
-    paddingVertical: 7.5,
-    paddingHorizontal: 10,
-    marginBottom: 8,
-  },
-  cardTitle: {
-    fontSize: 8.5,
+  colValCoral: {
+    flex: 1,
+    fontSize: 10.8,
     fontFamily: "Helvetica-Bold",
     color: "#f95c4b",
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
-    marginBottom: 4,
-  },
-  termItem: {
-    fontSize: 7.8,
-    color: "#475569",
-    lineHeight: 1.4,
-    marginBottom: 2.8,
-  },
-  cardText: {
-    fontSize: 7.8,
-    color: "#475569",
-    lineHeight: 1.42,
+    paddingVertical: 10.5,
+    paddingHorizontal: 16,
   },
 
-  // Acceptance Closing
-  acceptanceText: {
-    fontSize: 8.4,
-    color: "#334155",
-    lineHeight: 1.44,
-    marginTop: 4,
-    marginBottom: 12,
-  },
-
-  // Signatures & Seal Section: Hariharan S (Left), Seal (Center), Maheshwaran S (Right) - Anchored above footer with healthy bottom clearance
-  authSection: {
+  // Signatures & Official Seal Row (3 balanced columns: Founder | Seal | Co-Founder)
+  authRow: {
     position: "absolute",
-    bottom: 96,
-    left: 26,
-    right: 26,
+    bottom: 94,
+    left: 40,
+    right: 40,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
   },
-  signBlockLeft: {
+  signLeft: {
     alignItems: "flex-start",
     width: 175,
   },
-  signBlockRight: {
-    alignItems: "flex-end",
-    width: 175,
-  },
-  centerSealBlock: {
-    flex: 1,
+  sealBlock: {
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-end",
+    width: 100,
   },
   sealImage: {
     width: 60,
     height: 60,
     objectFit: "contain",
   },
-  sealLabel: {
-    fontSize: 7,
-    fontFamily: "Helvetica-Bold",
-    color: "#64748b",
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    marginTop: 2,
-  },
-  signImgContainer: {
-    height: 46,
-    justifyContent: "flex-end",
-    alignItems: "flex-start",
-  },
-  signImgContainerRight: {
-    height: 46,
-    justifyContent: "flex-end",
+  signRight: {
     alignItems: "flex-end",
+    width: 175,
   },
-  signImg: {
-    height: 44,
+  sigImg: {
+    height: 36,
+    width: 112,
     objectFit: "contain",
+    marginBottom: 2,
   },
-  signLine: {
-    borderTopWidth: 1.2,
-    borderTopColor: "#181619",
-    width: 165,
-    marginTop: 2,
-    marginBottom: 2.5,
+  sigLine: {
+    width: 155,
+    borderTopWidth: 1.5,
+    borderTopColor: "#f95c4b",
+    marginBottom: 4,
   },
-  signName: {
-    fontSize: 9.5,
+  sigName: {
+    fontSize: 9.8,
     fontFamily: "Helvetica-Bold",
     color: "#181619",
   },
-  signTitle: {
-    fontSize: 7,
+  sigTitle: {
+    fontSize: 7.8,
     fontFamily: "Helvetica-Bold",
     color: "#f95c4b",
-    textTransform: "uppercase",
-    marginTop: 0.5,
+    marginTop: 1.5,
   },
-  signOrg: {
-    fontSize: 6.2,
-    color: "#94a3b8",
+  sigOrg: {
+    fontSize: 7.8,
+    fontFamily: "Helvetica-Bold",
+    color: "#334155",
+    marginTop: 1.5,
   },
 
-  // Footer: MSME & Partner on Left, Company & UDYAM in Center, YR Tech on Right - Enlarged logos, reduced top padding, increased bottom padding
+  // Footer with MSME, Vinix, YR Nova Tech, MSME-Logo2
   footer: {
     position: "absolute",
-    bottom: 28,
-    left: 26,
-    right: 26,
-    borderTopWidth: 0.75,
-    borderTopColor: "#cbd5e1",
-    paddingTop: 4,
-    paddingBottom: 2,
+    bottom: 22,
+    left: 40,
+    right: 40,
+    borderTopWidth: 0.85,
+    borderTopColor: "#fdd6d2",
+    paddingTop: 11,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 10,
   },
-  footerLeft: {
-    width: 155,
+  footerLogosLeft: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 10,
+    width: 140,
   },
   footerMsme: {
     height: 36,
-    width: 76,
-    marginRight: 8,
+    width: 36,
     objectFit: "contain",
   },
   footerVinix: {
-    height: 32,
-    width: 66,
+    height: 30,
+    width: 72,
     objectFit: "contain",
   },
   footerCenter: {
     flex: 1,
     alignItems: "center",
   },
-  footerCompanyName: {
-    fontSize: 9.8,
+  footerNotice: {
+    fontSize: 8.6,
+    color: "#64748b",
+    marginBottom: 3,
+    textAlign: "center",
+  },
+  footerLegal: {
+    fontSize: 9.2,
     fontFamily: "Helvetica-Bold",
-    color: "#181619",
-    letterSpacing: 0.3,
+    color: "#464547",
+    textAlign: "center",
   },
-  footerRegistry: {
-    fontSize: 8.2,
-    color: "#334155",
-    marginTop: 1.5,
-  },
-  footerContact: {
-    fontSize: 8,
-    fontFamily: "Helvetica-Bold",
-    color: "#f95c4b",
-    marginTop: 1.5,
-  },
-  footerRight: {
-    width: 155,
-    alignItems: "flex-end",
-    justifyContent: "center",
+  footerLogosRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 10,
+    width: 140,
   },
   footerYrTech: {
-    height: 32,
-    width: 50,
+    height: 30,
+    width: 46,
+    objectFit: "contain",
+  },
+  footerMsme2: {
+    height: 38,
+    width: 76,
     objectFit: "contain",
   },
 });
@@ -485,183 +492,160 @@ export function OfferLetterDoc({ fullName, internId, domain, issuedAt, duration 
   fullName: string; internId: string; domain: string; issuedAt: string; duration?: number;
   verifyUrl?: string; qrCodeDataUri?: string; imageAssets?: ImageAssets;
 }) {
-  const date = new Date(issuedAt);
-  const dateStr = date.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
-  const domainName = domain.charAt(0).toUpperCase() + domain.slice(1);
-  const dur = durationConfig(duration);
-  const durLabel = dur?.label ?? `${duration} Month${duration > 1 ? "s" : ""}`;
+  const date = new Date(issuedAt || Date.now());
+  const dateStr = date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  const domainRaw = domain ? domain.trim() : "Full Stack Development";
+  const domainName = getDomain(domainRaw)?.name ?? (domainRaw.charAt(0).toUpperCase() + domainRaw.slice(1));
 
   const endDate = new Date(date);
-  endDate.setMonth(endDate.getMonth() + duration);
-  const endDateStr = endDate.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+  endDate.setMonth(endDate.getMonth() + (duration || 1));
+  const endDateStr = endDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 
   return (
     <Document>
       <Page size="A4" style={offerStyles.page}>
-        <View style={offerStyles.frameOuter} />
-        <View style={offerStyles.frameInner} />
+        {/* Skyrovix Theme Accent Gradient Top Band, Coral Outer Border & Bottom Ink Band */}
+        <Svg style={offerStyles.topBandSvg} width={595.28} height={5} viewBox="0 0 595.28 5">
+          <Defs>
+            <LinearGradient id="offerTopGrad" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0%" stopColor="#f95c4b" />
+              <Stop offset="50%" stopColor="#ee9590" />
+              <Stop offset="100%" stopColor="#181619" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="595.28" height="5" fill="url(#offerTopGrad)" />
+        </Svg>
+        <View style={offerStyles.outerBorder} />
+        <View style={offerStyles.bottomBand} />
+        <View style={offerStyles.frameBorder} />
 
-        {/* Subtle background watermark */}
+        {/* Skyrovix logo watermark */}
         <View style={offerStyles.watermark}>
-          <Text style={offerStyles.watermarkText}>SKYROVIX</Text>
+          <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={offerStyles.watermarkImg} />
         </View>
 
-        {/* Header: Left Logo + Title + Web; Right Intern ID + Issue Date */}
+        {/* Clean Header */}
         <View style={offerStyles.header}>
           <View style={offerStyles.headerLeft}>
-            <Image src={imageAssets?.logo ?? logoImg} style={offerStyles.brandLogo} />
-            <View style={offerStyles.headerDivider} />
-            <View>
-              <Text style={offerStyles.brandName}>SKYROVIX</Text>
-              <Text style={offerStyles.brandTagline}>Empowering Future Innovators</Text>
-              <Text style={offerStyles.brandMeta}>www.skyrovix.in | skyrovix@gmail.com</Text>
+            <View style={offerStyles.brandRow}>
+              <Image src={imageAssets?.logo ?? logoImg} style={offerStyles.brandLogo} />
+              <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={offerStyles.brandWordmarkImg} />
             </View>
+            <Text style={offerStyles.brandTagline}>SKILL DEVELOPMENT & FUTURE TECH</Text>
           </View>
           <View style={offerStyles.headerRight}>
-            <Text style={offerStyles.refLabel}>INTERNSHIP ID</Text>
-            <Text style={offerStyles.refValue}>{internId}</Text>
-            <Text style={offerStyles.dateLabel}>ISSUE DATE</Text>
-            <Text style={offerStyles.dateValue}>{dateStr}</Text>
+            <Text style={offerStyles.companyNameRight}>Skyrovix</Text>
+            <Text style={offerStyles.companyMetaRight}>MSME Registration: UDYAM-TN-17-0076606</Text>
+            <Text style={offerStyles.companyContactRight}>www.skyrovix.in | skyrovix@gmail.com</Text>
           </View>
         </View>
 
-        {/* Title Block */}
-        <View style={offerStyles.titleContainer}>
-          <Text style={offerStyles.titleText}>INTERNSHIP OFFER LETTER</Text>
-          <Text style={offerStyles.titleDate}>Date: {dateStr}</Text>
+        {/* Right-Aligned Date Pill */}
+        <View style={offerStyles.dateRow}>
+          <View style={offerStyles.dateBadge}>
+            <Text style={offerStyles.dateText}>
+              <Text style={offerStyles.dateLabelCoral}>Date: </Text>
+              {dateStr}
+            </Text>
+          </View>
+        </View>
+
+        {/* Recipient Block */}
+        <View style={offerStyles.recipientBlock}>
+          <Text style={offerStyles.toLabel}>TO,</Text>
+          <Text style={offerStyles.recipientName}>{fullName}</Text>
+          <Text style={offerStyles.recipientId}>
+            Intern ID: <Text style={offerStyles.boldInk}>{internId}</Text>
+          </Text>
+        </View>
+
+        {/* Subject Bar */}
+        <View style={offerStyles.subjectBanner}>
+          <Text style={offerStyles.subjectText}>
+            Subject: <Text style={offerStyles.bold}>Offer Letter</Text> for Internship in {domainName}
+          </Text>
         </View>
 
         {/* Salutation & Intro */}
-        <Text style={offerStyles.greeting}>Dear <Text style={offerStyles.bold}>{fullName}</Text>,</Text>
-
-        <Text style={offerStyles.bodyP}>
-          We are delighted to offer you the position of <Text style={offerStyles.bold}>Virtual Intern – {domainName}</Text> at <Text style={offerStyles.bold}>Skyrovix</Text> (accessible at <Text style={offerStyles.bold}>skyrovix.in</Text>). After reviewing your application, technical aptitude, and enthusiasm, we are confident that your skills make you a valuable addition to our engineering cohort.
-        </Text>
-        <Text style={offerStyles.bodyP}>
-          Your virtual internship details, work deliverables, and engagement particulars are finalized as follows:
+        <Text style={offerStyles.greeting}>
+          Dear <Text style={offerStyles.boldInk}>{fullName}</Text>,
         </Text>
 
-        {/* Table: INTERNSHIP PROGRAM PARTICULARS (8 Rows) */}
+        <Text style={offerStyles.bodyP}>
+          Following our selection process, we are pleased to offer you an internship position at{" "}
+          <Text style={offerStyles.bold}>Skyrovix</Text>. We believe your skills and enthusiasm will be a great addition to our team.
+        </Text>
+
+        {/* Clean 4-Row Details Table */}
         <View style={offerStyles.table}>
-          <View style={offerStyles.tableHeader}>
-            <Text style={offerStyles.tableHeaderTitle}>INTERNSHIP PROGRAM PARTICULARS</Text>
-          </View>
           <View style={offerStyles.tableRow}>
-            <Text style={offerStyles.colKey}>Internship Track</Text>
-            <Text style={offerStyles.colVal}>{domainName}</Text>
+            <Text style={offerStyles.colKey}>Internship Role</Text>
+            <Text style={offerStyles.colVal}>Intern - {domainName}</Text>
           </View>
           <View style={offerStyles.tableRowAlt}>
-            <Text style={offerStyles.colKey}>Intern ID</Text>
-            <Text style={offerStyles.colVal}>{internId}</Text>
-          </View>
-          <View style={offerStyles.tableRow}>
-            <Text style={offerStyles.colKey}>Program Duration</Text>
-            <Text style={offerStyles.colVal}>{durLabel}</Text>
-          </View>
-          <View style={offerStyles.tableRowAlt}>
+            <View style={offerStyles.tableRowAltFill} />
             <Text style={offerStyles.colKey}>Commencement Date</Text>
             <Text style={offerStyles.colVal}>{dateStr}</Text>
           </View>
           <View style={offerStyles.tableRow}>
-            <Text style={offerStyles.colKey}>Estimated Completion</Text>
+            <Text style={offerStyles.colKey}>Completion Date</Text>
             <Text style={offerStyles.colVal}>{endDateStr}</Text>
           </View>
-          <View style={offerStyles.tableRowAlt}>
-            <Text style={offerStyles.colKey}>Stipend Specification</Text>
-            <Text style={offerStyles.colVal}>Unpaid (Performance-Based Internship)</Text>
-          </View>
-          <View style={offerStyles.tableRow}>
-            <Text style={offerStyles.colKey}>Location & Model</Text>
-            <Text style={offerStyles.colVal}>Remote / Virtual (Task-Based, Flexible Hours)</Text>
-          </View>
-          <View style={offerStyles.tableRowAlt}>
-            <Text style={offerStyles.colKey}>Official Domain Portal</Text>
-            <Text style={offerStyles.colVal}>https://skyrovix.in</Text>
+          <View style={offerStyles.tableRowLast}>
+            <View style={offerStyles.tableRowAltFill} />
+            <Text style={offerStyles.colKey}>Work Mode</Text>
+            <Text style={offerStyles.colValCoral}>Remote / Project-Based</Text>
           </View>
         </View>
 
-        {/* Card 1: GENERAL TERMS & CONDITIONS OF INTERNSHIP (5 terms) */}
-        <View style={offerStyles.cardBox}>
-          <Text style={offerStyles.cardTitle}>GENERAL TERMS & CONDITIONS OF INTERNSHIP:</Text>
-          <Text style={offerStyles.termItem}>
-            <Text style={offerStyles.bold}>1. Task Execution & Milestones: </Text>
-            You will work on production-grade tasks and project modules aligned with {domainName}. Timely submission of weekly progress updates and milestone deliverables via skyrovix.in is mandatory.
-          </Text>
-          <Text style={offerStyles.termItem}>
-            <Text style={offerStyles.bold}>2. Code of Conduct & Integrity: </Text>
-            Plagiarism, unauthorized code dissemination, or any form of professional misconduct will lead to immediate cancellation of your internship program.
-          </Text>
-          <Text style={offerStyles.termItem}>
-            <Text style={offerStyles.bold}>3. Confidentiality & Non-Disclosure: </Text>
-            Any documentation, source code, architecture designs, or mock datasets shared during this program are strictly confidential and the intellectual property of Skyrovix.
-          </Text>
-          <Text style={offerStyles.termItem}>
-            <Text style={offerStyles.bold}>4. Mentorship & Continuous Evaluation: </Text>
-            You will receive structured technical guidance and feedback throughout your tenure to foster industry-standard development capabilities.
-          </Text>
-          <Text style={offerStyles.termItem}>
-            <Text style={offerStyles.bold}>5. Certification: </Text>
-            An official Certificate of Internship Completion will be issued only upon successful submission and mentor approval of all milestone tasks.
-          </Text>
-        </View>
-
-        {/* Card 2: CERTIFICATE OF COMPLETION */}
-        <View style={offerStyles.cardBox}>
-          <Text style={offerStyles.cardTitle}>CERTIFICATE OF COMPLETION</Text>
-          <Text style={offerStyles.cardText}>
-            Upon successful completion of the internship tenure and fulfillment of all assigned tasks, you will receive an official Certificate of Internship from Skyrovix, verifiable on our official domain at skyrovix.in/verify-certificate.
-          </Text>
-        </View>
-
-        {/* Formal Acceptance closing sentence matching Reference */}
-        <Text style={offerStyles.acceptanceText}>
-          Please return the signed copy of this letter as a token of your formal acceptance of this offer. We look forward to a mutually rewarding learning experience.
+        {/* Closing Paragraphs */}
+        <Text style={offerStyles.bodyP}>
+          During this tenure, you will work on practical projects under industry mentorship. Your progress will be reviewed periodically, and your performance will determine the successful completion of the internship.
+        </Text>
+        <Text style={offerStyles.bodyP}>
+          We look forward to a mutually beneficial learning journey. Please confirm your acceptance by starting your onboarding tasks.
         </Text>
 
-        {/* Signatures & Seal Section: Hariharan S (Founder & CEO), Seal (Center), Maheshwaran S (Co-Founder) */}
-        <View style={offerStyles.authSection}>
-          {/* Founder & CEO on Left */}
-          <View style={offerStyles.signBlockLeft}>
-            <View style={offerStyles.signImgContainer}>
-              <Image src={imageAssets?.sigFounder ?? sigFounderImg} style={offerStyles.signImg} />
-            </View>
-            <View style={offerStyles.signLine} />
-            <Text style={offerStyles.signName}>Hariharan S</Text>
-            <Text style={offerStyles.signTitle}>Founder & CEO</Text>
-            <Text style={offerStyles.signOrg}>Skyrovix</Text>
+        {/* Bottom Authentication Row: Founder & CEO | Official Seal | Co-Founder */}
+        <View style={offerStyles.authRow}>
+          <View style={offerStyles.signLeft}>
+            <Image src={imageAssets?.sigFounder ?? sigFounderImg} style={offerStyles.sigImg} />
+            <View style={offerStyles.sigLine} />
+            <Text style={offerStyles.sigName}>{COMPANY.founder.name}</Text>
+            <Text style={offerStyles.sigTitle}>{COMPANY.founder.title}</Text>
+            <Text style={offerStyles.sigOrg}>Skyrovix</Text>
           </View>
 
-          {/* Company Seal in Center */}
-          <View style={offerStyles.centerSealBlock}>
+          <View style={offerStyles.sealBlock}>
             <Image src={imageAssets?.seal ?? sealImg} style={offerStyles.sealImage} />
-            <Text style={offerStyles.sealLabel}>COMPANY SEAL</Text>
           </View>
 
-          {/* Co-Founder on Right */}
-          <View style={offerStyles.signBlockRight}>
-            <View style={offerStyles.signImgContainerRight}>
-              <Image src={imageAssets?.sigCofounder ?? sigCofounderImg} style={offerStyles.signImg} />
-            </View>
-            <View style={offerStyles.signLine} />
-            <Text style={offerStyles.signName}>Maheshwaran S</Text>
-            <Text style={offerStyles.signTitle}>Co-Founder</Text>
-            <Text style={offerStyles.signOrg}>Skyrovix</Text>
+          <View style={offerStyles.signRight}>
+            <Image src={imageAssets?.sigCofounder ?? sigCofounderImg} style={offerStyles.sigImg} />
+            <View style={offerStyles.sigLine} />
+            <Text style={offerStyles.sigName}>{COMPANY.cofounder.name}</Text>
+            <Text style={offerStyles.sigTitle}>{COMPANY.cofounder.title}</Text>
+            <Text style={offerStyles.sigOrg}>Skyrovix</Text>
           </View>
         </View>
 
-        {/* Footer: MSME & Partner on Left, Company & UDYAM in Center, YR Tech on Right */}
+        {/* Footer with MSME, Vinix, YR Nova Tech & MSME Logo 2 */}
         <View style={offerStyles.footer}>
-          <View style={offerStyles.footerLeft}>
+          <View style={offerStyles.footerLogosLeft}>
             <Image src={imageAssets?.msme ?? msmeImg} style={offerStyles.footerMsme} />
             <Image src={imageAssets?.vinix ?? vinixImg} style={offerStyles.footerVinix} />
           </View>
           <View style={offerStyles.footerCenter}>
-            <Text style={offerStyles.footerCompanyName}>SKYROVIX</Text>
-            <Text style={offerStyles.footerRegistry}>UDYAM Registry: UDYAM-TN-17-0076606</Text>
-            <Text style={offerStyles.footerContact}>skyrovix@gmail.com | www.skyrovix.in</Text>
+            <Text style={offerStyles.footerNotice}>
+              This is an officially electronically generated document.
+            </Text>
+            <Text style={offerStyles.footerLegal}>
+              Skyrovix <Text style={offerStyles.bold}>•</Text> UDYAM-TN-17-0076606 <Text style={offerStyles.bold}>•</Text> www.skyrovix.in
+            </Text>
           </View>
-          <View style={offerStyles.footerRight}>
+          <View style={offerStyles.footerLogosRight}>
             <Image src={imageAssets?.yrTech ?? yrTechImg} style={offerStyles.footerYrTech} />
+            <Image src={imageAssets?.msmeLogo2 ?? msmeLogo2Img} style={offerStyles.footerMsme2} />
           </View>
         </View>
       </Page>
@@ -696,7 +680,7 @@ export async function downloadOfferLetter(params: {
 
 
 
-export function CertificateDoc({ fullName, internId, domain, certId, issuedAt, verifyUrl, qrCodeDataUri, imageAssets, grade = "A+ (Outstanding)" }: {
+export function CertificateDoc({ fullName, internId, domain, certId, issuedAt, verifyUrl, qrCodeDataUri, imageAssets, grade }: {
   fullName: string; internId: string; domain: string; certId: string; issuedAt: string; verifyUrl: string;
   qrCodeDataUri?: string; imageAssets?: ImageAssets; grade?: string;
 }) {
@@ -707,105 +691,130 @@ export function CertificateDoc({ fullName, internId, domain, certId, issuedAt, v
 
   return (
     <Document>
-      <Page size="A4" orientation="landscape" style={{ ...s.page, padding: 22, backgroundColor: "#faf8f2" }}>
-        {/* Regal Double Gold Framing */}
-        <View style={{ borderWidth: 3, borderColor: "#b45309", padding: 6, height: "100%", borderRadius: 6 }}>
-          <View style={{ borderWidth: 1, borderColor: "#d97706", padding: 16, height: "100%", borderRadius: 4, position: "relative", justifyContent: "space-between" }}>
+      <Page size="A4" orientation="landscape" style={{ backgroundColor: "#ffffff", fontFamily: "Helvetica", padding: 14, position: "relative" }}>
+        {/* Skyrovix Top Gradient Accent & Bottom Obsidian Bar */}
+        <Svg fixed width={841.89} height={5} viewBox="0 0 841.89 5" style={{ position: "absolute", top: 0, left: 0 }}>
+          <Defs>
+            <LinearGradient id="certTopGrad" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0%" stopColor="#f95c4b" />
+              <Stop offset="55%" stopColor="#ee9590" />
+              <Stop offset="100%" stopColor="#181619" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="841.89" height="5" fill="url(#certTopGrad)" />
+        </Svg>
+        <View fixed style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 3, backgroundColor: "#464547" }} />
+
+        {/* Tilted Skyrovix Watermark */}
+        <View fixed style={{ position: "absolute", top: 251, left: 261, width: 320, height: 94, justifyContent: "center", alignItems: "center" }}>
+          <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={{ width: 320, height: 94, opacity: 0.11, transform: "rotate(-18deg)", objectFit: "contain" }} />
+        </View>
+
+        {/* Crisp Dual Skyrovix Theme Border Framing */}
+        <View style={{ borderWidth: 2, borderColor: "#fdceca", padding: 6, height: "100%", borderRadius: 10 }}>
+          <View style={{ borderWidth: 1, borderColor: "#e8e7e8", paddingHorizontal: 20, paddingVertical: 15, height: "100%", borderRadius: 8, position: "relative", justifyContent: "space-between" }}>
             
             {/* Header: Corporate & Govt Recognition Logos */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-              <View style={{ width: 140, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 10 }}>
-                <Image src={imageAssets?.logo ?? logoImg} style={{ width: 44, height: 44, objectFit: "contain" }} />
-                <Image src={imageAssets?.vinix ?? vinixImg} style={{ height: 26, width: 66, objectFit: "contain" }} />
+              <View style={{ width: 155, flexDirection: "row", alignItems: "center", justifyContent: "flex-start", gap: 10 }}>
+                <Image src={imageAssets?.logo ?? logoImg} style={{ width: 38, height: 38, objectFit: "contain" }} />
+                <Image src={imageAssets?.vinix ?? vinixImg} style={{ height: 26, width: 64, objectFit: "contain" }} />
               </View>
               <View style={{ flex: 1, alignItems: "center" }}>
-                <Text style={{ fontSize: 19, color: "#b45309", fontWeight: 700, letterSpacing: 4 }}>SKYROVIX</Text>
-                <Text style={{ fontSize: 7.5, color: "#334155", fontWeight: 700, letterSpacing: 1.2, marginTop: 2 }}>
+                <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
+                <Text style={{ fontSize: 7.5, fontFamily: "Helvetica-Bold", color: "#334155", letterSpacing: 1.1, marginTop: 2 }}>
                   Skill Development & Future Tech Innovations • MSME Certified
                 </Text>
-                <Text style={{ fontSize: 7, color: "#b45309", letterSpacing: 0.8, marginTop: 1 }}>
+                <Text style={{ fontSize: 7, fontFamily: "Helvetica-Bold", color: "#f95c4b", letterSpacing: 0.6, marginTop: 1.5 }}>
                   Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
                 </Text>
               </View>
-              <View style={{ width: 140, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
-                <Image src={imageAssets?.yrTech ?? yrTechImg} style={{ height: 26, width: 44, objectFit: "contain" }} />
-                <Image src={imageAssets?.msme ?? msmeImg} style={{ height: 32, width: 62, objectFit: "contain" }} />
+              <View style={{ width: 155, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
+                <Image src={imageAssets?.yrTech ?? yrTechImg} style={{ height: 42, width: 63, objectFit: "contain" }} />
+                <Image src={imageAssets?.msmeLogo2 ?? msmeLogo2Img} style={{ height: 28, width: 58, objectFit: "contain" }} />
               </View>
             </View>
 
             {/* Title Block */}
-            <View style={{ alignItems: "center", marginTop: 8 }}>
-              <Text style={{ fontSize: 23, fontWeight: 700, color: "#0f172a", letterSpacing: 4 }}>CERTIFICATE OF EXCELLENCE</Text>
-              <Text style={{ fontSize: 9.5, color: "#b45309", fontWeight: 700, letterSpacing: 4, marginTop: 2 }}>
+            <View style={{ alignItems: "center", marginTop: 6 }}>
+              <Text style={{ fontSize: 22, fontFamily: "Helvetica-Bold", color: "#181619", letterSpacing: 3.5 }}>CERTIFICATE OF EXCELLENCE</Text>
+              <Text style={{ fontSize: 9.2, fontFamily: "Helvetica-Bold", color: "#f95c4b", letterSpacing: 3.2, marginTop: 2 }}>
                 VIRTUAL INTERNSHIP & SKILL DEVELOPMENT
               </Text>
-              <View style={{ width: 80, height: 1.5, backgroundColor: "#d97706", marginTop: 5, borderRadius: 2 }} />
+              <View style={{ width: 84, height: 2, backgroundColor: "#f95c4b", marginTop: 6, borderRadius: 2 }} />
             </View>
 
             {/* Presentation Citation */}
-            <View style={{ alignItems: "center", marginTop: 10 }}>
-              <Text style={{ fontSize: 9.5, color: "#475569", letterSpacing: 0.5 }}>This certificate is proudly awarded to</Text>
-              <Text style={{ fontSize: 26, fontWeight: 700, marginTop: 6, marginBottom: 4, color: "#0f172a", letterSpacing: 1 }}>
+            <View style={{ alignItems: "center", marginTop: 8 }}>
+              <Text style={{ fontSize: 9.5, fontFamily: "Helvetica-Oblique", color: "#475569", letterSpacing: 0.4 }}>This certificate is proudly awarded to</Text>
+              <Text style={{ fontSize: 25, fontFamily: "Helvetica-Bold", marginTop: 6, marginBottom: 4, color: "#181619", letterSpacing: 1 }}>
                 {(fullName || "Intern").toUpperCase()}
               </Text>
-              <View style={{ width: 140, height: 1.5, backgroundColor: "#d97706", marginBottom: 8, borderRadius: 1 }} />
-              <Text style={{ fontSize: 9.5, color: "#334155", textAlign: "center", maxWidth: 660, lineHeight: 1.5 }}>
+              <View style={{ width: 140, height: 2, backgroundColor: "#f95c4b", marginBottom: 8, borderRadius: 1 }} />
+              <Text style={{ fontSize: 9.5, color: "#334155", textAlign: "center", maxWidth: 640, lineHeight: 1.5 }}>
                 In recognition of outstanding performance and successful completion of the industry-oriented virtual internship program in{" "}
-                <Text style={{ fontWeight: 700, color: "#b45309" }}>{domain}</Text>, demonstrating technical proficiency, professional dedication, and successful completion of the assigned capstone project.
+                <Text style={{ fontFamily: "Helvetica-Bold", color: "#f95c4b" }}>{domain}</Text>, demonstrating technical proficiency, professional dedication, and successful completion of the assigned capstone project.
               </Text>
             </View>
 
-            {/* Metadata Pill Box */}
+            {/* Metadata Pill Box (Translucent tint so watermark shows through) */}
             <View style={{
               flexDirection: "row",
               justifyContent: "center",
               alignItems: "center",
               alignSelf: "center",
               marginTop: 8,
-              paddingVertical: 4,
-              paddingHorizontal: 16,
-              backgroundColor: "#ffffff",
+              paddingVertical: 5,
+              paddingHorizontal: 18,
+              position: "relative",
               borderRadius: 20,
-              borderWidth: 0.75,
-              borderColor: "#cbd5e1",
+              borderWidth: 0.85,
+              borderColor: "#fdceca",
             }}>
+              <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#faf8f2", opacity: 0.82, borderRadius: 20 }} />
               <Text style={{ fontSize: 7.8, color: "#64748b" }}>
-                Certificate ID: <Text style={{ color: "#0f172a", fontWeight: 700 }}>{certId}</Text>
+                CERT ID: <Text style={{ fontFamily: "Helvetica-Bold", color: "#181619" }}>{certId}</Text>
               </Text>
               <View style={{ width: 1, height: 8, backgroundColor: "#cbd5e1", marginHorizontal: 10 }} />
               <Text style={{ fontSize: 7.8, color: "#64748b" }}>
-                Intern ID: <Text style={{ color: "#b45309", fontWeight: 700 }}>{internId}</Text>
+                INTERN ID: <Text style={{ fontFamily: "Helvetica-Bold", color: "#f95c4b" }}>{internId}</Text>
               </Text>
               <View style={{ width: 1, height: 8, backgroundColor: "#cbd5e1", marginHorizontal: 10 }} />
-              <Text style={{ fontSize: 7.8, color: "#64748b" }}>
-                Grade: <Text style={{ color: "#059669", fontWeight: 700 }}>{grade}</Text>
-              </Text>
+              {grade ? (
+                <Text style={{ fontSize: 7.8, color: "#64748b" }}>
+                  GRADE: <Text style={{ fontFamily: "Helvetica-Bold", color: "#047857" }}>{grade}</Text>
+                </Text>
+              ) : (
+                <Text style={{ fontSize: 7.8, color: "#64748b" }}>
+                  STATUS: <Text style={{ fontFamily: "Helvetica-Bold", color: "#047857" }}>Verified & Completed</Text>
+                </Text>
+              )}
               <View style={{ width: 1, height: 8, backgroundColor: "#cbd5e1", marginHorizontal: 10 }} />
               <Text style={{ fontSize: 7.8, color: "#64748b" }}>
-                Issued: <Text style={{ color: "#0f172a", fontWeight: 700 }}>{formattedDate}</Text>
+                ISSUED: <Text style={{ fontFamily: "Helvetica-Bold", color: "#181619" }}>{formattedDate}</Text>
               </Text>
             </View>
 
             {/* Signatures & Seal Section: Symmetrical 4-Column Balanced Grid */}
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 12, paddingHorizontal: 14 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 10, paddingHorizontal: 14 }}>
               {/* Col 1: Founder */}
-              <View style={{ alignItems: "center", width: 140 }}>
+              <View style={{ alignItems: "center", width: 145 }}>
                 <View style={{ height: 48, justifyContent: "flex-end", alignItems: "center" }}>
-                  <Image src={imageAssets?.sigFounder ?? sigFounderImg} style={{ height: 42, width: 95, objectFit: "contain" }} />
+                  <Image src={imageAssets?.sigFounder ?? sigFounderImg} style={{ height: 40, width: 92, objectFit: "contain" }} />
                 </View>
-                <View style={{ width: 120, height: 1, backgroundColor: "#94a3b8", marginTop: 4, marginBottom: 4 }} />
-                <Text style={{ fontSize: 9.5, fontWeight: 700, color: "#0f172a", textAlign: "center" }}>{COMPANY.founder.name}</Text>
-                <Text style={{ fontSize: 7.2, color: "#b45309", fontWeight: 700, textAlign: "center", marginTop: 1 }}>{COMPANY.founder.title}</Text>
+                <View style={{ width: 118, height: 1, backgroundColor: "#f39b92", marginTop: 4, marginBottom: 4 }} />
+                <Text style={{ fontSize: 9.5, fontFamily: "Helvetica-Bold", color: "#181619", textAlign: "center" }}>{COMPANY.founder.name}</Text>
+                <Text style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold", color: "#f95c4b", textAlign: "center", marginTop: 1 }}>{COMPANY.founder.title}</Text>
               </View>
 
               {/* Col 2: Official Seal */}
               <View style={{ alignItems: "center", width: 110 }}>
                 <View style={{ height: 48, justifyContent: "center", alignItems: "center" }}>
-                  <Image src={imageAssets?.seal ?? sealImg} style={{ width: 56, height: 56, objectFit: "contain" }} />
+                  <Image src={imageAssets?.seal ?? sealImg} style={{ width: 52, height: 52, objectFit: "contain" }} />
                 </View>
-                <View style={{ width: 70, height: 1, backgroundColor: "transparent", marginTop: 4, marginBottom: 4 }} />
-                <Text style={{ fontSize: 7.2, color: "#64748b", fontWeight: 700, textAlign: "center" }}>Official Verified Seal</Text>
-                <Text style={{ fontSize: 6.5, color: "#b45309", textAlign: "center", marginTop: 1 }}>SKYROVIX • MSME</Text>
+                <View style={{ width: 70, height: 1, backgroundColor: "#ffffff", marginTop: 4, marginBottom: 4 }} />
+                <Text style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold", color: "#475569", textAlign: "center" }}>Official Verified Seal</Text>
+                <Text style={{ fontSize: 6.5, fontFamily: "Helvetica-Bold", color: "#f95c4b", textAlign: "center", marginTop: 1 }}>SKYROVIX • MSME</Text>
               </View>
 
               {/* Col 3: QR Code Verification Badge */}
@@ -817,29 +826,29 @@ export function CertificateDoc({ fullName, internId, domain, certId, issuedAt, v
                     <View style={{ width: 44, height: 44, backgroundColor: "#ffffff", borderWidth: 0.5, borderColor: "#cbd5e1" }} />
                   )}
                 </View>
-                <View style={{ width: 70, height: 1, backgroundColor: "transparent", marginTop: 4, marginBottom: 4 }} />
-                <Text style={{ fontSize: 7.2, color: "#64748b", fontWeight: 700, textAlign: "center" }}>Digitally Verified Certificate</Text>
-                <Text style={{ fontSize: 6.5, color: "#64748b", textAlign: "center", marginTop: 1 }}>Scan to verify online</Text>
+                <View style={{ width: 70, height: 1, backgroundColor: "#ffffff", marginTop: 4, marginBottom: 4 }} />
+                <Text style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold", color: "#475569", textAlign: "center" }}>Digitally Verified</Text>
+                <Text style={{ fontSize: 6.5, color: "#64748b", textAlign: "center", marginTop: 1 }}>Scan to verify</Text>
               </View>
 
               {/* Col 4: Co-Founder */}
-              <View style={{ alignItems: "center", width: 140 }}>
+              <View style={{ alignItems: "center", width: 145 }}>
                 <View style={{ height: 48, justifyContent: "flex-end", alignItems: "center" }}>
-                  <Image src={imageAssets?.sigCofounder ?? sigCofounderImg} style={{ height: 42, width: 95, objectFit: "contain" }} />
+                  <Image src={imageAssets?.sigCofounder ?? sigCofounderImg} style={{ height: 34, width: 112, objectFit: "contain" }} />
                 </View>
-                <View style={{ width: 120, height: 1, backgroundColor: "#94a3b8", marginTop: 4, marginBottom: 4 }} />
-                <Text style={{ fontSize: 9.5, fontWeight: 700, color: "#0f172a", textAlign: "center" }}>{COMPANY.cofounder.name}</Text>
-                <Text style={{ fontSize: 7.2, color: "#b45309", fontWeight: 700, textAlign: "center", marginTop: 1 }}>{COMPANY.cofounder.title}</Text>
+                <View style={{ width: 118, height: 1, backgroundColor: "#f39b92", marginTop: 4, marginBottom: 4 }} />
+                <Text style={{ fontSize: 9.5, fontFamily: "Helvetica-Bold", color: "#181619", textAlign: "center" }}>{COMPANY.cofounder.name}</Text>
+                <Text style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold", color: "#f95c4b", textAlign: "center", marginTop: 1 }}>{COMPANY.cofounder.title}</Text>
               </View>
             </View>
 
             {/* Bottom Security Footer */}
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8, paddingTop: 4, borderTopWidth: 0.5, borderTopColor: "#cbd5e1" }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6, paddingTop: 5, borderTopWidth: 0.75, borderTopColor: "#e2e8f0" }}>
               <Text style={{ fontSize: 6.8, color: "#64748b" }}>
-                A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam Registered – Ministry of MSME, Government of India).
+                A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam Registered – Ministry of MSME, Govt. of India).
               </Text>
               <Text style={{ fontSize: 6.8, color: "#64748b" }}>
-                Official verification portal: <Text style={{ color: "#b45309", fontWeight: 700 }}>https://skyrovix.in/verify-certificate</Text>
+                Official verification portal: <Text style={{ fontFamily: "Helvetica-Bold", color: "#f95c4b" }}>https://skyrovix.in/verify-certificate</Text>
               </Text>
             </View>
 
@@ -955,16 +964,16 @@ export function CourseCertificateDoc({ fullName, courseName, score, total, certI
             {/* Header: Logos & Brand */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={imageAssets?.logo ?? logoImg} style={{ width: 48, height: 48 }} />
-                <Image src={imageAssets?.vinix ?? vinixImg} style={{ height: 32, width: 78 }} />
+                <Image src={imageAssets?.logo ?? logoImg} style={{ width: 46, height: 46, objectFit: "contain" }} />
+                <Image src={imageAssets?.vinix ?? vinixImg} style={{ height: 30, width: 73, objectFit: "contain" }} />
               </View>
               <View style={{ alignItems: "center" }}>
-                <Text style={{ fontSize: 17, color: "#181619", fontWeight: 700, letterSpacing: 4 }}>SKYROVIX</Text>
-                <Text style={{ fontSize: 8.5, color: "#f95c4b", fontWeight: 700, letterSpacing: 1.5, marginTop: 1 }}>{COMPANY.tagline}</Text>
+                <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={{ height: 36, width: 124, objectFit: "contain" }} />
+                <Text style={{ fontSize: 8.5, fontFamily: "Helvetica-Bold", color: "#f95c4b", letterSpacing: 1.5, marginTop: 2 }}>{COMPANY.tagline}</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={imageAssets?.yrTech ?? yrTechImg} style={{ height: 32, width: 48 }} />
-                <Image src={imageAssets?.msme ?? msmeImg} style={{ height: 32, width: 64 }} />
+                <Image src={imageAssets?.yrTech ?? yrTechImg} style={{ height: 44, width: 66, objectFit: "contain" }} />
+                <Image src={imageAssets?.msmeLogo2 ?? msmeLogo2Img} style={{ height: 30, width: 62, objectFit: "contain" }} />
               </View>
             </View>
 

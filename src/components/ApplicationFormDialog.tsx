@@ -17,6 +17,7 @@ import { Loader2, CheckCircle2, Sparkles, IndianRupee, Crown, Lock, Check, Shiel
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { INDIA_STATES, STATE_DISTRICTS } from "@/lib/india-locations";
 import { PaymentSummaryDialog } from "@/components/payment/PaymentSummaryDialog";
+import { SocialFollowOnboardingDialog } from "@/components/SocialFollowOnboardingDialog";
 
 interface Props {
   open: boolean;
@@ -33,6 +34,12 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
   const [planType, setPlanType] = useState<"standard" | "premium">("standard");
   const [applying, setApplying] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [socialOnboarding, setSocialOnboarding] = useState<{
+    open: boolean;
+    studentName?: string;
+    domainName?: string;
+    internId?: string;
+  } | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [couponApplied, setCouponApplied] = useState<{
     code: string;
@@ -318,9 +325,6 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
         toast.success("Application submitted successfully! Your Offer Letter has been sent to your registered email address.", { duration: 8000 });
       }
 
-      onOpenChange(false);
-      onSuccess?.();
-
       if (effectivePlan === "premium" && finalPayable > 0) {
         setPendingPayment({
           open: true,
@@ -338,8 +342,12 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
         return;
       }
 
-      reset();
-      navigate({ to: "/dashboard", search: { tab: "overview" } as any });
+      setSocialOnboarding({
+        open: true,
+        studentName: appResult.application.full_name,
+        domainName,
+        internId: assignedInternId,
+      });
     } catch (err) {
       const msg = (err as any)?.message || (err as any)?.error_description || "Something went wrong.";
       toast.error(msg);
@@ -356,7 +364,7 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
 
   return (
     <>
-    <Dialog open={open} onOpenChange={(o) => { if (!o) { onOpenChange(false); reset(); } }}>
+    <Dialog open={open && !socialOnboarding?.open && !pendingPayment?.open} onOpenChange={(o) => { if (!o) { onOpenChange(false); reset(); } }}>
       <DialogContent className="sm:max-w-lg max-h-[90dvh] sm:max-h-[85dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader className="mb-1 sm:mb-0">
           <DialogTitle className="text-base sm:text-xl font-bold">
@@ -699,9 +707,13 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
         open={pendingPayment.open}
         onOpenChange={(op) => {
           if (!op) {
+            const p = pendingPayment;
             setPendingPayment(null);
-            reset();
-            navigate({ to: "/dashboard", search: { tab: "overview" } as any });
+            setSocialOnboarding({
+              open: true,
+              studentName: p.customerName,
+              domainName: p.productService,
+            });
           }
         }}
         productType={pendingPayment.productType || "premium_plan"}
@@ -715,14 +727,31 @@ export function ApplicationFormDialog({ open, onOpenChange, defaultDomain, onSuc
         applicationId={pendingPayment.applicationId}
         couponCode={pendingPayment.couponCode}
         onSuccess={() => {
+          const p = pendingPayment;
           setPendingPayment(null);
-          reset();
-          onSuccess?.();
           toast.success("Payment verified! Welcome to Skyrovix Virtual Internship.");
-          navigate({ to: "/dashboard", search: { tab: "overview" } as any });
+          setSocialOnboarding({
+            open: true,
+            studentName: p.customerName,
+            domainName: p.productService,
+          });
         }}
       />
     )}
+
+    <SocialFollowOnboardingDialog
+      open={Boolean(socialOnboarding?.open)}
+      studentName={socialOnboarding?.studentName}
+      domainName={socialOnboarding?.domainName}
+      internId={socialOnboarding?.internId}
+      onComplete={() => {
+        setSocialOnboarding(null);
+        onOpenChange(false);
+        onSuccess?.();
+        reset();
+        navigate({ to: "/dashboard", search: { tab: "overview" } as any });
+      }}
+    />
   </>
   );
 }

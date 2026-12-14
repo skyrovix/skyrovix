@@ -534,6 +534,38 @@ export async function validateCouponLogic(data: {
   const cleanCode = code.trim();
   const couponRes = await dbQuery("SELECT * FROM public.coupons WHERE LOWER(code) = LOWER($1)", [cleanCode]);
   if (couponRes.rows.length === 0) {
+    // Check Account-Only 50% Certificate Fee Joining Offer first
+    const { validateAccountJoinOfferServer } = await import("./account-join-offers.server");
+    const joinOfferRes = await validateAccountJoinOfferServer({
+      code: cleanCode,
+      userId,
+      applicationId,
+      target,
+      originalAmount,
+    });
+    if (joinOfferRes.matched) {
+      if (joinOfferRes.valid) {
+        return {
+          valid: true,
+          code: joinOfferRes.code || cleanCode.toUpperCase(),
+          discountType: "percentage",
+          discountValue: joinOfferRes.discountPct ?? 50,
+          discountAmount: joinOfferRes.discountAmount ?? 0,
+          originalAmount,
+          finalAmount: joinOfferRes.finalAmount ?? originalAmount,
+          source: "account_join_offer",
+          label: joinOfferRes.label,
+        };
+      }
+      return {
+        valid: false,
+        discountAmount: 0,
+        originalAmount,
+        finalAmount: originalAmount,
+        error: joinOfferRes.error || "This joining offer is exclusive to the invited student account",
+      };
+    }
+
     // Also check Earn & Learn Referral Codes (standard 5-10% or High-Point 50%)
     const evalRes = await evaluateCheckoutDiscountServer({
       code: cleanCode,
@@ -737,6 +769,22 @@ export async function submitPaymentProofLogic(data: {
         }
         if (discountAmount > amount) discountAmount = amount;
         amount = Math.max(0, amount - discountAmount);
+      } else if (paymentType === "certificate") {
+        const { validateAccountJoinOfferServer } = await import("./account-join-offers.server");
+        const joinOfferRes = await validateAccountJoinOfferServer({
+          code: couponCode.trim(),
+          userId,
+          applicationId,
+          target: "certificate",
+          originalAmount: amount,
+        });
+        if (joinOfferRes.matched) {
+          if (!joinOfferRes.valid) {
+            throw new Error(joinOfferRes.error || "Invalid personal joining offer code");
+          }
+          discountAmount = joinOfferRes.discountAmount ?? 0;
+          amount = joinOfferRes.finalAmount ?? amount;
+        }
       }
     }
 
@@ -1349,6 +1397,12 @@ export async function reviewPayment(data: {
           actorId: adminId,
         });
 
+        const { markAccountJoinOfferRedeemedTx } = await import("./account-join-offers.server");
+        await markAccountJoinOfferRedeemedTx(client, {
+          userId: payment.user_id,
+          applicationId: payment.application_id,
+        });
+
         // Send email asynchronously
         try {
           const appRes = await client.query("SELECT * FROM public.applications WHERE id = $1", [payment.application_id]);
@@ -1862,6 +1916,17 @@ export async function submitApplicationServer(data: {
       created_at: nowIso,
       submitted_at: nowIso,
     };
+
+    // Bind personal 50% Certificate Fee joining offer if this is user's FIRST application
+    const { bindAccountJoinOfferOnApplicationTx } = await import("./account-join-offers.server");
+    const boundJoinOffer = await bindAccountJoinOfferOnApplicationTx(client, {
+      userId: data.userId,
+      applicationId,
+      providedCouponCode: data.couponCode ?? null,
+    });
+    if (boundJoinOffer.appliedOfferCode && !appPayload.coupon_code) {
+      appPayload.coupon_code = boundJoinOffer.appliedOfferCode;
+    }
 
     const colRes = await client.query("SHOW COLUMNS FROM applications");
     const validColNames = new Set(colRes.rows.map((r: any) => r.Field || r.COLUMN_NAME));

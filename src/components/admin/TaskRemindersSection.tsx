@@ -99,7 +99,9 @@ export function TaskRemindersSection() {
   const [sending, setSending] = useState(false);
 
   const [daysFilter, setDaysFilter] = useState<number>(7);
-  const [statusFilter, setStatusFilter] = useState<"all" | "never_submitted" | "stalled" | "eligible">("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "not_sent" | "already_sent" | "never_submitted" | "stalled" | "eligible"
+  >("all");
   const [domainFilter, setDomainFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [bypassCooldown, setBypassCooldown] = useState(false);
@@ -152,9 +154,21 @@ export function TaskRemindersSection() {
     loadData();
   }, []);
 
+  const notSentCount = useMemo(
+    () => students.filter((s) => !s.last_reminded_at && Number(s.reminder_count || 0) === 0).length,
+    [students]
+  );
+  const alreadySentCount = useMemo(
+    () => students.filter((s) => Boolean(s.last_reminded_at) || Number(s.reminder_count || 0) > 0).length,
+    [students]
+  );
+
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return students.filter((s) => {
+      const isNeverReminded = !s.last_reminded_at && Number(s.reminder_count || 0) === 0;
+      if (statusFilter === "not_sent" && !isNeverReminded) return false;
+      if (statusFilter === "already_sent" && isNeverReminded) return false;
       if (statusFilter === "never_submitted" && s.submitted_count > 0) return false;
       if (statusFilter === "stalled" && s.submitted_count === 0) return false;
       if (statusFilter === "eligible" && s.reminded_recently) return false;
@@ -396,6 +410,35 @@ export function TaskRemindersSection() {
       {/* TAB 1: INACTIVE STUDENTS QUEUE */}
       {activeTab === "students" && (
         <div className="space-y-4">
+          {/* Quick Reminder Status Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: "all", label: `All Inactive (${students.length})` },
+              { id: "not_sent", label: `Not Sent Yet (${notSentCount})` },
+              { id: "already_sent", label: `Already Reminded (${alreadySentCount})` },
+              { id: "never_submitted", label: `0 Submissions (${summary.neverSubmittedCount})` },
+              { id: "stalled", label: `Stalled Mid-Way (${summary.stalledCount})` },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(pill.id as any);
+                  setSelectedIds([]);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  statusFilter === pill.id
+                    ? pill.id === "not_sent"
+                      ? "bg-[#f95c4b] text-white shadow-sm"
+                      : "bg-[#181619] text-white shadow-sm"
+                    : "bg-white border border-slate-200/80 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200/80">
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
@@ -426,10 +469,15 @@ export function TaskRemindersSection() {
 
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as any)}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as any);
+                  setSelectedIds([]);
+                }}
                 className="h-9 rounded-xl border border-input bg-background px-3 text-xs font-semibold"
               >
-                <option value="all">All Inactive</option>
+                <option value="all">All Inactive ({students.length})</option>
+                <option value="not_sent">Not Sent Yet / Never Reminded ({notSentCount})</option>
+                <option value="already_sent">Already Reminded ({alreadySentCount})</option>
                 <option value="never_submitted">0 Submissions Only</option>
                 <option value="stalled">Stalled Mid-Way Only</option>
                 <option value="eligible">Ready to Remind (Past Cooldown)</option>
@@ -461,6 +509,24 @@ export function TaskRemindersSection() {
               <Button size="sm" variant="outline" onClick={() => selectEligibleBatch(25)} className="h-9 text-xs rounded-xl">
                 Select Next 25 Eligible
               </Button>
+
+              {notSentCount > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const notSentIds = filteredStudents
+                      .filter((s) => !s.last_reminded_at && Number(s.reminder_count || 0) === 0)
+                      .slice(0, 25)
+                      .map((s) => s.application_id);
+                    setSelectedIds(notSentIds);
+                    toast.info(`Selected ${notSentIds.length} student(s) who have never been sent a reminder`);
+                  }}
+                  className="h-9 text-xs rounded-xl border-[#f95c4b]/40 text-[#f95c4b] hover:bg-[#f95c4b]/5"
+                >
+                  Select 25 Not Sent
+                </Button>
+              )}
 
               <Button
                 size="sm"

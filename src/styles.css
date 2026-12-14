@@ -885,13 +885,22 @@
 /* ─── Selection ─── */
 ::selection { background-color: rgba(7, 40, 74, 0.15); }
 
-/* ─── Seamless Infinite Marquee (Right-to-Left) ─── */
+/* ─── Seamless Infinite Marquee (Right-to-Left & Left-to-Right) ─── */
 @keyframes marquee-scroll-left {
   0% {
     transform: translateX(0%);
   }
   100% {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-scroll-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
   }
 }
 
@@ -910,12 +919,21 @@
   animation: marquee-scroll-left 30s linear infinite;
 }
 
-.college-marquee-track:hover {
+.college-marquee-track-reverse {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-scroll-right 30s linear infinite;
+}
+
+.college-marquee-track:hover,
+.college-marquee-track-reverse:hover {
   animation-play-state: paused;
 }
 
 @media (max-width: 640px) {
-  .college-marquee-track {
+  .college-marquee-track,
+  .college-marquee-track-reverse {
     animation-duration: 24s;
   }
 }
@@ -1082,37 +1100,67 @@ html {
   scroll-behavior: smooth;
 }
 
+@keyframes skyrovix-hero-enter {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.skyrovix-hero-enter {
+  animation-name: skyrovix-hero-enter;
+  animation-duration: 0.65s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+  will-change: transform, opacity, filter;
+}
+
+@keyframes subtle-shimmer-sweep {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+
 /* Fluid card hover elevation with gentle spring lift & warm glow */
 .motion-card-hover {
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), 
-              box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1), 
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
               border-color 0.25s ease,
               background-color 0.25s ease;
   will-change: transform, box-shadow;
 }
 .motion-card-hover:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 18px 38px -12px rgba(249, 92, 75, 0.16), 0 0 0 1px rgba(249, 92, 75, 0.25);
+  transform: translate3d(0, -5px, 0);
+  box-shadow: 0 20px 40px -14px rgba(249, 92, 75, 0.18), 0 8px 18px -10px rgba(24, 22, 25, 0.08), 0 0 0 1px rgba(249, 92, 75, 0.28);
+}
+.motion-card-hover:active {
+  transform: translate3d(0, -2px, 0) scale(0.992);
 }
 .dark .motion-card-hover:hover {
-  box-shadow: 0 18px 42px -12px rgba(249, 92, 75, 0.22), 0 0 0 1px rgba(249, 92, 75, 0.35);
+  box-shadow: 0 20px 44px -12px rgba(249, 92, 75, 0.24), 0 0 0 1px rgba(249, 92, 75, 0.35);
 }
 
 /* Micro-spring button hover & tap feedback */
 .motion-btn-hover {
   position: relative;
   overflow: hidden;
-  transition: transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.25), 
-              box-shadow 0.25s ease, 
-              background-color 0.2s ease;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.28s ease,
+              background-color 0.2s ease,
+              opacity 0.2s ease;
   will-change: transform;
 }
 .motion-btn-hover:hover {
-  transform: translateY(-2px) scale(1.015);
-  box-shadow: 0 10px 24px -6px rgba(249, 92, 75, 0.35);
+  transform: translate3d(0, -2px, 0) scale(1.015);
+  box-shadow: 0 12px 26px -6px rgba(249, 92, 75, 0.38);
 }
 .motion-btn-hover:active {
-  transform: translateY(0px) scale(0.975);
+  transform: translate3d(0, 0, 0) scale(0.975);
 }
 
 /* Diagonal sheen sweep on hover */
@@ -1121,28 +1169,44 @@ html {
   position: absolute;
   top: 0;
   left: -120%;
-  width: 60%;
+  width: 55%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
   transform: skewX(-20deg);
   pointer-events: none;
 }
 .motion-btn-hover:hover::after {
-  left: 150%;
-  transition: left 0.75s ease-in-out;
+  left: 160%;
+  transition: left 0.72s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Floating Badges with natural out-of-phase intervals */
 @utility animate-float-badge-1 {
-  animation: float 3.8s ease-in-out infinite;
+  animation: float 4.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 @utility animate-float-badge-2 {
-  animation: float-2 4.4s ease-in-out infinite alternate;
+  animation: float-2 4.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
 }
 @utility animate-float-badge-3 {
-  animation: float-3 3.4s ease-in-out infinite;
+  animation: float-3 3.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 @utility animate-float-badge-4 {
-  animation: float-4 4.8s ease-in-out infinite;
+  animation: float-4 5.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .skyrovix-hero-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .motion-card-hover:hover,
+  .motion-btn-hover:hover {
+    transform: none !important;
+  }
 }
 

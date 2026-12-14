@@ -65,7 +65,7 @@ function TermsPage() {
 
       {/* Hero Header */}
       <AuroraBackground>
-        <section className="relative pb-10 sm:pb-16 pt-20 sm:pt-24">
+        <section className="relative pb-12 sm:pb-16 pt-28 sm:pt-32">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center">
             <FadeUp>
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/20 bg-[#f95c4b]/10 px-3.5 py-1.5 text-xs font-bold text-[#f95c4b] backdrop-blur shadow-sm">

@@ -181,8 +181,8 @@ function ProjectsIndexPage() {
   return (
     <div className="w-full min-h-screen bg-[#FAF8F5] text-[#0f172a] pb-24">
       {/* ─── Hero Section ─── */}
-      <AuroraBackground className="border-b border-slate-200/70 bg-gradient-to-b from-[#FAF8F5] via-[#FDFBFA] to-[#F5F2FC]/40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 relative z-10 text-center space-y-5">
+      <AuroraBackground>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:py-20 relative z-10 text-center space-y-5">
           <FadeUp y={15} duration={0.5} delay={0.05}>
             <div className="inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-white/90 px-4 py-1.5 text-[11px] font-extrabold tracking-widest uppercase text-[#0f172a] shadow-sm">
               <Sparkles className="size-3.5 text-[#7c3aed]" />
@@ -403,7 +403,7 @@ function ProjectsIndexPage() {
               return (
                 <Card
                   key={p.id}
-                  className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm motion-card-hover"
                 >
                   <div className="h-1 w-full bg-gradient-to-r from-[#f95c4b] via-[#a855f7] to-[#7c3aed] opacity-75 group-hover:opacity-100 transition-opacity" />
 

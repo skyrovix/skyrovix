@@ -295,7 +295,7 @@ export async function sendEmailDirect(data: SendEmailInput): Promise<EmailResult
           certId: pdfData.certId || referenceId || "SKX-CERT",
           issuedAt: pdfData.issuedAt,
           verifyUrl: pdfData.verifyUrl,
-          grade: (pdfData as any).grade || "A+ (Outstanding)",
+          grade: (pdfData as any).grade || undefined,
         });
         attachmentFilename = `Skyrovix_Certificate_${(pdfData.fullName || "Student").replace(/\s+/g, "_")}.pdf`;
       } else if (

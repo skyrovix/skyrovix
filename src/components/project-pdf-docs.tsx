@@ -5,18 +5,19 @@ import { renderToString } from "react-dom/server";
 import { COMPANY } from "@/lib/constants";
 import logo from "@/assets/sk-logo-transparent.png";
 import seal from "@/assets/seal.jpg";
-import msme from "@/assets/msme.png";
-import sigFounder from "@/assets/hari sig.jpeg";
-import sigCofounder from "@/assets/mahesh sig.jpeg";
+import msmeLogo2 from "@/assets/msme-logo2.jpeg";
+import skyrovixLogo from "@/assets/skyrovix-logo-transparent.png";
+import sigFounder from "@/assets/sig-hari-transparent.png";
 import yrTech from "@/assets/yr-tech logo.png";
 import vinix from "@/assets/vinix.png";
 import { EMAIL_ASSETS } from "@/lib/email-assets";
 
 const logoImg = EMAIL_ASSETS?.logo || logo;
+const skyrovixLogoImg = EMAIL_ASSETS?.skyrovixLogo || skyrovixLogo;
 const sealImg = EMAIL_ASSETS?.seal || seal;
-const msmeImg = EMAIL_ASSETS?.msme || msme;
+const msmeLogo2Img = EMAIL_ASSETS?.msmeLogo2 || msmeLogo2;
 const sigFounderImg = EMAIL_ASSETS?.sigFounder || sigFounder;
-const sigCofounderImg = EMAIL_ASSETS?.sigCofounder || sigCofounder;
+const sigCofounderImg = EMAIL_ASSETS?.sigCofounder || sigFounderImg;
 const yrTechImg = EMAIL_ASSETS?.yrTech || yrTech;
 const vinixImg = EMAIL_ASSETS?.vinix || vinix;
 
@@ -103,16 +104,16 @@ export function ProjectCompletionCert({
             {/* Header Logos */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={logoImg} style={{ width: 46, height: 46 }} />
-                <Image src={vinixImg} style={{ height: 32, width: 78 }} />
+                <Image src={logoImg} style={{ width: 44, height: 44, objectFit: "contain" }} />
+                <Image src={vinixImg} style={{ height: 30, width: 73, objectFit: "contain" }} />
               </View>
               <View style={{ alignItems: "center" }}>
-                <Text style={{ fontSize: 16, color: C.navy, fontWeight: 700, letterSpacing: 4 }}>SKYROVIX</Text>
+                <Image src={skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
                 <Text style={{ fontSize: 8.5, color: C.muted, marginTop: 2 }}>{COMPANY.tagline}</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={yrTechImg} style={{ height: 32, width: 48 }} />
-                <Image src={msmeImg} style={{ height: 32, width: 64 }} />
+                <Image src={yrTechImg} style={{ height: 44, width: 66, objectFit: "contain" }} />
+                <Image src={msmeLogo2Img} style={{ height: 30, width: 62, objectFit: "contain" }} />
               </View>
             </View>
 
@@ -233,16 +234,16 @@ export function ProjectSkillAchievementCert({
             {/* Header Logos */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={logoImg} style={{ width: 46, height: 46 }} />
-                <Image src={vinixImg} style={{ height: 32, width: 78 }} />
+                <Image src={logoImg} style={{ width: 44, height: 44, objectFit: "contain" }} />
+                <Image src={vinixImg} style={{ height: 30, width: 73, objectFit: "contain" }} />
               </View>
               <View style={{ alignItems: "center" }}>
-                <Text style={{ fontSize: 16, color: C.navy, fontWeight: 700, letterSpacing: 4 }}>SKYROVIX</Text>
+                <Image src={skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
                 <Text style={{ fontSize: 8.5, color: C.muted, marginTop: 2 }}>{COMPANY.tagline}</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={yrTechImg} style={{ height: 32, width: 48 }} />
-                <Image src={msmeImg} style={{ height: 32, width: 64 }} />
+                <Image src={yrTechImg} style={{ height: 44, width: 66, objectFit: "contain" }} />
+                <Image src={msmeLogo2Img} style={{ height: 30, width: 62, objectFit: "contain" }} />
               </View>
             </View>
 
@@ -345,16 +346,16 @@ export function ProjectAwardCert({
           <View style={s.innerBorder}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={logoImg} style={{ width: 46, height: 46 }} />
-                <Image src={vinixImg} style={{ height: 32, width: 78 }} />
+                <Image src={logoImg} style={{ width: 44, height: 44, objectFit: "contain" }} />
+                <Image src={vinixImg} style={{ height: 30, width: 73, objectFit: "contain" }} />
               </View>
               <View style={{ alignItems: "center" }}>
-                <Text style={{ fontSize: 16, color: C.navy, fontWeight: 700, letterSpacing: 4 }}>SKYROVIX</Text>
-                <Text style={{ fontSize: 8.5, color: C.muted }}>{COMPANY.tagline}</Text>
+                <Image src={skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
+                <Text style={{ fontSize: 8.5, color: C.muted, marginTop: 2 }}>{COMPANY.tagline}</Text>
               </View>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <Image src={yrTechImg} style={{ height: 32, width: 48 }} />
-                <Image src={msmeImg} style={{ height: 32, width: 64 }} />
+                <Image src={yrTechImg} style={{ height: 44, width: 66, objectFit: "contain" }} />
+                <Image src={msmeLogo2Img} style={{ height: 30, width: 62, objectFit: "contain" }} />
               </View>
             </View>
 

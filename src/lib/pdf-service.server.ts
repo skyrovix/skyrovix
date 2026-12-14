@@ -87,7 +87,7 @@ export async function renderCertificateBufferServer(
     issuedAt: params.issuedAt || new Date().toISOString(),
     verifyUrl,
     qrCodeDataUri,
-    grade: params.grade || "A+ (Outstanding)",
+    grade: params.grade || undefined,
     imageAssets: params.imageAssets || EMAIL_ASSETS,
   });
 
@@ -198,7 +198,7 @@ export async function renderAdvancedDocBufferServer(
     /* continue without qr */
   }
 
-  const props = { ...docData, qrCodeDataUri };
+  const props = { ...docData, qrCodeDataUri, imageAssets: docData.imageAssets || EMAIL_ASSETS };
   let element: React.ReactElement;
   switch (docData.documentType) {
     case "lor":

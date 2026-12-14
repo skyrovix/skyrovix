@@ -3,15 +3,19 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Download, FileText, Loader2, X, Printer, Copy, Check, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { durationConfig, getDomain } from "@/lib/constants";
+import { COMPANY, getDomain } from "@/lib/constants";
 import { downloadOfferLetter } from "@/components/pdf-docs";
 import logo from "@/assets/sk-logo-transparent.png";
-import seal from "@/assets/seal.jpg";
-import msme from "@/assets/msme.png";
-import sigFounder from "@/assets/hari sig.jpeg";
-import sigCofounder from "@/assets/mahesh sig.jpeg";
-import yrTech from "@/assets/yr-tech logo.png";
+import skyrovixLogo from "@/assets/skyrovix-logo-transparent.png";
+import seal from "@/assets/seal-transparent.png";
+import sigFounder from "@/assets/sig-hari-transparent.png";
+import msme from "@/assets/msme-transparent.png";
+import msmeLogo2 from "@/assets/msme-logo2.jpeg";
 import vinix from "@/assets/vinix.png";
+import yrTech from "@/assets/yr-tech logo.png";
+import { EMAIL_ASSETS } from "@/lib/email-assets";
+
+const sigCofounder = EMAIL_ASSETS.sigCofounder;
 
 export interface OfferLetterPreviewApp {
   id: string;
@@ -42,19 +46,17 @@ export function OfferLetterPreviewDialog({ app, open, onOpenChange }: Props) {
   const issuedDate = new Date(app.offer_issued_at || app.created_at);
   const dateStr = issuedDate.toLocaleDateString("en-IN", {
     day: "2-digit",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 
   const duration = app.duration ?? 1;
-  const durConfig = durationConfig(duration);
-  const durLabel = durConfig?.label ?? `${duration} Month${duration > 1 ? "s" : ""}`;
 
   const endDate = new Date(issuedDate);
   endDate.setMonth(endDate.getMonth() + duration);
   const endDateStr = endDate.toLocaleDateString("en-IN", {
     day: "2-digit",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 
@@ -112,7 +114,7 @@ export function OfferLetterPreviewDialog({ app, open, onOpenChange }: Props) {
               border: 1px solid #94a3b8 !important;
               border-radius: 6px !important;
               background: #ffffff !important;
-              color: #0f172a !important;
+              color: #181619 !important;
               z-index: 999999 !important;
             }
           }
@@ -206,268 +208,222 @@ export function OfferLetterPreviewDialog({ app, open, onOpenChange }: Props) {
         <div className="flex-1 overflow-y-auto p-3 sm:p-6 md:p-8 bg-slate-200/80 dark:bg-slate-950/80">
           <div
             id="offer-letter-printable-sheet"
-            className="w-full max-w-[760px] mx-auto bg-white text-slate-900 rounded-xl shadow-2xl border border-slate-300 p-6 sm:p-9 font-sans text-xs sm:text-[13px] leading-relaxed relative overflow-hidden select-text"
+            className="w-full max-w-[794px] mx-auto bg-white text-[#181619] rounded-xl shadow-2xl border border-[#f95c4b]/30 px-7 sm:px-11 py-8 sm:py-10 font-sans text-xs sm:text-[13.5px] leading-relaxed relative overflow-hidden select-text flex flex-col justify-between lg:aspect-[210/297]"
           >
-            {/* Document Letterhead Matching Reference Style */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-300">
-              {/* Brand Information */}
-              <div className="flex items-center gap-3">
-                <img src={logo} alt="Skyrovix Logo" className="size-11 sm:size-12 object-contain" />
-                <div className="h-9 w-px bg-slate-300 mx-0.5" />
-                <div>
-                  <h2 className="text-base sm:text-lg font-black tracking-wide text-[#181619] leading-tight">
-                    SKYROVIX
-                  </h2>
-                  <p className="text-[11px] font-bold text-[#f95c4b] leading-tight">
-                    Empowering Future Innovators
+            {/* Top & Bottom Skyrovix Website Theme Accent Bands */}
+            <div className="pointer-events-none absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#f95c4b] via-[#ee9590] to-[#181619]" />
+            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-1 bg-[#181619]/80" />
+            <div className="pointer-events-none absolute inset-3 rounded-lg border border-[#181619]/10" />
+
+            {/* Skyrovix logo background watermark */}
+            <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center opacity-[0.13]">
+              <img
+                src={skyrovixLogo}
+                alt=""
+                aria-hidden="true"
+                className="w-80 sm:w-[420px] -rotate-18 object-contain"
+              />
+            </div>
+
+            <div className="relative z-10 flex-1 flex flex-col justify-between">
+              <div>
+                {/* Clean Corporate Letterhead */}
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b-2 border-[#f95c4b]/35">
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <img src={logo} alt="SK Logo" className="size-9 sm:size-10 object-contain" />
+                      <img
+                        src={skyrovixLogo}
+                        alt="Skyrovix"
+                        className="h-7 sm:h-8 w-auto object-contain"
+                      />
+                    </div>
+                    <p className="text-[9px] font-extrabold tracking-[0.14em] uppercase text-[#f95c4b] mt-1.5">
+                      SKILL DEVELOPMENT & FUTURE TECH
+                    </p>
+                  </div>
+
+                  <div className="sm:text-right">
+                    <div className="text-xs sm:text-sm font-extrabold text-[#181619]">Skyrovix</div>
+                    <div className="text-[11px] text-slate-600 font-medium mt-0.5">
+                      MSME Registration: UDYAM-TN-17-0076606
+                    </div>
+                    <div className="text-[11px] text-[#f95c4b] font-semibold mt-0.5">
+                      www.skyrovix.in | skyrovix@gmail.com
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right-Aligned Date */}
+                <div className="mt-6 flex justify-end">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#f95c4b]/30 text-xs sm:text-sm font-bold text-[#181619] shadow-2xs">
+                    <span className="text-[#f95c4b]">Date:</span> {dateStr}
+                  </span>
+                </div>
+
+                {/* Recipient Block */}
+                <div className="mt-3 mb-6">
+                  <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-widest text-[#f95c4b]">
+                    TO,
+                  </div>
+                  <div className="text-lg sm:text-xl font-extrabold text-[#181619] mt-0.5">
+                    {app.full_name}
+                  </div>
+                  <div className="text-xs sm:text-sm font-mono font-semibold text-slate-600 mt-0.5">
+                    Intern ID: <span className="text-[#181619] font-bold">{app.intern_id}</span>
+                  </div>
+                </div>
+
+                {/* Subject Bar */}
+                <div className="bg-[#faf8f2] border border-[#f95c4b]/20 border-l-4 border-l-[#f95c4b] rounded-r-xl px-5 py-3 mb-6 shadow-2xs">
+                  <p className="text-sm sm:text-base font-bold text-[#181619]">
+                    Subject: <span className="text-[#f95c4b]">Offer Letter</span> for Internship in {domainName}
                   </p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">
-                    www.skyrovix.in | skyrovix@gmail.com
+                </div>
+
+                {/* Greeting & Intro */}
+                <div className="space-y-4 text-sm sm:text-[15.5px] leading-relaxed text-slate-700 mb-7">
+                  <p>
+                    Dear <strong className="font-bold text-[#181619]">{app.full_name}</strong>,
+                  </p>
+                  <p>
+                    Following our selection process, we are pleased to offer you an internship position at{" "}
+                    <strong className="font-bold text-[#f95c4b]">Skyrovix</strong>. We believe your
+                    skills and enthusiasm will be a great addition to our team.
+                  </p>
+                </div>
+
+                {/* Clean 4-Row Details Table */}
+                <div className="rounded-xl border border-[#181619]/15 divide-y divide-slate-200 mb-7 bg-white/80 overflow-hidden shadow-2xs text-sm sm:text-[15px]">
+                  <div className="grid grid-cols-12 px-5 py-3.5">
+                    <span className="col-span-5 sm:col-span-4 text-slate-500 font-semibold">
+                      Internship Role
+                    </span>
+                    <span className="col-span-7 sm:col-span-8 font-bold text-[#181619]">
+                      Intern - {domainName}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-12 px-5 py-3.5 bg-[#faf8f2]/70">
+                    <span className="col-span-5 sm:col-span-4 text-slate-500 font-semibold">
+                      Commencement Date
+                    </span>
+                    <span className="col-span-7 sm:col-span-8 font-bold text-[#181619]">{dateStr}</span>
+                  </div>
+                  <div className="grid grid-cols-12 px-5 py-3.5">
+                    <span className="col-span-5 sm:col-span-4 text-slate-500 font-semibold">
+                      Completion Date
+                    </span>
+                    <span className="col-span-7 sm:col-span-8 font-bold text-[#181619]">
+                      {endDateStr}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-12 px-5 py-3.5 bg-[#faf8f2]/70">
+                    <span className="col-span-5 sm:col-span-4 text-slate-500 font-semibold">
+                      Work Mode
+                    </span>
+                    <span className="col-span-7 sm:col-span-8 font-bold text-[#f95c4b]">
+                      Remote / Project-Based
+                    </span>
+                  </div>
+                </div>
+
+                {/* Two Short Closing Paragraphs */}
+                <div className="space-y-4 text-sm sm:text-[15.5px] leading-relaxed text-slate-700 mb-8">
+                  <p>
+                    During this tenure, you will work on practical projects under industry mentorship.
+                    Your progress will be reviewed periodically, and your performance will determine the
+                    successful completion of the internship.
+                  </p>
+                  <p>
+                    We look forward to a mutually beneficial learning journey. Please confirm your
+                    acceptance by starting your onboarding tasks.
                   </p>
                 </div>
               </div>
 
-              {/* Reference ID & Issue Date Matching Reference */}
-              <div className="text-right">
-                <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">
-                  INTERNSHIP ID
-                </div>
-                <div className="text-xs sm:text-sm font-black font-mono text-[#f95c4b]">
-                  {app.intern_id}
-                </div>
-                <div className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mt-1.5">
-                  ISSUE DATE
-                </div>
-                <div className="text-xs font-bold text-[#181619]">{dateStr}</div>
-              </div>
-            </div>
+              <div>
+                {/* Bottom Authentication Row: Founder & CEO | Official Seal | Co-Founder */}
+                <div className="grid grid-cols-3 items-end gap-4 mb-6">
+                  <div className="flex flex-col items-start text-left">
+                    <img
+                      src={sigFounder}
+                      alt="Founder & CEO Signature"
+                      className="h-11 sm:h-13 object-contain mb-1"
+                    />
+                    <div className="w-36 sm:w-40 border-t-2 border-[#f95c4b] mb-1.5" />
+                    <p className="font-extrabold text-xs sm:text-sm text-[#181619] leading-tight">
+                      {COMPANY.founder.name}
+                    </p>
+                    <p className="text-[10.5px] sm:text-xs font-bold text-[#f95c4b] leading-tight mt-0.5">
+                      {COMPANY.founder.title}
+                    </p>
+                    <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 leading-tight mt-0.5">Skyrovix</p>
+                  </div>
 
-            {/* Document Title Banner */}
-            <div className="mt-4 mb-3">
-              <h1 className="text-lg sm:text-xl font-black tracking-wide uppercase text-[#181619]">
-                INTERNSHIP OFFER LETTER
-              </h1>
-              <p className="text-xs font-bold text-[#f95c4b] mt-0.5">Date: {dateStr}</p>
-            </div>
+                  <div className="flex flex-col items-center justify-end text-center">
+                    <img
+                      src={seal}
+                      alt="Skyrovix Official Seal"
+                      className="size-15 sm:size-18 object-contain"
+                    />
+                  </div>
 
-            {/* Greeting & Introductory Statement */}
-            <div className="space-y-2 text-xs sm:text-[13px] text-slate-700 leading-relaxed mb-4">
-              <p>
-                Dear <strong className="text-slate-900 font-bold">{app.full_name}</strong>,
-              </p>
-              <p>
-                We are delighted to offer you the position of{" "}
-                <strong className="text-slate-900 font-bold">Virtual Intern – {domainName}</strong>{" "}
-                at <strong className="text-slate-900 font-bold">Skyrovix</strong> (accessible at{" "}
-                <strong className="text-slate-900 font-bold">skyrovix.in</strong>). After reviewing
-                your application, technical aptitude, and enthusiasm, we are confident that your
-                skills make you a valuable addition to our engineering cohort.
-              </p>
-              <p>
-                Your virtual internship details, work deliverables, and engagement particulars are
-                finalized as follows:
-              </p>
-            </div>
+                  <div className="flex flex-col items-end text-right">
+                    <img
+                      src={sigCofounder}
+                      alt="Co-Founder Signature"
+                      className="h-11 sm:h-13 object-contain mb-1"
+                    />
+                    <div className="w-36 sm:w-40 border-t-2 border-[#f95c4b] mb-1.5" />
+                    <p className="font-extrabold text-xs sm:text-sm text-[#181619] leading-tight">
+                      {COMPANY.cofounder.name}
+                    </p>
+                    <p className="text-[10.5px] sm:text-xs font-bold text-[#f95c4b] leading-tight mt-0.5">
+                      {COMPANY.cofounder.title}
+                    </p>
+                    <p className="text-[10.5px] sm:text-xs font-bold text-slate-700 leading-tight mt-0.5">Skyrovix</p>
+                  </div>
+                </div>
 
-            {/* Table: INTERNSHIP PROGRAM PARTICULARS (8 Rows) */}
-            <div className="rounded border border-slate-300 overflow-hidden mb-4 shadow-2xs">
-              <div className="bg-[#181619] text-white px-3.5 py-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider">
-                INTERNSHIP PROGRAM PARTICULARS
-              </div>
-              <div className="text-xs divide-y divide-slate-200">
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-white">
-                  <span className="col-span-5 text-slate-600 font-medium">Internship Track</span>
-                  <span className="col-span-7 font-bold text-slate-900">{domainName}</span>
-                </div>
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-[#faf8f2]">
-                  <span className="col-span-5 text-slate-600 font-medium">Intern ID</span>
-                  <span className="col-span-7 font-mono font-bold text-[#f95c4b]">
-                    {app.intern_id}
-                  </span>
-                </div>
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-white">
-                  <span className="col-span-5 text-slate-600 font-medium">Program Duration</span>
-                  <span className="col-span-7 font-bold text-slate-900">{durLabel}</span>
-                </div>
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-[#faf8f2]">
-                  <span className="col-span-5 text-slate-600 font-medium">Commencement Date</span>
-                  <span className="col-span-7 font-bold text-slate-900">{dateStr}</span>
-                </div>
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-white">
-                  <span className="col-span-5 text-slate-600 font-medium">
-                    Estimated Completion
-                  </span>
-                  <span className="col-span-7 font-bold text-slate-900">{endDateStr}</span>
-                </div>
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-[#faf8f2]">
-                  <span className="col-span-5 text-slate-600 font-medium">
-                    Stipend Specification
-                  </span>
-                  <span className="col-span-7 font-bold text-slate-900">
-                    Unpaid (Performance-Based Internship)
-                  </span>
-                </div>
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-white">
-                  <span className="col-span-5 text-slate-600 font-medium">Location & Model</span>
-                  <span className="col-span-7 font-bold text-slate-900">
-                    Remote / Virtual (Task-Based, Flexible Hours)
-                  </span>
-                </div>
-                <div className="grid grid-cols-12 px-3.5 py-1.5 bg-[#faf8f2]">
-                  <span className="col-span-5 text-slate-600 font-medium">
-                    Official Domain Portal
-                  </span>
-                  <span className="col-span-7 font-mono font-bold text-[#181619]">
-                    https://skyrovix.in
-                  </span>
-                </div>
-              </div>
-            </div>
+                {/* Footer with MSME, Vinix, YR Nova Tech & MSME Logo 2 */}
+                <div className="pt-4 border-t border-[#f95c4b]/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5 shrink-0">
+                    <img
+                      src={msme}
+                      alt="MSME Logo"
+                      className="h-9 sm:h-11 w-auto object-contain"
+                      title="MSME Registered: UDYAM-TN-17-0076606"
+                    />
+                    <img
+                      src={vinix}
+                      alt="Vinix Logo"
+                      className="h-8 sm:h-9 w-auto object-contain"
+                    />
+                  </div>
 
-            {/* Card 1: GENERAL TERMS & CONDITIONS OF INTERNSHIP (5 terms) */}
-            <div className="rounded-md bg-[#faf8f2] border border-slate-200/90 p-3 sm:p-3.5 mb-3">
-              <h3 className="text-[11px] sm:text-xs font-bold text-[#181619] uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#f95c4b]" />
-                GENERAL TERMS & CONDITIONS OF INTERNSHIP:
-              </h3>
-              <div className="space-y-1.5 text-xs text-slate-600 leading-snug">
-                <p>
-                  <strong className="text-slate-900 font-semibold">
-                    1. Task Execution & Milestones:
-                  </strong>{" "}
-                  You will work on production-grade tasks and project modules aligned with{" "}
-                  {domainName}. Timely submission of weekly progress updates and milestone
-                  deliverables via skyrovix.in is mandatory.
-                </p>
-                <p>
-                  <strong className="text-slate-900 font-semibold">
-                    2. Code of Conduct & Integrity:
-                  </strong>{" "}
-                  Plagiarism, unauthorized code dissemination, or any form of professional
-                  misconduct will lead to immediate cancellation of your internship program.
-                </p>
-                <p>
-                  <strong className="text-slate-900 font-semibold">
-                    3. Confidentiality & Non-Disclosure:
-                  </strong>{" "}
-                  Any documentation, source code, architecture designs, or mock datasets shared
-                  during this program are strictly confidential and the intellectual property of
-                  Skyrovix.
-                </p>
-                <p>
-                  <strong className="text-slate-900 font-semibold">
-                    4. Mentorship & Continuous Evaluation:
-                  </strong>{" "}
-                  You will receive structured technical guidance and feedback throughout your tenure
-                  to foster industry-standard development capabilities.
-                </p>
-                <p>
-                  <strong className="text-slate-900 font-semibold">5. Certification:</strong> An
-                  official Certificate of Internship Completion will be issued only upon successful
-                  submission and mentor approval of all milestone tasks.
-                </p>
-              </div>
-            </div>
+                  <div className="flex-1 text-center min-w-[200px]">
+                    <p className="text-[11px] sm:text-xs text-slate-500">
+                      This is an officially electronically generated document.
+                    </p>
+                    <p className="text-xs sm:text-[13px] font-bold text-[#181619]/85 mt-1">
+                      Skyrovix <span className="text-[#f95c4b]">•</span> UDYAM-TN-17-0076606 <span className="text-[#f95c4b]">•</span> www.skyrovix.in
+                    </p>
+                  </div>
 
-            {/* Card 2: CERTIFICATE OF COMPLETION */}
-            <div className="rounded-md bg-[#faf8f2] border border-slate-200/90 p-3 sm:p-3.5 mb-3">
-              <h3 className="text-[11px] sm:text-xs font-bold text-[#f95c4b] uppercase tracking-wide mb-1 flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-[#f95c4b]" />
-                CERTIFICATE OF COMPLETION
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Upon successful completion of the internship tenure and fulfillment of all assigned
-                tasks, you will receive an official Certificate of Internship from Skyrovix,
-                verifiable on our official domain at{" "}
-                <strong className="text-slate-900 font-mono font-medium">
-                  skyrovix.in/verify-certificate
-                </strong>
-                .
-              </p>
-            </div>
-
-            {/* Acceptance Closing Statement matching Reference */}
-            <p className="text-xs text-slate-700 leading-relaxed mb-4">
-              Please return the signed copy of this letter as a token of your formal acceptance of
-              this offer. We look forward to a mutually rewarding learning experience.
-            </p>
-
-            {/* Signatures & Seal Section: Hariharan S (Founder & CEO), Seal (Center), Maheshwaran S (Co-Founder) */}
-            <div className="flex items-end justify-between mt-3 mb-7">
-              {/* Founder & CEO on Left */}
-              <div className="flex flex-col items-start text-left w-48">
-                <img
-                  src={sigFounder}
-                  alt="Founder Signature"
-                  className="h-14 sm:h-16 object-contain mb-1"
-                />
-                <div className="w-40 sm:w-44 border-t-2 border-[#181619] mb-1" />
-                <span className="text-xs sm:text-[13px] font-bold text-[#181619]">Hariharan S</span>
-                <span className="text-[10px] font-bold text-[#f95c4b] uppercase tracking-wider">
-                  Founder & CEO
-                </span>
-                <span className="text-[9px] text-slate-400">Skyrovix</span>
-              </div>
-
-              {/* Company Seal in Center */}
-              <div className="flex flex-col items-center text-center flex-1">
-                <img
-                  src={seal}
-                  alt="Company Seal"
-                  className="size-16 sm:size-20 object-contain drop-shadow-xs"
-                />
-                <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-1.5">
-                  COMPANY SEAL
-                </span>
-              </div>
-
-              {/* Co-Founder on Right */}
-              <div className="flex flex-col items-end text-right w-48">
-                <img
-                  src={sigCofounder}
-                  alt="Co-Founder Signature"
-                  className="h-14 sm:h-16 object-contain mb-1"
-                />
-                <div className="w-40 sm:w-44 border-t-2 border-[#181619] mb-1" />
-                <span className="text-xs sm:text-[13px] font-bold text-[#181619]">
-                  Maheshwaran S
-                </span>
-                <span className="text-[10px] font-bold text-[#f95c4b] uppercase tracking-wider">
-                  Co-Founder
-                </span>
-                <span className="text-[9px] text-slate-400">Skyrovix</span>
-              </div>
-            </div>
-
-            {/* Corporate Accreditation Footer Matching Reference */}
-            <div className="pt-2.5 pb-5 border-t border-slate-300 flex items-center justify-between text-[11px] sm:text-xs">
-              {/* Left: MSME + Vinix */}
-              <div className="w-44 sm:w-52 flex items-center gap-3 sm:gap-4">
-                <img
-                  src={msme}
-                  alt="Govt. MSME Logo"
-                  className="h-10 sm:h-12 object-contain"
-                  title="MSME Registered: UDYAM-TN-17-0076606"
-                />
-                <img src={vinix} alt="Vinix Partner" className="h-9 sm:h-10 object-contain" />
-              </div>
-
-              {/* Center: Legal entity & UDYAM */}
-              <div className="flex-1 text-center text-slate-600">
-                <div className="font-bold text-[#181619] text-xs sm:text-sm tracking-tight">
-                  SKYROVIX
+                  <div className="flex items-center gap-3.5 shrink-0">
+                    <img
+                      src={yrTech}
+                      alt="YR Nova Tech"
+                      className="h-8 sm:h-9 w-auto object-contain"
+                    />
+                    <img
+                      src={msmeLogo2}
+                      alt="Ministry of MSME, Govt. of India"
+                      className="h-10 sm:h-12 w-auto object-contain"
+                      title="Ministry of MSME, Govt. of India"
+                    />
+                  </div>
                 </div>
-                <div className="text-slate-600 text-[10px] sm:text-[11px] font-medium mt-0.5">
-                  UDYAM Registry: UDYAM-TN-17-0076606
-                </div>
-                <div className="text-[#f95c4b] text-[10px] sm:text-[11px] font-semibold mt-0.5">
-                  skyrovix@gmail.com | www.skyrovix.in
-                </div>
-              </div>
-
-              {/* Right: YR Tech Logo */}
-              <div className="w-44 sm:w-52 flex justify-end">
-                <img src={yrTech} alt="YR Tech" className="h-9 sm:h-10 object-contain" />
               </div>
             </div>
           </div>

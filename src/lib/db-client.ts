@@ -495,11 +495,22 @@ export const dbClient = {
             const res = await fetch("/api/storage/upload", {
               method: "POST",
               credentials: "include",
-              headers,
+              headers: {
+                ...headers,
+                "x-bucket": bucket,
+                "x-path": cleanPath,
+              },
               body: formData,
             });
             const json = await res.json();
-            return { data: json.data, error: json.error };
+            if (!res.ok || json.error) {
+              const errObj =
+                typeof json.error === "string"
+                  ? { message: json.error }
+                  : json.error || { message: `File upload failed (${res.status})` };
+              return { data: null, error: errObj };
+            }
+            return { data: json.data ?? { path: cleanPath, publicUrl: json.url || json.path }, error: null };
           } catch (err: any) {
             return { data: null, error: { message: err.message || "File upload failed" } };
           }

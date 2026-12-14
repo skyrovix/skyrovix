@@ -24,13 +24,13 @@ import type { CouponResult } from "@/lib/coupons";
 import { getPublicFeeSettings, claimFreeCouponCertificate, claimFreeCertificate, submitPaymentProof, submitApplicationServer } from "@/lib/fee-service";
 import { ManualUpiPaymentCard } from "@/components/ManualUpiPaymentCard";
 import { PaymentSummaryDialog } from "@/components/payment/PaymentSummaryDialog";
+import { SocialFollowOnboardingDialog } from "@/components/SocialFollowOnboardingDialog";
 import { APPLICATION_FEE_DISCLAIMER, APPLICATION_FEE_BADGE, getCertificateDisclaimer } from "@/lib/fee-helpers";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { IDCard } from "@/components/IDCard";
 import { TasksSection } from "@/components/TasksSection";
 import { EarnLearnView } from "@/components/dashboard/EarnLearnView";
-import type { CertificatePreviewData } from "@/components/CertificatePreviewDialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Copy, Download, FileText, CheckCircle2, Clock, XCircle, X, Upload, Award,
@@ -49,12 +49,6 @@ import { MyProjectsSection } from "@/components/dashboard/MyProjectsSection";
 const ApplicationFormDialog = lazy(() =>
   import("@/components/ApplicationFormDialog").then((m) => ({ default: m.ApplicationFormDialog }))
 );
-const OfferLetterPreviewDialog = lazy(() =>
-  import("@/components/OfferLetterPreviewDialog").then((m) => ({ default: m.OfferLetterPreviewDialog }))
-);
-const CertificatePreviewDialog = lazy(() =>
-  import("@/components/CertificatePreviewDialog").then((m) => ({ default: m.CertificatePreviewDialog }))
-);
 const MyDocumentsSection = lazy(() =>
   import("@/components/dashboard/MyDocumentsSection").then((m) => ({ default: m.MyDocumentsSection }))
 );
@@ -65,6 +59,7 @@ const AdvancedDocPreviewDialog = lazy(() =>
   import("@/components/AdvancedDocPreviewDialog").then((m) => ({ default: m.AdvancedDocPreviewDialog }))
 );
 import { getStudentLorDocFn } from "@/lib/advanced-docs-service";
+import { getStudentJoinOfferFn } from "@/lib/account-join-offers";
 import { downloadAdvancedDocPdf, type AdvancedDocData } from "@/components/advanced-pdf-docs";
 
 // Dynamic PDF downloaders — loads @react-pdf/renderer on-demand only when student clicks download
@@ -741,6 +736,12 @@ function Dashboard() {
   const [newCouponApplied, setNewCouponApplied] = useState<{ code: string; discount: string } | null>(null);
   const [validatingNewCoupon, setValidatingNewCoupon] = useState(false);
   const [submittingNewApp, setSubmittingNewApp] = useState(false);
+  const [newAppSocialOnboarding, setNewAppSocialOnboarding] = useState<{
+    open: boolean;
+    studentName?: string;
+    domainName?: string;
+    internId?: string;
+  } | null>(null);
 
   // New domain location + referral states
   const [newCountry, setNewCountry] = useState("India");
@@ -750,22 +751,6 @@ function Dashboard() {
   const [newPincode, setNewPincode] = useState("");
   const [newHearAbout, setNewHearAbout] = useState("");
   const [newReferralName, setNewReferralName] = useState("");
-  const [previewOfferApp, setPreviewOfferApp] = useState<Application | null>(null);
-  const [previewCertData, setPreviewCertData] = useState<CertificatePreviewData | null>(null);
-
-  const handleViewCertificate = (c: any, a: any) => {
-    if (!c || !a) return;
-    const domainObj = getDomain(a.domain);
-    setPreviewCertData({
-      certId: c.certificate_id,
-      internId: a.intern_id,
-      fullName: a.full_name,
-      domain: domainObj?.name ?? a.domain,
-      grade: c.grade || "A+ (OUTSTANDING)",
-      issuedAt: c.issued_at,
-      verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
-    });
-  };
 
   const handleApplyNewCoupon = async () => {
     if (!newCouponCode.trim()) return;
@@ -912,7 +897,12 @@ function Dashboard() {
         } else {
           toast.success("Application submitted successfully! Your Offer Letter has been sent to your registered email address.", { duration: 8000 });
         }
-        navigate({ search: { tab: "overview" } as any });
+        setNewAppSocialOnboarding({
+          open: true,
+          studentName: appResult.application.full_name,
+          domainName,
+          internId: intern_id,
+        });
       }
 
       // Reset form
@@ -1387,7 +1377,7 @@ function Dashboard() {
             <div className="grid gap-6 md:grid-cols-2">
               <div className="space-y-6">
                 {/* Documents & Details */}
-                <IDCardSection app={da} onViewOfferLetter={() => setPreviewOfferApp(da)} />
+                <IDCardSection app={da} />
 
                 {/* Offer Letter View/Download Card */}
                 <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-3xl border border-border/60 bg-white/80 backdrop-blur-xl shadow-sm">
@@ -1403,9 +1393,6 @@ function Dashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" className="rounded-xl text-xs gap-1.5 h-9 bg-white border-border/60 hover:bg-[#faf8f2]" onClick={() => setPreviewOfferApp(da)}>
-                      <Eye className="size-3.5 text-[#f95c4b]" /> View Offer Letter
-                    </Button>
                     <Button size="sm" className="brand-gradient text-white rounded-xl text-xs gap-1.5 h-9 font-bold shadow-sm" onClick={() => downloadOfferLetter({
                       fullName: da.full_name,
                       internId: da.intern_id,
@@ -1461,7 +1448,6 @@ function Dashboard() {
                     cert={daCert}
                     domain={dd}
                     lorDoc={daLorDoc}
-                    onViewCertificate={handleViewCertificate}
                     onPreviewLor={(data: AdvancedDocData) => {
                       setPreviewAdvancedDoc(data);
                       setShowAdvancedDocPreview(true);
@@ -1745,8 +1731,6 @@ function Dashboard() {
             durationLimit={internTotal}
             cert={cert}
             payment={payment}
-            onViewOfferLetter={(targetApp) => setPreviewOfferApp(targetApp)}
-            onViewCertificate={handleViewCertificate}
             isPremium={isPremium}
             onUpgradeToPremium={isPremiumPlanGlobalEnabled && app?.domain === "fullstack" ? () => handleTriggerUpgrade(app) : undefined}
             premiumPlanAmount={premiumPlanAmount}
@@ -1925,17 +1909,6 @@ function Dashboard() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="rounded-xl h-8 text-xs bg-white border-border/60 hover:bg-[#faf8f2]"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPreviewOfferApp(a);
-                          }}
-                        >
-                          <Eye className="mr-1.5 size-3.5 text-[#f95c4b]" /> View Offer Letter
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
                           className="rounded-xl h-8 text-xs bg-white dark:bg-slate-800 border-border/60 hover:bg-slate-100"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1990,7 +1963,6 @@ function Dashboard() {
             cert={cert}
             domain={domain}
             lorDoc={lorDoc}
-            onViewCertificate={handleViewCertificate}
             onPreviewLor={(data: AdvancedDocData) => {
               setPreviewAdvancedDoc(data);
               setShowAdvancedDocPreview(true);
@@ -2056,7 +2028,7 @@ function Dashboard() {
           
           <ProfilePanel app={app} onChange={() => qc.invalidateQueries({ queryKey: ["my-applications", user?.id] })} />
 
-          <IDCardSection app={app} onViewOfferLetter={(targetApp) => setPreviewOfferApp(targetApp)} />
+          <IDCardSection app={app} />
         </div>
       );
     }
@@ -2165,7 +2137,7 @@ function Dashboard() {
             <TimelineSection steps={daSteps} currentStep={daCurrentStep} />
             <div className="grid gap-6 md:grid-cols-2">
               <div className="space-y-6">
-                <IDCardSection app={da} onViewOfferLetter={(targetApp) => setPreviewOfferApp(targetApp)} />
+                <IDCardSection app={da} />
 
                 {/* Offer Letter View/Download Card */}
                 <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-3xl border border-border/60 bg-white/80 backdrop-blur-xl shadow-sm">
@@ -2181,9 +2153,6 @@ function Dashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" className="rounded-xl text-xs gap-1.5 h-9 bg-white border-border/60 hover:bg-[#faf8f2]" onClick={() => setPreviewOfferApp(da)}>
-                      <Eye className="size-3.5 text-[#f95c4b]" /> View Offer Letter
-                    </Button>
                     <Button size="sm" className="brand-gradient text-white rounded-xl text-xs gap-1.5 h-9 font-bold shadow-sm" onClick={() => downloadOfferLetter({
                       fullName: da.full_name,
                       internId: da.intern_id,
@@ -2236,7 +2205,6 @@ function Dashboard() {
                     cert={daCert}
                     domain={dd}
                     lorDoc={daLorDoc}
-                    onViewCertificate={handleViewCertificate}
                     onPreviewLor={(data: AdvancedDocData) => {
                       setPreviewAdvancedDoc(data);
                       setShowAdvancedDocPreview(true);
@@ -2392,17 +2360,6 @@ function Dashboard() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="rounded-xl h-8 text-xs bg-white border-border/60 hover:bg-[#faf8f2]"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPreviewOfferApp(a);
-                              }}
-                            >
-                              <Eye className="mr-1.5 size-3.5 text-[#f95c4b]" /> View Offer Letter
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
                               className="rounded-xl h-8 text-xs bg-white dark:bg-slate-800 border-border/60 hover:bg-slate-100"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -2450,17 +2407,6 @@ function Dashboard() {
                           </div>
                           <p className="text-xs text-muted-foreground">ID: <span className="font-mono font-bold">{a.intern_id}</span> · {a.duration ?? 1} month{(a.duration ?? 1) > 1 ? "s" : ""} · {a.completed_at ? `Completed ${new Date(a.completed_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}` : ""}</p>
                           <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-border/30">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="rounded-xl h-8 text-xs bg-white dark:bg-slate-800 border-border/60 hover:bg-slate-100"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPreviewOfferApp(a);
-                              }}
-                            >
-                              <Eye className="mr-1.5 size-3.5 text-blue-500" /> View Offer Letter
-                            </Button>
                             <Button
                               size="sm"
                               variant="outline"
@@ -3090,32 +3036,6 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Offer Letter Interactive Preview Dialog */}
-      {previewOfferApp && (
-        <Suspense fallback={null}>
-          <OfferLetterPreviewDialog
-            app={previewOfferApp}
-            open={!!previewOfferApp}
-            onOpenChange={(open) => {
-              if (!open) setPreviewOfferApp(null);
-            }}
-          />
-        </Suspense>
-      )}
-
-      {/* Official Certificate Interactive Preview Dialog */}
-      {previewCertData && (
-        <Suspense fallback={null}>
-          <CertificatePreviewDialog
-            data={previewCertData}
-            open={!!previewCertData}
-            onOpenChange={(open) => {
-              if (!open) setPreviewCertData(null);
-            }}
-          />
-        </Suspense>
-      )}
-
       {/* Official LOR Interactive Preview Dialog */}
       {showAdvancedDocPreview && (
         <Suspense fallback={null}>
@@ -3303,6 +3223,17 @@ function Dashboard() {
           />
         );
       })()}
+
+      <SocialFollowOnboardingDialog
+        open={Boolean(newAppSocialOnboarding?.open)}
+        studentName={newAppSocialOnboarding?.studentName}
+        domainName={newAppSocialOnboarding?.domainName}
+        internId={newAppSocialOnboarding?.internId}
+        onComplete={() => {
+          setNewAppSocialOnboarding(null);
+          navigate({ search: { tab: "overview" } as any });
+        }}
+      />
     </div>
   );
 }
@@ -3411,8 +3342,6 @@ function HeroSection({
   durationLimit,
   cert,
   payment,
-  onViewOfferLetter,
-  onViewCertificate,
   isPremium,
   onUpgradeToPremium,
   premiumPlanAmount = 200,
@@ -3422,8 +3351,6 @@ function HeroSection({
   durationLimit: number;
   cert?: any;
   payment?: any;
-  onViewOfferLetter?: (app: any) => void;
-  onViewCertificate?: (cert: any, app: any) => void;
   isPremium?: boolean;
   onUpgradeToPremium?: () => void;
   premiumPlanAmount?: number;
@@ -3542,19 +3469,8 @@ function HeroSection({
           {/* Quick Actions Dock: Modern App-Icon Grid on Mobile, Full Buttons on Desktop */}
           <div className="space-y-2.5 pt-1">
             
-            {/* Mobile 4-Column Action Dock */}
-            <div className="grid grid-cols-4 gap-2 md:hidden">
-              <button
-                type="button"
-                onClick={() => onViewOfferLetter?.(app)}
-                className="flex flex-col items-center justify-center p-2 rounded-2xl bg-white/[0.08] hover:bg-white/[0.15] active:scale-90 border border-white/10 transition-all text-center group cursor-pointer shadow-sm hover:shadow-md"
-              >
-                <div className="grid size-10 place-items-center rounded-xl bg-[#f95c4b]/20 text-[#f95c4b] group-hover:scale-110 group-hover:bg-[#f95c4b]/30 transition-all">
-                  <Eye className="size-5" />
-                </div>
-                <span className="mt-1 text-[10px] font-bold text-slate-200 leading-tight">View Offer</span>
-              </button>
-
+            {/* Mobile 3-Column Action Dock */}
+            <div className="grid grid-cols-3 gap-2 md:hidden">
               <button
                 type="button"
                 onClick={() => downloadOfferLetter({
@@ -3599,27 +3515,21 @@ function HeroSection({
               ) : (
                 <button
                   type="button"
-                  onClick={cert ? () => {
-                    if (onViewCertificate) {
-                      onViewCertificate(cert, app);
-                    } else {
-                      downloadCertificate({
-                        fullName: app.full_name,
-                        internId: app.intern_id,
-                        domain: domain?.name ?? app.domain,
-                        certId: cert.certificate_id,
-                        issuedAt: cert.issued_at,
-                        verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
-                      });
-                    }
-                  } : undefined}
+                  onClick={cert ? () => downloadCertificate({
+                    fullName: app.full_name,
+                    internId: app.intern_id,
+                    domain: domain?.name ?? app.domain,
+                    certId: cert.certificate_id,
+                    issuedAt: cert.issued_at,
+                    verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
+                  }) : undefined}
                   disabled={!cert}
                   className={`flex flex-col items-center justify-center p-2 rounded-2xl ${cert ? "bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-90 border-emerald-400/30 cursor-pointer shadow-sm hover:shadow-emerald-500/20" : "bg-white/[0.03] border-white/5 opacity-40 cursor-not-allowed"} border transition-all text-center group`}
                 >
                   <div className={`grid size-10 place-items-center rounded-xl ${cert ? "bg-emerald-500/30 text-emerald-300 group-hover:scale-110" : "bg-white/5 text-white/40"} transition-all`}>
                     <Award className="size-5" />
                   </div>
-                  <span className="mt-1 text-[10px] font-bold text-slate-200 leading-tight">{cert ? "View Cert" : "Locked"}</span>
+                  <span className="mt-1 text-[10px] font-bold text-slate-200 leading-tight">{cert ? "Download Cert" : "Locked"}</span>
                 </button>
               )}
             </div>
@@ -3635,11 +3545,6 @@ function HeroSection({
                   <Crown className="size-4" /> Upgrade to Premium (₹{premiumPlanAmount})
                 </Button>
               )}
-
-              <Button size="sm" variant="ghost" className="rounded-2xl h-10 text-xs font-bold bg-white/10 hover:!bg-white/20 border border-white/10 hover:border-white/20 text-white hover:!text-white gap-2 transition-all hover:scale-105 active:scale-95 shadow-black/10 hover:shadow-lg cursor-pointer"
-                onClick={() => onViewOfferLetter?.(app)}>
-                <Eye className="size-4 text-[#ee9590]" /> View Offer Letter
-              </Button>
 
               <Button size="sm" variant="ghost" className="rounded-2xl h-10 text-xs font-bold bg-white/10 hover:!bg-white/20 border border-white/10 hover:border-white/20 text-white hover:!text-white gap-2 transition-all hover:scale-105 active:scale-95 shadow-black/10 hover:shadow-lg cursor-pointer"
                 onClick={() => downloadOfferLetter({
@@ -3660,23 +3565,17 @@ function HeroSection({
               </Button>
 
               {cert && (
-                <>
-                  <Button size="sm" variant="ghost" className="rounded-2xl h-10 text-xs font-bold bg-white/10 hover:!bg-white/20 border border-white/10 hover:border-white/20 text-white hover:!text-white gap-2 transition-all hover:scale-105 active:scale-95 shadow-black/10 hover:shadow-lg cursor-pointer"
-                    onClick={() => onViewCertificate?.(cert, app)}>
-                    <Eye className="size-4 text-emerald-300" /> View Certificate
-                  </Button>
-                  <Button size="sm" className="rounded-2xl h-10 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white hover:!text-white border-0 gap-2 shadow-lg shadow-emerald-950/20 transition-all hover:scale-105 active:scale-95 hover:shadow-emerald-500/30 cursor-pointer"
-                    onClick={() => downloadCertificate({
-                      fullName: app.full_name,
-                      internId: app.intern_id,
-                      domain: domain?.name ?? app.domain,
-                      certId: cert.certificate_id,
-                      issuedAt: cert.issued_at,
-                      verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
-                    })}>
-                    <Award className="size-4 text-emerald-100" /> Download Certificate
-                  </Button>
-                </>
+                <Button size="sm" className="rounded-2xl h-10 text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white hover:!text-white border-0 gap-2 shadow-lg shadow-emerald-950/20 transition-all hover:scale-105 active:scale-95 hover:shadow-emerald-500/30 cursor-pointer"
+                  onClick={() => downloadCertificate({
+                    fullName: app.full_name,
+                    internId: app.intern_id,
+                    domain: domain?.name ?? app.domain,
+                    certId: cert.certificate_id,
+                    issuedAt: cert.issued_at,
+                    verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
+                  })}>
+                  <Award className="size-4 text-emerald-100" /> Download Certificate
+                </Button>
               )}
             </div>
 
@@ -4160,7 +4059,6 @@ function UnlockedCertificateCard({
   cert,
   domain,
   lorDoc,
-  onViewCertificate,
   onPreviewLor,
   onNavigateTasks,
 }: any) {
@@ -4186,12 +4084,6 @@ function UnlockedCertificateCard({
             <p className="text-[9px] font-mono text-muted-foreground mt-1.5">Certificate ID: <strong className="text-amber-600 font-bold">{certId}</strong></p>
           </div>
           <div className="flex flex-col sm:flex-row md:flex-col gap-2 shrink-0 w-full md:w-auto">
-            {onViewCertificate && (
-              <Button size="sm" variant="outline" className="rounded-2xl border-amber-600/40 h-10 px-6 font-bold gap-1.5 bg-white hover:bg-[#faf8f2] text-slate-900 cursor-pointer shadow-xs"
-                onClick={() => onViewCertificate(cert, app)}>
-                <Eye className="size-4 text-[#b45309]" /> View Certificate
-              </Button>
-            )}
             <Button size="sm" className="brand-gradient text-white border-0 rounded-2xl h-10 px-6 font-semibold shadow-md gap-1.5 cursor-pointer"
               onClick={() => downloadCertificate({
                 fullName: app?.full_name ?? "Student",
@@ -4693,7 +4585,7 @@ function CertificateSection({ cert, app, compact }: any) {
 
 // ─── ID CARD ───
 
-function IDCardSection({ app, onViewOfferLetter }: { app: Application | null; onViewOfferLetter?: (app: Application) => void }) {
+function IDCardSection({ app }: { app: Application | null }) {
   if (!app) return null;
   const domain = getDomain(app.domain);
   return (
@@ -4703,10 +4595,6 @@ function IDCardSection({ app, onViewOfferLetter }: { app: Application | null; on
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Badge className="bg-emerald-600 text-white text-[10px] border-0"><CheckCircle2 className="mr-1 size-3" /> ACTIVE</Badge>
         <div className="flex flex-wrap gap-2 ml-auto">
-          <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs border-border/60 bg-white hover:bg-[#faf8f2]"
-            onClick={() => onViewOfferLetter?.(app)}>
-            <Eye className="mr-1 size-3 text-[#f95c4b]" /> View Offer Letter
-          </Button>
           <Button size="sm" variant="outline" className="rounded-xl h-8 text-xs border-border/60 bg-white hover:bg-[#faf8f2]"
             onClick={() => downloadOfferLetter({
               fullName: app.full_name,
@@ -4747,8 +4635,74 @@ function WelcomeDashboard({ user, onCreated }: { user: any; onCreated: () => voi
   const [showApplyDialog, setShowApplyDialog] = useState(false);
   const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "there";
 
+  const { data: joinOfferData } = useQuery({
+    queryKey: ["student-account-join-offer", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: () => getStudentJoinOfferFn({ data: { userId: user.id } }),
+  });
+
+  const activeJoinOffer =
+    !joinOfferData?.hasApplications && joinOfferData?.offer?.status === "active"
+      ? joinOfferData.offer
+      : null;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
+      {/* Exclusive New-Account 50% OFF Certificate Fee Offer Banner */}
+      {activeJoinOffer && (
+        <div className="relative overflow-hidden rounded-3xl border border-[#f95c4b]/35 bg-gradient-to-br from-[#181619] via-[#221d23] to-[#181619] text-white p-5 sm:p-7 shadow-xl">
+          <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[#f95c4b]/25 blur-3xl" />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#f95c4b]/20 border border-[#f95c4b]/40 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#ee9590]">
+                <Gift className="size-3.5 text-[#f95c4b]" />
+                Exclusive Registered-Account Offer • {activeJoinOffer.discount_pct}% OFF Certificate Fee
+              </div>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Apply for Your First Internship &amp; Get{" "}
+                <span className="text-[#f95c4b]">{activeJoinOffer.discount_pct}% OFF</span> Certificate Fee!
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                As a valued registered Skyrovix member, you have unlocked an exclusive personal offer to start your first internship. Apply with zero upfront fee and save {activeJoinOffer.discount_pct}% when unlocking your verified certificate.
+              </p>
+              <div className="pt-1 flex flex-wrap items-center gap-2.5 text-xs">
+                <span className="inline-flex items-center gap-2 rounded-xl bg-white/10 border border-white/15 px-3 py-1.5 font-mono font-black tracking-wider text-white">
+                  {activeJoinOffer.offer_code}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(activeJoinOffer.offer_code);
+                      toast.success(`Offer code ${activeJoinOffer.offer_code} copied!`);
+                    }}
+                    className="text-[#ee9590] hover:text-white cursor-pointer"
+                    aria-label="Copy offer code"
+                  >
+                    <Copy className="size-3.5" />
+                  </button>
+                </span>
+                {activeJoinOffer.expires_at && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                    <Clock className="size-3.5" />
+                    Valid until {new Date(activeJoinOffer.expires_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <Button
+              asChild
+              size="lg"
+              className="w-full lg:w-auto shrink-0 rounded-2xl bg-[#f95c4b] hover:bg-[#e04838] text-white border-0 font-extrabold h-12 px-6 shadow-lg shadow-[#f95c4b]/30 cursor-pointer"
+            >
+              <Link to="/internship" search={{ apply: undefined, offer: activeJoinOffer.offer_code } as any}>
+                Claim {activeJoinOffer.discount_pct}% OFF &amp; Join Internship
+                <ArrowRight className="ml-2 size-4" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Hero welcome */}
       <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-white/80 backdrop-blur-xl p-6 sm:p-10 shadow-sm">
         <div className="absolute -right-20 -top-20 size-64 rounded-full bg-[#f95c4b]/10 blur-[100px] pointer-events-none" />

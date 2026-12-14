@@ -181,7 +181,7 @@ function PaymentStatusPage() {
                   {order?.product_type === "premium_plan"
                     ? "Go to Premium Dashboard & Get Started"
                     : order?.product_type === "application"
-                    ? "Go to Dashboard & View Offer Letter"
+                    ? "Go to Dashboard & Download Offer Letter"
                     : "Go to Dashboard & Claim Certificate"}
                 </Link>
               </Button>

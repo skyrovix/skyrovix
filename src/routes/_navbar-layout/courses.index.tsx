@@ -155,15 +155,15 @@ function CoursesIndexPage() {
     <div className="w-full min-h-screen pb-20 bg-background text-foreground">
       {/* ─── Hero Section ─── */}
       <AuroraBackground>
-        <div className="mx-auto max-w-5xl px-4 text-center py-20 relative z-10">
+        <div className="mx-auto max-w-5xl px-4 text-center pt-12 pb-18 sm:py-20 relative z-10">
           <FadeUp y={20} duration={0.8} delay={0.1}>
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#f95c4b]/10 text-[#f95c4b] mb-6 border border-[#f95c4b]/20 shadow-sm backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-white/90 dark:bg-[#201d22]/90 text-[#f95c4b] mb-5 border border-[#f95c4b]/25 shadow-sm backdrop-blur-md">
               <BookMarked className="size-3.5" />
               <span>Interactive Learning</span>
             </div>
           </FadeUp>
           <FadeUp y={20} duration={0.8} delay={0.2}>
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#181619] dark:text-white leading-[1.15]">
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[#181619] dark:text-white leading-[1.12]">
               Master Coding through{" "}
               <span className="brand-text">
                 Interactive Lessons
@@ -171,9 +171,23 @@ function CoursesIndexPage() {
             </h1>
           </FadeUp>
           <FadeUp y={20} duration={0.8} delay={0.3}>
-            <p className="mt-4 text-sm md:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed font-medium">
+            <p className="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed font-medium">
               Step-by-step topic guides, in-browser code editor playgrounds, module quizzes, and verified certification to boost your developer portfolio.
             </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-2xl bg-white/90 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 px-3.5 py-2 text-xs font-semibold text-[#181619] dark:text-white shadow-2xs">
+                <Code2 className="size-3.5 text-[#f95c4b]" />
+                {courses.length} Coding Tracks
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-2xl bg-white/90 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 px-3.5 py-2 text-xs font-semibold text-[#181619] dark:text-white shadow-2xs">
+                <Layers className="size-3.5 text-[#f95c4b]" />
+                Interactive Code Runner
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-2xl bg-white/90 dark:bg-white/10 border border-slate-200/80 dark:border-white/10 px-3.5 py-2 text-xs font-semibold text-[#181619] dark:text-white shadow-2xs">
+                <Award className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                Verified Certification
+              </span>
+            </div>
           </FadeUp>
         </div>
       </AuroraBackground>

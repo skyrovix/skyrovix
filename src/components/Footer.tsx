@@ -3,6 +3,7 @@ import msme from "@/assets/msme.webp";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { getPublicPlatformStats, type PublicPlatformStats } from "@/lib/platform-stats";
+import { RunningNumber } from "@/components/motion";
 import { 
   Rocket, ShieldCheck, Linkedin, Github, Instagram, Youtube, 
   Code2, Database, Brain, Palette, Shield, Cloud, ArrowRight,
@@ -248,7 +249,9 @@ export function Footer() {
                   <stat.icon className="size-5" />
                 </div>
                 <div className="text-left leading-tight whitespace-nowrap">
-                  <p className="text-base font-bold text-[#181619] dark:text-white">{stat.title}</p>
+                  <p className="text-base font-bold text-[#181619] dark:text-white">
+                    <RunningNumber value={stat.title} />
+                  </p>
                   <p className="text-[11.5px] font-medium text-slate-600 dark:text-slate-400 mt-0.5">{stat.subtitle}</p>
                 </div>
               </div>

@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/db-client";
 import { VerificationOfferDialog } from "@/components/admin/VerificationOfferDialog";
+import { AccountJoinOffersSection } from "@/components/admin/AccountJoinOffersSection";
 
 interface CouponManagementSectionProps {
   adminId: string;
@@ -52,6 +53,7 @@ interface CouponManagementSectionProps {
 
 export function CouponManagementSection({ adminId }: CouponManagementSectionProps) {
   const qc = useQueryClient();
+  const [activeSubTab, setActiveSubTab] = useState<"coupons" | "account_offers">("coupons");
 
   // Create Modal state
   const [createOpen, setCreateOpen] = useState(false);
@@ -271,6 +273,35 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
         </div>
       </div>
 
+      {/* Sub-navigation Tabs */}
+      <div className="inline-flex items-center gap-1.5 rounded-2xl bg-muted/50 p-1.5 border border-border/50">
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("coupons")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            activeSubTab === "coupons"
+              ? "bg-white dark:bg-[#201d22] text-foreground shadow-sm border border-border/40"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Coupons &amp; Promo Codes
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveSubTab("account_offers")}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            activeSubTab === "account_offers"
+              ? "bg-[#f95c4b] text-white shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Gift className="size-3.5" />
+          Account-Only 50% Offers
+        </button>
+      </div>
+
+      {activeSubTab === "coupons" ? (
+      <>
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="rounded-2xl border-border/50 shadow-sm bg-card/80 p-4">
@@ -481,6 +512,10 @@ export function CouponManagementSection({ adminId }: CouponManagementSectionProp
           </div>
         </CardContent>
       </Card>
+      </>
+      ) : (
+        <AccountJoinOffersSection adminId={adminId} />
+      )}
 
       {/* Create Coupon Modal */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

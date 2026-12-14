@@ -21,52 +21,43 @@ export const durations = {
 } as const;
 
 export const springs = {
-  soft: { type: "spring", stiffness: 700, damping: 8, mass: 1 },
+  soft: { type: "spring", stiffness: 320, damping: 28, mass: 0.9 },
+  snappy: { type: "spring", stiffness: 460, damping: 32, mass: 0.75 },
+  gentle: { type: "spring", stiffness: 220, damping: 26, mass: 1 },
 } as const;
 
 export const transitions = {
   base: { duration: durations.md, ease: easings.easeOut } as Transition,
-  fast: { duration: 0.15, ease: easings.easeOut } as Transition,
+  fast: { duration: 0.16, ease: easings.easeOut } as Transition,
   slow: { duration: durations.lg, ease: easings.easeOut } as Transition,
   spring: springs.soft as Transition,
+  snappy: springs.snappy as Transition,
 } as const;
 
 // ─── Reusable Framer Motion Variants ───
 
-/**
- * fade: opacity 1 by default so SSR and slow hydration never hide content
- */
 export const fade: Variants = {
-  initial: { opacity: 1 },
+  initial: { opacity: 0 },
   animate: { opacity: 1, transition: transitions.base },
   exit: { opacity: 0, transition: transitions.fast },
 };
 
-/**
- * slideUp: opacity 1 by default so SSR and slow hydration never hide content
- */
 export const slideUp: Variants = {
-  initial: { opacity: 1, y: 0 },
-  animate: { opacity: 1, y: 0, transition: transitions.base },
-  exit: { opacity: 0, y: 16, transition: transitions.fast },
+  initial: { opacity: 0, y: 18, filter: "blur(4px)" },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)", transition: transitions.slow },
+  exit: { opacity: 0, y: 10, transition: transitions.fast },
 };
 
-/**
- * scaleIn: opacity 1 by default so SSR and slow hydration never hide content
- */
 export const scaleIn: Variants = {
-  initial: { opacity: 1, scale: 1 },
-  animate: { opacity: 1, scale: 1, transition: transitions.base },
-  exit: { opacity: 0, scale: 0.96, transition: transitions.fast },
+  initial: { opacity: 0, scale: 0.95, filter: "blur(3px)" },
+  animate: { opacity: 1, scale: 1, filter: "blur(0px)", transition: transitions.base },
+  exit: { opacity: 0, scale: 0.97, transition: transitions.fast },
 };
 
-/**
- * pop: opacity 1 by default so SSR and slow hydration never hide content
- */
 export const pop: Variants = {
-  initial: { opacity: 1, scale: 1 },
-  animate: { opacity: 1, scale: 1, transition: transitions.spring },
-  exit: { opacity: 0, scale: 0.9, transition: transitions.fast },
+  initial: { opacity: 0, scale: 0.92 },
+  animate: { opacity: 1, scale: 1, transition: transitions.snappy },
+  exit: { opacity: 0, scale: 0.94, transition: transitions.fast },
 };
 
 /**
@@ -117,20 +108,20 @@ export const homeClientLogosMarquee: Variants = {
 // ─── Reusable InView Presets ───
 
 export const inView = {
-  viewport: { once: true, amount: 0.3 } as const,
+  viewport: { once: true, amount: 0.12 } as const,
 
   fadeIn: {
-    initial: { opacity: 1 },
+    initial: { opacity: 0 },
     whileInView: { opacity: 1 },
-    viewport: { once: true, amount: 0.1 },
+    viewport: { once: true, amount: 0.12 },
     transition: transitions.base,
   },
 
   riseIn: {
-    initial: { opacity: 1, y: 0 },
+    initial: { opacity: 0, y: 20 },
     whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, amount: 0.1 },
-    transition: transitions.base,
+    viewport: { once: true, amount: 0.12 },
+    transition: transitions.slow,
   },
 } as const;
 
@@ -140,10 +131,10 @@ export const inViewRiseIn = inView.riseIn;
 // ─── Reusable Interactive Micro-interactions ───
 
 export const buttonHoverTap = {
-  whileHover: { y: -2, transition: transitions.fast },
-  whileTap: { scale: 0.98, transition: transitions.fast },
+  whileHover: { y: -2, scale: 1.015, transition: transitions.fast },
+  whileTap: { scale: 0.975, transition: transitions.fast },
 } as const;
 
 export const cardHoverElevation = {
-  whileHover: { y: -4, transition: transitions.base },
+  whileHover: { y: -5, transition: transitions.snappy },
 } as const;

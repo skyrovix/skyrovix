@@ -69,7 +69,7 @@ export function CredentialDemoSection() {
   const [selectedDomain, setSelectedDomain] = useState("fullstack");
   const [planType, setPlanType] = useState<"standard" | "premium">("premium");
   const [durationMonths, setDurationMonths] = useState<number>(3);
-  const [grade, setGrade] = useState("A+ (Outstanding)");
+  const [grade, setGrade] = useState("");
   const [issuedDate, setIssuedDate] = useState(new Date().toISOString().slice(0, 10));
   const [validUntil, setValidUntil] = useState(`31 Dec ${new Date().getFullYear()}`);
   const [bloodGroup, setBloodGroup] = useState("B+");
@@ -145,7 +145,7 @@ export function CredentialDemoSection() {
         projectTitle,
         technologies: techStack.split(",").map((s) => s.trim()),
         mentorRemarks,
-        finalRating: grade,
+        finalRating: grade || (type === "evaluation_report" ? "A+ (Outstanding)" : undefined),
         codeQuality: 9.7,
         technicalSkills: 9.8,
         problemSolving: 9.6,
@@ -508,6 +508,7 @@ export function CredentialDemoSection() {
                   onChange={(e) => setGrade(e.target.value)}
                   className="mt-1 w-full h-9 rounded-xl border border-input bg-background px-3 text-xs"
                 >
+                  <option value="">Verified & Completed (Certificate Default)</option>
                   <option value="A+ (Outstanding)">A+ (Outstanding — Top 5%)</option>
                   <option value="A (Excellent)">A (Excellent — High Merit)</option>
                   <option value="B+ (Very Good)">B+ (Very Good)</option>
@@ -840,7 +841,7 @@ export function CredentialDemoSection() {
                 issuedAt={issuedDate}
                 verifyUrl={verifyPerfUrl}
                 planType={planType}
-                grade={grade}
+                grade={grade || "A+ (Outstanding)"}
                 metadata={{
                   codeQuality: 9.7,
                   technicalSkills: 9.8,
@@ -848,7 +849,7 @@ export function CredentialDemoSection() {
                   projectPerformance: 9.8,
                   teamwork: 9.5,
                   mentorRemarks,
-                  finalRating: grade,
+                  finalRating: grade || "A+ (Outstanding)",
                 }}
               />
             </div>

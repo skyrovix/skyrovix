@@ -179,7 +179,7 @@ export async function getAdminStudentsServer(): Promise<AdminStudentAccount[]> {
         ORDER BY created_at DESC
       `),
       dbQuery(`
-        SELECT id, user_id, full_name, email, phone, college, course, year, domain, intern_id, created_at, status, offer_issued_at 
+        SELECT id, user_id, full_name, email, phone, college, course, year, domain, intern_id, photo_url, created_at, status, offer_issued_at 
         FROM public.applications 
         ORDER BY created_at DESC
       `),
@@ -231,7 +231,7 @@ export async function getAdminStudentsServer(): Promise<AdminStudentAccount[]> {
         college: prof.college || app?.college || "—",
         course: prof.course || app?.course || "—",
         year: prof.year || app?.year || "—",
-        photo_url: prof.photo_url || null,
+        photo_url: prof.photo_url || app?.photo_url || null,
         created_at: prof.created_at,
         updated_at: prof.updated_at,
 

@@ -4833,6 +4833,28 @@ function CertificatesSection({ onOpenDemo }: { onOpenDemo?: () => void }) {
 // ══════════════════════════════════════════════
 // STUDENTS (USER ACCOUNTS)
 // ══════════════════════════════════════════════
+function StudentPhotoAvatar({ name, photoUrl }: { name?: string | null; photoUrl?: string | null }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const initialLetter = name && name !== "—" ? String(name).trim().charAt(0).toUpperCase() : "S";
+
+  if (photoUrl && !imgFailed) {
+    return (
+      <img
+        src={photoUrl}
+        alt={name || "Student"}
+        className="size-9 rounded-full object-cover border border-border/60 shrink-0 bg-muted"
+        onError={() => setImgFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <div className="grid size-9 shrink-0 place-items-center rounded-full brand-gradient text-xs font-bold text-white shadow-sm">
+      {initialLetter}
+    </div>
+  );
+}
+
 function StudentsSection() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
@@ -5118,26 +5140,12 @@ function StudentsSection() {
               </tr>
             ) : (
               filtered.map((s: AdminStudentAccount) => {
-                const initialLetter = s.full_name && s.full_name !== "—" ? String(s.full_name).trim().charAt(0).toUpperCase() : "S";
                 return (
                   <tr key={s.id} className="border-b border-border/30 transition hover:bg-accent/20">
                     {/* Student User */}
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {s.photo_url ? (
-                          <img
-                            src={s.photo_url}
-                            alt={s.full_name}
-                            className="size-9 rounded-full object-cover border border-border/60 shrink-0"
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = "none";
-                            }}
-                          />
-                        ) : (
-                          <div className="grid size-9 shrink-0 place-items-center rounded-full brand-gradient text-xs font-bold text-white shadow-sm">
-                            {initialLetter}
-                          </div>
-                        )}
+                        <StudentPhotoAvatar name={s.full_name} photoUrl={s.photo_url} />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <p className="font-semibold text-sm truncate">{s.full_name ?? "—"}</p>

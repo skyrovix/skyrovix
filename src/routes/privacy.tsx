@@ -63,7 +63,7 @@ function PrivacyPage() {
 
       {/* Hero Header */}
       <AuroraBackground>
-        <section className="relative pb-10 sm:pb-16 pt-20 sm:pt-24">
+        <section className="relative pb-12 sm:pb-16 pt-28 sm:pt-32">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center">
             <FadeUp>
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-50/80 dark:bg-emerald-950/40 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 backdrop-blur shadow-sm">
@@ -348,7 +348,7 @@ function PrivacyPage() {
               </h3>
               <ul className="space-y-1.5 list-disc pl-4 text-xs">
                 <li>
-                  <strong>Third-Party Vendors &amp; Google:</strong> Third-party vendors, including Google, use cookies to serve ads based on a user&apos;s prior visits to <strong className="text-foreground">skyrovix.in</strong> or other websites on the Internet.
+                  <strong>Third-Party Vendors &amp; Google:</strong> Third-party vendors, including Google, use cookies to serve ads based on a user&apos;s prior visits to <strong className="text-foreground">skyrovix.in</strong>, <strong className="text-foreground">skyrovix.online</strong>, or other websites on the Internet.
                 </li>
                 <li>
                   <strong>Personalized Advertising:</strong> Google&apos;s use of advertising cookies enables it and its partners to serve relevant advertisements to users based on their visit to Skyrovix and/or other sites across the web.
