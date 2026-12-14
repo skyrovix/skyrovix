@@ -11,7 +11,7 @@ const images = [
   { key: "topNavLogo", file: "top nav bar logo.png", mime: "image/png" },
   { key: "seal", file: "seal-transparent.png", mime: "image/png" },
   { key: "msme", file: "msme-transparent.png", mime: "image/png" },
-  { key: "msmeLogo2", file: "msme-logo2.jpeg", mime: "image/jpeg" },
+  { key: "msmeLogo2", file: "msme-logo2.png", mime: "image/png" },
   { key: "sigFounder", file: "sig-hari-transparent.png", mime: "image/png" },
   { key: "sigCofounder", file: "sig-mahesh-transparent.png", mime: "image/png" },
   { key: "yrTech", file: "yr-tech logo.png", mime: "image/png" },

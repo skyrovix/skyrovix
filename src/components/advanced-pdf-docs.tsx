@@ -626,17 +626,17 @@ const lorStyles = StyleSheet.create({
   footerLogosLeft: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    width: 140,
+    gap: 8,
+    width: 124,
   },
   footerMsme: {
-    height: 36,
-    width: 36,
+    height: 34,
+    width: 34,
     objectFit: "contain",
   },
   footerVinix: {
-    height: 30,
-    width: 72,
+    height: 28,
+    width: 68,
     objectFit: "contain",
   },
   footerCenter: {
@@ -644,13 +644,13 @@ const lorStyles = StyleSheet.create({
     alignItems: "center",
   },
   footerText: {
-    fontSize: 8.6,
+    fontSize: 8.2,
     color: "#64748b",
     lineHeight: 1.35,
     textAlign: "center",
   },
   footerLegal: {
-    fontSize: 9.2,
+    fontSize: 8.4,
     fontFamily: "Helvetica-Bold",
     color: "#464547",
     textAlign: "center",
@@ -660,17 +660,17 @@ const lorStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
-    gap: 10,
-    width: 140,
+    gap: 8,
+    width: 124,
   },
   footerYrTech: {
-    height: 30,
-    width: 46,
+    height: 28,
+    width: 42,
     objectFit: "contain",
   },
   footerMsme2: {
-    height: 38,
-    width: 76,
+    height: 34,
+    width: 68,
     objectFit: "contain",
   },
 });

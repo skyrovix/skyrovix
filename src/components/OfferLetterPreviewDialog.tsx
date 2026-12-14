@@ -10,7 +10,7 @@ import skyrovixLogo from "@/assets/skyrovix-logo-transparent.png";
 import seal from "@/assets/seal-transparent.png";
 import sigFounder from "@/assets/sig-hari-transparent.png";
 import msme from "@/assets/msme-transparent.png";
-import msmeLogo2 from "@/assets/msme-logo2.jpeg";
+import msmeLogo2 from "@/assets/msme-logo2.png";
 import vinix from "@/assets/vinix.png";
 import yrTech from "@/assets/yr-tech logo.png";
 import { EMAIL_ASSETS } from "@/lib/email-assets";

@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import { COMPANY } from "@/lib/constants";
 import logo from "@/assets/sk-logo-transparent.png";
 import seal from "@/assets/seal.jpg";
-import msmeLogo2 from "@/assets/msme-logo2.jpeg";
+import msmeLogo2 from "@/assets/msme-logo2.png";
 import skyrovixLogo from "@/assets/skyrovix-logo-transparent.png";
 import sigFounder from "@/assets/sig-hari-transparent.png";
 import yrTech from "@/assets/yr-tech logo.png";
