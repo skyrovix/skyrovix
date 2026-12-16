@@ -139,6 +139,7 @@ interface BuilderCourse {
   title: string;
   subtitle: string;
   category: string;
+  videoFormatType: "practical" | "theoretical";
   level: "Beginner" | "Intermediate" | "Advanced" | "All Levels";
   badge: string;
   accentColor: string;
@@ -166,6 +167,7 @@ function createEmptyCourse(): BuilderCourse {
     title: "",
     subtitle: "",
     category: "Full Stack",
+    videoFormatType: "practical",
     level: "All Levels",
     badge: "NEW • YOUTUBE TRACK",
     accentColor: "#FB4400",
@@ -368,6 +370,7 @@ export function EnterpriseCourseBuilder() {
       title: row.name || "",
       subtitle: meta.subtitle || "",
       category: row.category || "Full Stack",
+      videoFormatType: meta.videoFormatType === "theoretical" ? "theoretical" : "practical",
       level: row.difficulty || "All Levels",
       badge: meta.badge || "",
       accentColor: meta.accentColor || "#FB4400",
@@ -450,6 +453,7 @@ export function EnterpriseCourseBuilder() {
           subtitle: draft.subtitle.trim(),
           badge: draft.badge.trim(),
           accentColor: draft.accentColor,
+          videoFormatType: draft.videoFormatType,
           isFree: draft.isFree,
           learningOutcomes: draft.learningOutcomes,
           prerequisites: draft.prerequisites,
@@ -1060,6 +1064,22 @@ export function EnterpriseCourseBuilder() {
                       <option value="Python">Python</option>
                       <option value="Java">Java</option>
                       <option value="Cyber Security">Cyber Security</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold">Video Course Type</Label>
+                    <select
+                      value={draft.videoFormatType}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          videoFormatType: e.target.value === "theoretical" ? "theoretical" : "practical",
+                        })
+                      }
+                      className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs"
+                    >
+                      <option value="practical">Practical Video Course (Hands-On Projects)</option>
+                      <option value="theoretical">Theoretical Video Course (Concepts &amp; Architecture)</option>
                     </select>
                   </div>
                   <div className="space-y-1.5">
