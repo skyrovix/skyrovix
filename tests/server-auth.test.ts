@@ -1,5 +1,7 @@
 import { after, afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { executeMysqlQuery, getBlockedSelectColumns } from "../src/lib/mysql-api.server";
+import { serverUpdatePassword } from "../src/lib/mysql-auth.server";
 import { __setServerAuthDepsForTesting } from "../src/lib/server-auth.server";
 import type { MysqlUser } from "../src/lib/mysql-auth.server";
 import {
@@ -272,5 +274,53 @@ describe("Server Function Authorization & IDOR Enforcement", () => {
       /Forbidden/i,
       "Student A must not sync Student B's application"
     );
+  });
+
+  it("blocks direct student inserts/updates into enrollments and quiz_attempts via /api/data", async () => {
+    const enrRes = await executeMysqlQuery(
+      { action: "insert", table: "enrollments", values: { course_id: "course-paid", amount_paid: 0 } },
+      studentA
+    );
+    assert.match(enrRes.error?.message || "", /Forbidden/i);
+
+    const quizRes = await executeMysqlQuery(
+      { action: "insert", table: "quiz_attempts", values: { course_id: "course-paid", percentage: 100, passed: 1 } },
+      studentA
+    );
+    assert.match(quizRes.error?.message || "", /Forbidden/i);
+
+    const lpRes = await executeMysqlQuery(
+      { action: "upsert", table: "lesson_progress", values: { enrollment_id: "enr-1", topic_id: "t-1", is_completed: true } },
+      studentA
+    );
+    assert.match(lpRes.error?.message || "", /Forbidden/i);
+  });
+
+  it("blocks public reads of coupons and social_promotions, strips correct_index for non-staff, and blocks student writes to sensitive tables", async () => {
+    // 1. Public read blocked for coupons & social_promotions
+    for (const tbl of ["coupons", "social_promotions"]) {
+      const pubRes = await executeMysqlQuery({ action: "select", table: tbl }, null);
+      assert.match(pubRes.error?.message || "", /Unauthorized/i, `${tbl} must not be publicly readable`);
+    }
+
+    // 2. correct_index blocked for non-staff on quiz question tables
+    assert.equal(getBlockedSelectColumns("course_quiz_questions", false).has("correct_index"), true);
+    assert.equal(getBlockedSelectColumns("topic_quiz_questions", false).has("correct_index"), true);
+    assert.equal(getBlockedSelectColumns("course_quiz_questions", true).has("correct_index"), false);
+
+    // 3. Student writes blocked on achievements, leaderboard, payments, cashfree_orders, coupon_redemptions
+    for (const tbl of ["achievements", "leaderboard", "payments", "cashfree_orders", "coupon_redemptions"]) {
+      const mutRes = await executeMysqlQuery(
+        { action: "insert", table: tbl, values: { id: "x" } },
+        studentA
+      );
+      assert.match(mutRes.error?.message || "", /Forbidden/i, `${tbl} must block student writes`);
+    }
+  });
+
+  it("rejects serverUpdatePassword when currentPassword is missing", async () => {
+    const res = await serverUpdatePassword("user-a", "", "NewStrongPass123!");
+    assert.equal(res.success, false);
+    assert.match(res.error || "", /Current password is required/i);
   });
 });

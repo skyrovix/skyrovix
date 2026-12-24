@@ -210,7 +210,11 @@ export async function handleMysqlServerApi(request: Request, url: URL): Promise<
         return Response.json({ success: false, error: "Unauthorized" }, { status: 401 });
       }
       const body = await request.json();
-      const res = await serverUpdatePassword(userRes.user.id, body.password);
+      const res = await serverUpdatePassword(
+        userRes.user.id,
+        body?.currentPassword || "",
+        body?.newPassword || body?.password || ""
+      );
       const headers = new Headers();
       if (res.success && res.token) {
         headers.set("Set-Cookie", buildSessionCookieHeader(request, res.token));

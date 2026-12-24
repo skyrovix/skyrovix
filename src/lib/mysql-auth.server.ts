@@ -375,18 +375,36 @@ export async function getAuthenticatedUserFromTanstackRequest(): Promise<MysqlUs
 
 export async function serverUpdatePassword(
   userId: string,
+  currentPassword: string,
   newPassword: string
 ): Promise<{ success: boolean; token?: string; error: string | null }> {
-  if (!userId || !newPassword || String(newPassword).length < 6) {
+  if (!userId || !currentPassword || !String(currentPassword).trim()) {
+    return { success: false, error: "Current password is required" };
+  }
+  if (!newPassword || String(newPassword).length < 6) {
     return { success: false, error: "Password must be at least 6 characters" };
   }
 
   try {
+    const currentRes = await dbQuery("SELECT password_hash FROM users WHERE id = ? LIMIT 1", [userId]);
+    const storedHash = currentRes.rows?.[0]?.password_hash || "";
+    if (!storedHash) {
+      return { success: false, error: "Account has no usable password set. Contact support for recovery." };
+    }
+    const isCurrentValid = await verifyPassword(String(currentPassword), storedHash);
+    if (!isCurrentValid) {
+      return { success: false, error: "Current password is incorrect" };
+    }
+
     const passwordHash = await hashPassword(newPassword);
     await dbQuery(
       "UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?",
       [passwordHash, userId]
     );
+    await dbQuery(
+      "UPDATE login_sessions SET status = 'offline', logout_time = NOW() WHERE student_id = ? AND status = 'online'",
+      [userId]
+    ).catch(() => {});
     const res = await dbQuery(
       `SELECT u.id, u.email, u.full_name, u.raw_user_meta_data, u.token_version, u.created_at, u.updated_at, r.role
        FROM users u

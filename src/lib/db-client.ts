@@ -439,7 +439,7 @@ export const dbClient = {
       return { data: { session, user: session?.user || null }, error: null };
     },
 
-    async updateUser(updates: { password?: string; data?: any }): Promise<{ data: { user: User | null }; error: any }> {
+    async updateUser(updates: { currentPassword?: string; password?: string; data?: any }): Promise<{ data: { user: User | null }; error: any }> {
       if (!updates.password) return { data: { user: null }, error: null };
       const session = getStoredSession();
       if (!session) return { data: { user: null }, error: { message: "Not authenticated" } };
@@ -452,7 +452,10 @@ export const dbClient = {
             "Content-Type": "application/json",
             Authorization: `Bearer ${session.access_token}`,
           },
-          body: JSON.stringify({ password: updates.password }),
+          body: JSON.stringify({
+            currentPassword: updates.currentPassword || "",
+            password: updates.password,
+          }),
         });
         const json = await res.json();
         if (json.success && json.token) {

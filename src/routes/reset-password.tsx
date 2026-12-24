@@ -93,6 +93,7 @@ function extractAuthParams() {
 function ResetPasswordPage() {
   const navigate = useNavigate();
   const [linkStatus, setLinkStatus] = useState<LinkStatus>("checking");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -300,11 +301,17 @@ function ResetPasswordPage() {
   // Validation flags
   const isLengthValid = newPassword.length >= 6;
   const isMatch = newPassword.length > 0 && newPassword === confirmPassword;
-  const canSubmit = isLengthValid && isMatch && !updating;
+  const canSubmit = currentPassword.length > 0 && isLengthValid && isMatch && !updating;
 
   const handlePasswordUpdate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
+
+    if (!currentPassword) {
+      setErrorMessage("Please enter your current password.");
+      toast.error("Please enter your current password.");
+      return;
+    }
 
     if (!isLengthValid) {
       setErrorMessage("Password must be at least 6 characters long.");
@@ -322,6 +329,7 @@ function ResetPasswordPage() {
 
     try {
       const { error } = await supabase.auth.updateUser({
+        currentPassword,
         password: newPassword,
       });
 
@@ -563,6 +571,25 @@ function ResetPasswordPage() {
                     {errorMessage}
                   </div>
                 )}
+
+                {/* Current Password */}
+                <div>
+                  <Label className="text-xs font-semibold text-muted-foreground">
+                    Current Password *
+                  </Label>
+                  <div className="relative mt-1.5">
+                    <Input
+                      type="password"
+                      placeholder="Enter current password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      required
+                      autoComplete="current-password"
+                      className="h-11 rounded-xl border-border/60 bg-white dark:bg-slate-900/60 pl-9 pr-4"
+                    />
+                    <Lock className="absolute left-3 top-3.5 size-4 text-muted-foreground/60 pointer-events-none" />
+                  </div>
+                </div>
 
                 {/* New Password */}
                 <div>
