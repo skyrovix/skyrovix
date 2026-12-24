@@ -1,5 +1,6 @@
 import { loadEnv } from "./env.server";
 import { EMAIL_ASSETS } from "./email-assets";
+import { requireAdminSession } from "./server-auth.server";
 import {
   renderCertificateBufferServer,
   renderOfferLetterBufferServer,
@@ -93,6 +94,7 @@ const FALLBACK_SMTP_USER = "skyrovix@gmail.com";
 const FALLBACK_SMTP_FROM = "Skyrovix <skyrovix@gmail.com>";
 
 export async function getSmtpConfigServer() {
+  await requireAdminSession();
   loadEnv(true);
   const host = process.env.SMTP_HOST || FALLBACK_SMTP_HOST;
   const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : FALLBACK_SMTP_PORT;
@@ -112,6 +114,7 @@ export async function getSmtpConfigServer() {
 }
 
 export async function saveSmtpConfigServer(data: { host: string; port: number; user: string; pass?: string; from?: string }) {
+  await requireAdminSession();
   loadEnv(true);
   const fs = await import("node:fs");
   const path = await import("node:path");
@@ -167,6 +170,7 @@ export async function saveSmtpConfigServer(data: { host: string; port: number; u
 }
 
 export async function testSmtpConnectionServer(data: { host?: string; port?: number; user?: string; pass?: string; testEmail?: string }) {
+  await requireAdminSession();
   loadEnv(true);
   const host = data.host?.trim() || process.env.SMTP_HOST || FALLBACK_SMTP_HOST;
   const port = data.port || (process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : FALLBACK_SMTP_PORT);
@@ -476,6 +480,7 @@ async function logToDb(
 }
 
 export async function backfillCompletedCertificatesServer() {
+  await requireAdminSession();
   loadEnv(true);
   const { supabaseAdmin } = await import("@/lib/db-client");
 

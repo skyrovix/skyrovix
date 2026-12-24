@@ -2,6 +2,12 @@ import crypto from "crypto";
 import { dbQuery } from "./db.server";
 import { getDomain, isPremiumSupportedDomain } from "./constants";
 import type { AdvancedDocType, AdvancedDocMetadata, AdvancedDocData } from "@/components/advanced-pdf-docs";
+import {
+  assertApplicationOwnership,
+  isUserAdminInDb,
+  requireAdminSession,
+  requireAuthenticatedSession,
+} from "./server-auth.server";
 
 export const ADVANCED_DOC_DOMAINS = ["fullstack", "mernstack", "meanstack"] as const;
 
@@ -137,8 +143,10 @@ export const ADVANCED_DOCUMENT_DEFINITIONS: {
  */
 export async function getStudentAdvancedDocsDataServer(
   applicationId: string,
-  userId?: string
+  _userId?: string
 ): Promise<StudentAdvancedDocsSummary | { isDomainSupported: false; reason: string }> {
+  const sessionUser = await requireAuthenticatedSession();
+  await assertApplicationOwnership(applicationId, sessionUser);
   // 1. Fetch application
   const appQuery = await dbQuery(
     `SELECT 
@@ -332,10 +340,13 @@ export async function getStudentAdvancedDocsDataServer(
  */
 export async function studentRequestDocumentServer(
   applicationId: string,
-  userId: string,
+  _userId: string,
   documentType: AdvancedDocType,
   studentNote?: string
 ): Promise<{ success: boolean; message: string }> {
+  const sessionUser = await requireAuthenticatedSession();
+  const userId = sessionUser.id;
+  await assertApplicationOwnership(applicationId, sessionUser);
   const summary = await getStudentAdvancedDocsDataServer(applicationId, userId);
   if (!summary.isDomainSupported) {
     throw new Error("Domain not eligible for advanced documents.");
@@ -381,6 +392,7 @@ export async function getAdminAdvancedDocsDataServer(filters?: {
   plan?: string;
   search?: string;
 }) {
+  await requireAdminSession();
   let query = `
     SELECT 
       a.id,
@@ -549,6 +561,7 @@ export async function saveStudentEvaluationServer(input: {
   mentorRemarks: string;
   evaluatedBy?: string;
 }): Promise<{ success: boolean }> {
+  const admin = await requireAdminSession();
   const {
     applicationId,
     isHighPerformer,
@@ -559,8 +572,8 @@ export async function saveStudentEvaluationServer(input: {
     projectPerformance,
     finalRating,
     mentorRemarks,
-    evaluatedBy = "admin@skyrovix.com",
   } = input;
+  const evaluatedBy = admin.email || admin.id;
 
   const appQuery = await dbQuery(`SELECT user_id, domain FROM applications WHERE id = $1 LIMIT 1`, [applicationId]);
   if (!appQuery.rows || appQuery.rows.length === 0) {
@@ -629,7 +642,9 @@ export async function adminGenerateDocumentServer(input: {
   customMetadata?: AdvancedDocMetadata;
   generatedBy?: string;
 }): Promise<{ success: boolean; documentId: string }> {
-  const { applicationId, documentType, customMetadata, generatedBy = "admin@skyrovix.com" } = input;
+  const admin = await requireAdminSession();
+  const { applicationId, documentType, customMetadata } = input;
+  const generatedBy = admin.email || admin.id;
 
   const appQuery = await dbQuery(
     `SELECT 
@@ -771,7 +786,9 @@ export async function adminReviewRequestServer(input: {
   adminNote?: string;
   reviewedBy?: string;
 }): Promise<{ success: boolean }> {
-  const { requestId, status, adminNote, reviewedBy = "admin@skyrovix.com" } = input;
+  const admin = await requireAdminSession();
+  const { requestId, status, adminNote } = input;
+  const reviewedBy = admin.email || admin.id;
 
   const reqQuery = await dbQuery(`SELECT * FROM internship_document_requests WHERE id = $1 LIMIT 1`, [requestId]);
   if (!reqQuery.rows || reqQuery.rows.length === 0) {
@@ -810,6 +827,7 @@ export async function adminReviewRequestServer(input: {
  * Retrieves full document data for client or server PDF rendering.
  */
 export async function getDocumentDataByIdServer(documentId: string): Promise<AdvancedDocData | null> {
+  const sessionUser = await requireAuthenticatedSession();
   const docQuery = await dbQuery(
     `SELECT 
        d.*, 
@@ -829,6 +847,11 @@ export async function getDocumentDataByIdServer(documentId: string): Promise<Adv
   }
 
   const row = docQuery.rows[0];
+  if (row.application_id) {
+    await assertApplicationOwnership(row.application_id, sessionUser);
+  } else if (String(row.user_id || "") !== String(sessionUser.id) && !(await isUserAdminInDb(sessionUser.id))) {
+    throw new Error("Forbidden: You do not have access to this document.");
+  }
   const domainNorm = normalizeDomain(row.domain || row.app_domain);
   const domainName = getFullDomainName(domainNorm);
 
@@ -862,6 +885,8 @@ export async function getDocumentDataByIdServer(documentId: string): Promise<Adv
  * Fetch the issued Letter of Recommendation (LOR) document for a student application.
  */
 export async function getStudentLorDocServer(applicationId: string): Promise<AdvancedDocData | null> {
+  const sessionUser = await requireAuthenticatedSession();
+  await assertApplicationOwnership(applicationId, sessionUser);
   const docQuery = await dbQuery(
     `SELECT d.*, a.intern_id, a.duration, a.full_name as app_full_name, a.domain as app_domain, a.plan_type as app_plan_type
      FROM internship_documents d
@@ -919,10 +944,13 @@ export async function submitCertificateLinkedInPostAndClaimLorServer(input: {
   message: string;
   lorData: AdvancedDocData;
 }> {
-  const { applicationId, userId, linkedinUrl, notes } = input;
+  const sessionUser = await requireAuthenticatedSession();
+  const { applicationId, linkedinUrl, notes } = input;
+  const userId = sessionUser.id;
   if (!applicationId || !linkedinUrl?.trim()) {
     throw new Error("Application ID and LinkedIn Post URL are required.");
   }
+  await assertApplicationOwnership(applicationId, sessionUser);
 
   const rawUrl = linkedinUrl.trim();
   const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;

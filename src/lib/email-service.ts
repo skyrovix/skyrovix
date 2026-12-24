@@ -74,6 +74,8 @@ export const testSmtpConnection = createServerFn({ method: "POST" })
 export const sendEmail = createServerFn({ method: "POST" })
   .validator((d: any) => d as SendEmailInput)
   .handler(async ({ data }): Promise<EmailResult> => {
+    const { requireAdminSession } = await import("./server-auth.server");
+    await requireAdminSession();
     const { sendEmailDirect } = await import("./email-service.server");
     return sendEmailDirect(data);
   });

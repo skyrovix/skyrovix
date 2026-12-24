@@ -3,6 +3,11 @@ import fs from "fs/promises";
 import path from "path";
 import { dbQuery, getDbPool } from "./db.server";
 import { checkIsAdmin } from "./fee-service.server";
+import {
+  assertApplicationOwnership,
+  requireAdminSession,
+  requireAuthenticatedSession,
+} from "./server-auth.server";
 
 let studentKitsMigrated = false;
 export async function ensureStudentKitsColumns() {
@@ -81,8 +86,13 @@ export interface AdminStudentKitsData {
  */
 export async function getStudentKitsDataServer(
   applicationId?: string,
-  userId?: string
+  _userId?: string
 ): Promise<StudentKitsSummary> {
+  const sessionUser = await requireAuthenticatedSession();
+  const userId = sessionUser.id;
+  if (applicationId) {
+    await assertApplicationOwnership(applicationId, sessionUser);
+  }
   await ensureStudentKitsColumns();
   let isPremiumUser = false;
   let activePlan = "standard";
@@ -173,8 +183,13 @@ export async function unlockStudentKitServer(data: {
   amount?: number;
   paymentMethod?: string;
 }): Promise<{ success: boolean; downloadUrl: string; message: string }> {
+  const sessionUser = await requireAuthenticatedSession();
+  const userId = sessionUser.id;
   await ensureStudentKitsColumns();
-  const { kitId, applicationId, userId, paymentId, amount } = data;
+  const { kitId, applicationId, paymentId, amount } = data;
+  if (applicationId) {
+    await assertApplicationOwnership(applicationId, sessionUser);
+  }
 
   // 1. Fetch the kit
   const kitRes = await dbQuery(`SELECT * FROM public.student_kits WHERE id = $1`, [kitId]);
@@ -246,6 +261,7 @@ export async function unlockStudentKitServer(data: {
  * Fetch all student kits and unlock history for Admin
  */
 export async function getAdminStudentKitsServer(): Promise<AdminStudentKitsData> {
+  await requireAdminSession();
   await ensureStudentKitsColumns();
   const [kitsRes, purchasesRes] = await Promise.all([
     dbQuery(`SELECT * FROM public.student_kits ORDER BY created_at DESC`),
@@ -321,6 +337,7 @@ export async function saveAdminStudentKitServer(kitData: {
   domain?: string;
   edition?: string;
 }): Promise<StudentKitItem> {
+  await requireAdminSession();
   await ensureStudentKitsColumns();
   const title = (kitData.title || "").trim();
   if (!title) throw new Error("Student kit title is required.");
@@ -396,6 +413,7 @@ export async function updateAdminStudentKitsGlobalPolicyServer(data: {
   freeForStandard?: boolean;
   freeForPremium?: boolean;
 }): Promise<{ success: boolean; message: string }> {
+  await requireAdminSession();
   await ensureStudentKitsColumns();
 
   const runUpdate = async () => {
@@ -438,6 +456,7 @@ export async function updateAdminStudentKitsGlobalPolicyServer(data: {
  * Delete a Student Kit (Admin only)
  */
 export async function deleteAdminStudentKitServer(id: string): Promise<boolean> {
+  await requireAdminSession();
   if (!id) throw new Error("Kit ID is required.");
   await dbQuery(`DELETE FROM public.student_kits WHERE id = $1`, [id]);
   return true;
@@ -451,6 +470,7 @@ export async function uploadStudentKitAssetServer(data: {
   base64Data: string;
   type: "pdf" | "image";
 }): Promise<{ url: string; filename: string }> {
+  await requireAdminSession();
   const { filename, base64Data, type } = data;
   if (!filename || !base64Data) {
     throw new Error("Filename and file data are required.");

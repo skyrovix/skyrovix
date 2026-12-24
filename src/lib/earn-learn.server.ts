@@ -72,21 +72,10 @@ function hashIpHint(raw?: string | null): string {
   return crypto.createHash("sha256").update(clean).digest("hex").slice(0, 24);
 }
 
-async function assertStudentAccess(requestedUserId: string): Promise<string> {
-  if (!requestedUserId || !String(requestedUserId).trim()) {
-    throw new Error("Unauthorized: Student identity required.");
-  }
-  const authUser = await getAuthenticatedUserFromTanstackRequest();
-  if (authUser) {
-    if (String(authUser.id) !== String(requestedUserId)) {
-      const isAdm = await checkIsAdmin(authUser.id).catch(() => false);
-      if (!isAdm) {
-        throw new Error("Forbidden: Cannot access another student's Earn & Learn wallet.");
-      }
-    }
-    return authUser.id;
-  }
-  return requestedUserId;
+async function assertStudentAccess(_requestedUserId?: string): Promise<string> {
+  const { requireAuthenticatedSession } = await import("./server-auth.server");
+  const authUser = await requireAuthenticatedSession();
+  return authUser.id;
 }
 
 async function emitNotificationTx(

@@ -23,8 +23,10 @@ type MarkOfflineInput = {
 export const trackLogin = createServerFn({ method: "POST" })
   .validator((d: any) => d as TrackLoginInput)
   .handler(async ({ data, request }: { data: TrackLoginInput; request?: any }) => {
-    const { studentId, internId, studentName, email, domain, college, device, browser, os } = data;
-    if (!studentId) return { success: false, error: "Student ID required" };
+    const { requireAuthenticatedSession } = await import("@/lib/server-auth.server");
+    const sessionUser = await requireAuthenticatedSession();
+    const studentId = sessionUser.id;
+    const { internId, studentName, email, domain, college, device, browser, os } = data;
 
     const { dbQuery } = await import("@/lib/db.server");
 
@@ -79,12 +81,14 @@ export const trackLogin = createServerFn({ method: "POST" })
 export const heartbeat = createServerFn({ method: "POST" })
   .validator((d: any) => d as HeartbeatInput)
   .handler(async ({ data }) => {
+    const { requireAuthenticatedSession } = await import("@/lib/server-auth.server");
+    const sessionUser = await requireAuthenticatedSession();
     const { sessionId } = data;
     if (!sessionId) return { success: false };
 
     try {
       const { dbQuery } = await import("@/lib/db.server");
-      await dbQuery("UPDATE public.login_sessions SET last_active = NOW() WHERE id = $1", [sessionId]);
+      await dbQuery("UPDATE public.login_sessions SET last_active = NOW() WHERE id = $1 AND student_id = $2", [sessionId, sessionUser.id]);
       return { success: true };
     } catch {
       return { success: false };
@@ -94,14 +98,16 @@ export const heartbeat = createServerFn({ method: "POST" })
 export const markOffline = createServerFn({ method: "POST" })
   .validator((d: any) => d as MarkOfflineInput)
   .handler(async ({ data }) => {
+    const { requireAuthenticatedSession } = await import("@/lib/server-auth.server");
+    const sessionUser = await requireAuthenticatedSession();
     const { sessionId } = data;
     if (!sessionId) return { success: false };
 
     try {
       const { dbQuery } = await import("@/lib/db.server");
       await dbQuery(
-        "UPDATE public.login_sessions SET status = 'offline', logout_time = NOW(), last_active = NOW() WHERE id = $1",
-        [sessionId]
+        "UPDATE public.login_sessions SET status = 'offline', logout_time = NOW(), last_active = NOW() WHERE id = $1 AND student_id = $2",
+        [sessionId, sessionUser.id]
       );
       return { success: true };
     } catch {

@@ -196,11 +196,13 @@ export async function issueAutoJoinOfferOnSignupServer(_input: {
   return null;
 }
 
-export async function getStudentJoinOfferStatusServer(userId: string): Promise<{
+export async function getStudentJoinOfferStatusServer(_userId?: string): Promise<{
   hasApplications: boolean;
   offer: AccountJoinOfferRow | null;
 }> {
-  if (!userId) return { hasApplications: false, offer: null };
+  const { requireAuthenticatedSession } = await import("./server-auth.server");
+  const sessionUser = await requireAuthenticatedSession();
+  const userId = sessionUser.id;
   await ensureAccountJoinOffersSchema();
 
   const [appCntRes, offerRes] = await Promise.all([

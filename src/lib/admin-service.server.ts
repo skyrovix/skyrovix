@@ -1,10 +1,16 @@
 import { dbQuery, withTransaction } from "@/lib/db.server";
 import { isPremiumSupportedDomain } from "@/lib/constants";
 import type { AdminStudentAccount, AdminCourseItem, CourseStudentEnrollment } from "./admin-service";
+import {
+  assertApplicationOwnership,
+  requireAdminSession,
+  requireAuthenticatedSession,
+} from "./server-auth.server";
 
 type DeleteResult = { success: boolean; error?: string };
 
 export async function deleteInternshipApplicationServer(applicationId: string): Promise<DeleteResult> {
+  await requireAdminSession();
   if (!applicationId) return { success: false, error: "Application ID is required" };
 
   console.log("[Admin] Deleting internship application via DB transaction:", applicationId);
@@ -43,6 +49,7 @@ export async function deleteInternshipApplicationServer(applicationId: string): 
 }
 
 export async function deleteCourseEnrollmentServer(enrollmentId: string): Promise<DeleteResult> {
+  await requireAdminSession();
   if (!enrollmentId) return { success: false, error: "Enrollment ID is required" };
 
   console.log("[Admin] Deleting course enrollment via DB transaction:", enrollmentId);
@@ -66,6 +73,7 @@ export async function deleteCourseEnrollmentServer(enrollmentId: string): Promis
 }
 
 export async function deleteStudentAccountServer(studentId: string): Promise<DeleteResult> {
+  await requireAdminSession();
   if (!studentId) return { success: false, error: "Student ID is required" };
 
   console.log("[Admin] Deleting student account via DB transaction:", studentId);
@@ -171,6 +179,7 @@ export async function deleteStudentAccountServer(studentId: string): Promise<Del
 }
 
 export async function getAdminStudentsServer(): Promise<AdminStudentAccount[]> {
+  await requireAdminSession();
   try {
     const [pRes, aRes, sRes] = await Promise.all([
       dbQuery(`
@@ -255,6 +264,7 @@ export async function getAdminStudentsServer(): Promise<AdminStudentAccount[]> {
 }
 
 export async function getAdminCoursesServer(): Promise<AdminCourseItem[]> {
+  await requireAdminSession();
   try {
     const [cRes, eRes, certRes, pRes] = await Promise.all([
       dbQuery("SELECT * FROM public.courses ORDER BY name ASC"),
@@ -321,11 +331,13 @@ export async function getAdminCoursesServer(): Promise<AdminCourseItem[]> {
 }
 
 export async function toggleCoursePublishServer(data: { courseId: string; isPublished: boolean }) {
+  await requireAdminSession();
   await dbQuery("UPDATE public.courses SET is_published = $1 WHERE id = $2", [data.isPublished, data.courseId]);
   return { success: true };
 }
 
 export async function syncApplicationsEmailStatusServer(): Promise<{ success: boolean; count: number; error?: string }> {
+  await requireAdminSession();
   try {
     const colsRes = await dbQuery("DESCRIBE `applications`");
     const colNames = new Set((colsRes.rows || []).map((c: any) => c.Field.toLowerCase()));
@@ -379,6 +391,7 @@ export async function resendStudentDocumentEmailServer(
   targetEmail: string;
   message: string;
 }> {
+  await requireAdminSession();
   const {
     applicationId,
     certificateId,
@@ -683,6 +696,7 @@ export interface AdminPremiumPaymentsResult {
 }
 
 export async function getAdminPremiumPaymentsServer(): Promise<AdminPremiumPaymentsResult> {
+  await requireAdminSession();
   try {
     // 1. Ensure required columns exist in applications table dynamically
     try {
@@ -864,6 +878,7 @@ export async function updateAdminPremiumPaymentServer(data: {
   referenceId?: string;
   adminNotes?: string;
 }): Promise<DeleteResult> {
+  await requireAdminSession();
   const { applicationId, status, paymentMethod, agreedFee, discountAmount, couponCode, referenceId, adminNotes } = data;
   if (!applicationId) return { success: false, error: "Application ID is required" };
 
@@ -945,6 +960,7 @@ export async function updateAdminPremiumPaymentServer(data: {
 }
 
 export async function getAdminPremiumCouponsServer() {
+  await requireAdminSession();
   try {
     const res = await dbQuery(`
       SELECT c.*, 
@@ -970,6 +986,7 @@ export async function createAdminPremiumCouponServer(data: {
   expiresAt?: string;
   isActive?: boolean;
 }) {
+  const admin = await requireAdminSession();
   const cleanCode = data.code.trim().toUpperCase();
   if (!cleanCode) throw new Error("Coupon code is required");
   if (data.discountValue < 0) throw new Error("Discount value cannot be negative");
@@ -994,7 +1011,7 @@ export async function createAdminPremiumCouponServer(data: {
       data.usageLimit || 0,
       data.expiresAt ? new Date(data.expiresAt).toISOString() : null,
       data.isActive !== false ? 1 : 0,
-      data.adminId || "admin",
+      admin.id,
     ]);
 
     return { success: true, couponId, code: cleanCode };
@@ -1006,15 +1023,17 @@ export async function activateFreePremiumCouponServer(data: {
   couponCode: string;
   userId?: string;
 }) {
-  const { applicationId, couponCode, userId } = data;
+  const sessionUser = await requireAuthenticatedSession();
+  const { applicationId, couponCode } = data;
   if (!applicationId || !couponCode) {
     return { success: false, error: "Application ID and coupon code are required" };
   }
+  await assertApplicationOwnership(applicationId, sessionUser);
 
   const { validateCouponLogic } = await import("./fee-service.server");
   const validation = await validateCouponLogic({
     code: couponCode,
-    userId,
+    userId: sessionUser.id,
     applicationId,
     target: "premium_plan",
   });

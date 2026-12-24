@@ -695,9 +695,10 @@ export async function submitPaymentProofLogic(data: {
   screenshotUrl?: string | null;
   couponCode?: string | null;
 }) {
-  const { userId, applicationId, paymentType, utrNumber, screenshotUrl, couponCode } = data;
-
-  if (!userId) throw new Error("Unauthorized: User session required");
+  const { requireAuthenticatedSession } = await import("./server-auth.server");
+  const sessionUser = await requireAuthenticatedSession();
+  const userId = sessionUser.id;
+  const { applicationId, paymentType, utrNumber, screenshotUrl, couponCode } = data;
   if (!utrNumber || utrNumber.trim().length < 6) {
     throw new Error("Please enter a valid UPI Transaction / UTR number (at least 6 characters)");
   }
@@ -869,8 +870,11 @@ export async function claimFreeCouponCertificate(data: {
   applicationId: string;
   couponCode: string;
 }) {
-  const { userId, applicationId, couponCode } = data;
-  if (!userId || !applicationId || !couponCode) {
+  const { requireAuthenticatedSession } = await import("./server-auth.server");
+  const sessionUser = await requireAuthenticatedSession();
+  const userId = sessionUser.id;
+  const { applicationId, couponCode } = data;
+  if (!applicationId || !couponCode) {
     throw new Error("Missing required claim parameters");
   }
 
@@ -1035,8 +1039,11 @@ export async function claimFreeCertificate(data: {
   userId: string;
   applicationId: string;
 }) {
-  const { userId, applicationId } = data;
-  if (!userId || !applicationId) {
+  const { requireAuthenticatedSession } = await import("./server-auth.server");
+  const sessionUser = await requireAuthenticatedSession();
+  const userId = sessionUser.id;
+  const { applicationId } = data;
+  if (!applicationId) {
     throw new Error("Missing required parameters");
   }
 
@@ -1608,6 +1615,9 @@ export async function getCouponRedemptionsAdmin(data: { adminId: string; couponI
 
 export async function syncApplicationTaskStatus(applicationId: string) {
   if (!applicationId) return { verified: false, count: 0, required: 5 };
+  const { assertApplicationOwnership, requireAuthenticatedSession } = await import("./server-auth.server");
+  const sessionUser = await requireAuthenticatedSession();
+  await assertApplicationOwnership(applicationId, sessionUser);
   return withTransaction(async (client) => {
     const taskCheck = await checkAllTasksVerified(client, applicationId);
 
@@ -1735,6 +1745,9 @@ export async function submitApplicationServer(data: {
   referralName?: string | null;
   planType?: "standard" | "premium";
 }) {
+  const { requireAuthenticatedSession } = await import("./server-auth.server");
+  const sessionUser = await requireAuthenticatedSession();
+  data = { ...data, userId: sessionUser.id };
   return withTransaction(async (client) => {
     const now = new Date();
     const nowIso = now.toISOString();
