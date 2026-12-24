@@ -268,13 +268,15 @@ function CourseDetailsPage() {
     mutationFn: async () => {
       if (!user) throw new Error("Authentication required");
       if (!course) throw new Error("Course not loaded");
-      const { data, error } = await supabase
-        .from("enrollments")
-        .insert({ user_id: user.id, course_id: course.id, status: "enrolled", progress_percent: 0 })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      const res = await fetch("/api/enrollments", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId: course.id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to enroll");
+      return json;
     },
     onSuccess: () => {
       toast.success("Successfully enrolled!");

@@ -80,49 +80,40 @@ export async function validateCoupon(
     });
     return res;
   } catch (err: any) {
-    console.warn("[validateCoupon] Server call failed, falling back to direct query:", err.message);
-
-    // Fallback: direct query
-    const { data: rows, error } = await supabase
-      .from("coupons" as any)
-      .select("*")
-      .ilike("code" as any, code.trim());
-
-    if (error || !rows || rows.length === 0) {
-      return { valid: false, originalAmount, finalAmount: originalAmount, error: "Invalid coupon code." };
-    }
-
-    const c = rows[0] as unknown as CouponRow;
-
-    if (!c.is_active) {
-      return { valid: false, originalAmount, finalAmount: originalAmount, error: "This coupon is no longer active." };
-    }
-
-    if (c.expires_at && new Date(c.expires_at) < new Date()) {
-      return { valid: false, originalAmount, finalAmount: originalAmount, error: "This coupon has expired." };
-    }
-
-    if (c.max_uses > 0 && c.current_uses >= c.max_uses) {
-      return { valid: false, originalAmount, finalAmount: originalAmount, error: "This coupon has reached its usage limit." };
-    }
-
-    if (c.applicable_domains && c.applicable_domains.length > 0 && domain) {
-      if (!c.applicable_domains.includes(domain)) {
-        return { valid: false, originalAmount, finalAmount: originalAmount, error: "This coupon is not applicable to your domain." };
+    console.warn("[validateCoupon] ServerFn failed, falling back to /api/coupons/validate:", err.message);
+    try {
+      const resp = await fetch("/api/coupons/validate", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: code.trim(),
+          amount: originalAmount,
+          platform: "internship",
+          userId,
+          target,
+        }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok || !json.valid) {
+        return {
+          valid: false,
+          originalAmount,
+          finalAmount: originalAmount,
+          error: json.error || "Invalid coupon code.",
+        };
       }
+      return {
+        valid: true,
+        code: json.code || code.trim().toUpperCase(),
+        discountType: json.discountType,
+        discountValue: Number(json.discountValue || 0),
+        discountAmount: Number(json.discountAmount || 0),
+        originalAmount: Number(json.originalAmount ?? originalAmount),
+        finalAmount: Number(json.finalAmount ?? originalAmount),
+      };
+    } catch {
+      return { valid: false, originalAmount, finalAmount: originalAmount, error: "Unable to validate coupon right now." };
     }
-
-    const finalAmount = calculateDiscountedAmount(originalAmount, c.discount_type, c.discount_value, c.max_discount_amount);
-    const discountAmount = originalAmount - finalAmount;
-
-    return {
-      valid: true,
-      code: c.code,
-      discountType: c.discount_type,
-      discountValue: c.discount_value,
-      discountAmount,
-      originalAmount,
-      finalAmount,
-    };
   }
 }

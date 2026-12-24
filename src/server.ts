@@ -93,6 +93,9 @@ export default {
         "/api/admin/students",
         "/api/admin/coupons",
         "/api/admin/task-reminders",
+        "/api/enrollments",
+        "/api/progress",
+        "/api/courses",
       ];
       if (SHARED_API_PREFIXES.some((p) => url.pathname.startsWith(p))) {
         const sharedBase = (process.env.SHARED_API_URL || "http://127.0.0.1:4000").replace(/\/+$/, "");

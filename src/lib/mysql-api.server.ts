@@ -73,6 +73,12 @@ const ALLOWED_TABLES = new Set([
   "reward_claims",
   "discount_campaigns",
   "leaderboard_records",
+  "payments",
+  "payment_records",
+  "cashfree_orders",
+  "coupon_redemptions",
+  "achievements",
+  "leaderboard",
   "earn_learn_audit_logs",
 ]);
 
@@ -98,6 +104,10 @@ const ADMIN_ONLY_MUTATION_TABLES = new Set([
   "course_tasks",
   "course_quiz_questions",
   "topic_quiz_questions",
+  "enrollments",
+  "lesson_progress",
+  "quiz_attempts",
+  "topic_quiz_attempts",
   "tasks",
   "certificates",
   "project_certificates",
@@ -127,6 +137,12 @@ const ADMIN_ONLY_MUTATION_TABLES = new Set([
   "reward_claims",
   "discount_campaigns",
   "leaderboard_records",
+  "payments",
+  "payment_records",
+  "cashfree_orders",
+  "coupon_redemptions",
+  "achievements",
+  "leaderboard",
   "earn_learn_audit_logs",
 ]);
 
@@ -140,7 +156,6 @@ const PUBLIC_READ_TABLES = new Set([
   "fee_settings",
   "promotional_popups",
   "reviews",
-  "coupons",
   "project_domains",
   "project_challenges",
   "project_awards",
@@ -150,7 +165,6 @@ const PUBLIC_READ_TABLES = new Set([
   "leaderboard",
   "leaderboard_records",
   "earn_learn_settings",
-  "social_promotions",
   "social_campaigns",
   "rewards",
   "discount_campaigns",
@@ -204,13 +218,29 @@ const NEVER_SELECT_COLUMNS: Record<string, Set<string>> = {
   users: new Set(["password_hash"]),
 };
 
+const NON_STAFF_NEVER_SELECT_COLUMNS: Record<string, Set<string>> = {
+  course_quiz_questions: new Set(["correct_index"]),
+  topic_quiz_questions: new Set(["correct_index"]),
+};
+
+export function getBlockedSelectColumns(table?: string, isStaff = false): Set<string> {
+  if (!table) return new Set<string>();
+  const blocked = new Set<string>(NEVER_SELECT_COLUMNS[table] || []);
+  if (!isStaff && NON_STAFF_NEVER_SELECT_COLUMNS[table]) {
+    for (const col of NON_STAFF_NEVER_SELECT_COLUMNS[table]) {
+      blocked.add(col);
+    }
+  }
+  return blocked;
+}
+
 function isSafeIdentifier(str: string): boolean {
   return /^[a-zA-Z0-9_]+$/.test(str);
 }
 
-async function sanitizeSelectColumns(selectStr?: string, table?: string): Promise<string> {
+async function sanitizeSelectColumns(selectStr?: string, table?: string, isStaff = false): Promise<string> {
   const validCols = table ? await getTableColumns(table) : null;
-  const blocked = table ? (NEVER_SELECT_COLUMNS[table] || new Set<string>()) : new Set<string>();
+  const blocked = getBlockedSelectColumns(table, isStaff);
 
   if (!selectStr || selectStr.includes("*")) {
     if (blocked.size > 0 && validCols && validCols.size > 0) {
@@ -490,7 +520,7 @@ export async function executeMysqlQuery(
 
     // 1. SELECT
     if (req.action === "select") {
-      const selectCols = await sanitizeSelectColumns(req.select, table);
+      const selectCols = await sanitizeSelectColumns(req.select, table, isStaff);
       const { whereParts, params } = buildWhereParts(req.filters, tableCols);
 
       if (FILTERED_PUBLIC_CERT_TABLES.has(table) && !currentUser && whereParts.length === 0) {
@@ -557,10 +587,11 @@ export async function executeMysqlQuery(
       const res = await dbQuery(sql, params);
       let rows = res.rows || [];
 
-      if (NEVER_SELECT_COLUMNS[table]) {
+      const blockedCols = getBlockedSelectColumns(table, isStaff);
+      if (blockedCols.size > 0) {
         for (const r of rows) {
           if (r && typeof r === "object") {
-            for (const col of NEVER_SELECT_COLUMNS[table]) {
+            for (const col of blockedCols) {
               delete r[col];
             }
           }

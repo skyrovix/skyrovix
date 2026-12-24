@@ -186,7 +186,7 @@ function CourseContentPage() {
     queryFn: async () => {
       const { data, error } = await (supabase
         .from("topic_quiz_questions" as any) as any)
-        .select("*")
+        .select("id, topic_id, question, options, explanation, order_index")
         .in("topic_id", topicIds)
         .order("order_index", { ascending: true });
       if (error) throw error;
@@ -305,12 +305,14 @@ function CourseContentPage() {
   // Mutation to update current topic id in enrollment
   const updateCurrentTopicMutation = useMutation({
     mutationFn: async (topicId: string) => {
-      if (!enrollment) return;
-      const { error } = await supabase
-        .from("enrollments")
-        .update({ current_topic_id: topicId })
-        .eq("id", enrollment.id);
-      if (error) throw error;
+      if (!enrollment || !course) return;
+      const res = await fetch("/api/courses/current-topic", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId: course.id, topicId }),
+      });
+      if (!res.ok) throw new Error("Failed to update current topic");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["content-enrollment", course?.id, user?.id] });
@@ -404,29 +406,17 @@ function CourseContentPage() {
     }, 1500);
   };
 
-  // Action: Mark Topic Complete
+  // Action: Mark Topic Complete (server-computed progress)
   const markCompleteMutation = useMutation({
     mutationFn: async (topicId: string) => {
-      // 1. Insert lesson progress
-      const { error: progressErr } = await supabase
-        .from("lesson_progress")
-        .upsert(
-          { enrollment_id: enrollment!.id, topic_id: topicId },
-          { onConflict: "enrollment_id,topic_id" }
-        );
-      if (progressErr) throw progressErr;
-
-      // 2. Re-compute progress percent
-      const total = topics.length;
-      const completed = progressList.length + (completedTopicIds.has(topicId) ? 0 : 1);
-      const newPct = Math.min(Math.round((completed / total) * 100), 100);
-
-      // 3. Update enrollment
-      const { error: enrollErr } = await supabase
-        .from("enrollments")
-        .update({ progress_percent: newPct, current_topic_id: topicId })
-        .eq("id", enrollment!.id);
-      if (enrollErr) throw enrollErr;
+      const res = await fetch("/api/courses/lesson-progress", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId: course!.id, topicId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to save progress");
     },
     onSuccess: (_, topicId) => {
       queryClient.invalidateQueries({ queryKey: ["content-progress", enrollment?.id] });
@@ -448,32 +438,30 @@ function CourseContentPage() {
     },
   });
 
-  // Action: Quiz Completed
+  // Action: Quiz Completed (server-graded)
   const topicQuizMutation = useMutation({
-    mutationFn: async ({ topicId, passed, score, total }: { topicId: string; passed: boolean; score: number; total: number }) => {
-      const { error } = await (supabase
-        .from("topic_quiz_attempts" as any) as any)
-        .upsert(
-          { enrollment_id: enrollment!.id, topic_id: topicId, answers: {}, score, total, passed },
-          { onConflict: "enrollment_id,topic_id" }
-        );
-      if (error) throw error;
-      
-      // If passed, trigger topic complete
-      if (passed) {
-        await markCompleteMutation.mutateAsync(topicId);
-      }
+    mutationFn: async ({ topicId, answers }: { topicId: string; answers: Record<string, number> }) => {
+      const res = await fetch(`/api/courses/${encodeURIComponent(course!.id)}/topic-quiz/submit`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topicId, answers }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to submit quiz");
+      return json;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["content-topic-quizzes", enrollment?.id] });
+      queryClient.invalidateQueries({ queryKey: ["content-progress", enrollment?.id] });
+      queryClient.invalidateQueries({ queryKey: ["content-enrollment", course?.id, user?.id] });
       toast.success("Quiz score submitted");
     },
   });
 
-  const handleTopicQuizComplete = (score: number, total: number) => {
+  const handleTopicQuizComplete = async (_score: number, _total: number, answers: Record<string, number> = {}) => {
     if (!currentTopic) return;
-    const passed = score >= total;
-    topicQuizMutation.mutate({ topicId: currentTopic.id, passed, score, total });
+    return await topicQuizMutation.mutateAsync({ topicId: currentTopic.id, answers });
   };
 
   // Custom regex markdown parser into elements

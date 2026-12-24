@@ -151,7 +151,7 @@ function CourseQuizPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("course_quiz_questions")
-        .select("id, question, options, correct_index, marks")
+        .select("id, question, options, marks")
         .eq("course_id", course!.id)
         .order("order_index", { ascending: true });
       if (error) throw error;
@@ -189,77 +189,29 @@ function CourseQuizPage() {
     },
   });
 
-  // Action: Save attempt and generate certificate
+  // Action: Save attempt and generate certificate (server-graded)
   const submitAttemptMutation = useMutation({
-    mutationFn: async ({ score, passed }: { score: number; passed: boolean }) => {
-      const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 20), 0);
-      const percentage = Math.round((score / totalMarks) * 100);
-
-      // Save to database quiz_attempts
-      const { data: attempt, error: attemptErr } = await supabase
-        .from("quiz_attempts")
-        .insert({
-          enrollment_id: enrollment!.id,
-          score,
-          total: totalMarks,
-          passed,
-          answers: selectedAnswers,
-        })
-        .select()
-        .single();
-      if (attemptErr) throw attemptErr;
-
-      if (passed) {
-        // Complete the course enrollment
-        const { error: completeErr } = await supabase
-          .from("enrollments")
-          .update({ status: "completed", completed_at: new Date().toISOString(), progress_percent: 100 })
-          .eq("id", enrollment!.id);
-        if (completeErr) throw completeErr;
-
-        // Fetch user profile full name
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("full_name")
-          .eq("id", user!.id)
-          .single();
-
-        const studentName = profile?.full_name ?? "Student";
-
-        // Generate certificate details
-        const year = new Date().getFullYear();
-        const rand = Math.floor(100000 + Math.random() * 900000);
-        const certId = `SKY-${course!.slug.toUpperCase().slice(0, 4)}-${year}-${rand}`;
-        const hash = crypto.randomUUID();
-
-        const { data: cert, error: certErr } = await supabase
-          .from("course_certificates")
-          .insert({
-            enrollment_id: enrollment!.id,
-            certificate_id: certId,
-            verification_hash: hash,
-            score: percentage,
-          })
-          .select()
-          .single();
-        
-        if (certErr) throw certErr;
-
-        // Upsert to leaderboard
-        await (supabase as any).from("leaderboard").upsert({
-          user_id: user!.id,
-          course_id: course!.id,
-          score,
-          total: totalMarks,
-          quiz_attempt_id: attempt.id
-        }, { onConflict: "user_id,course_id" });
-
-        return { cert, studentName };
-      }
-
-      return { cert: null, studentName: "" };
+    mutationFn: async ({ answers }: { answers: Record<string, number> }) => {
+      const res = await fetch(`/api/courses/${encodeURIComponent(course!.id)}/quiz/submit`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to submit quiz");
+      return json as {
+        score: number;
+        totalMarks: number;
+        percentage: number;
+        passed: boolean;
+        cert: any;
+        studentName: string;
+      };
     },
     onSuccess: (data) => {
+      setFinalScore(data.score);
+      setPassed(data.passed);
       queryClient.invalidateQueries({ queryKey: ["quiz-attempts", enrollment?.id] });
       queryClient.invalidateQueries({ queryKey: ["quiz-cert", enrollment?.id] });
       if (data.cert) {
@@ -302,27 +254,12 @@ function CourseQuizPage() {
     setQuizState("running");
   };
 
-  // Submit Quiz Action
+  // Submit Quiz Action (graded on the server)
   const submitQuiz = (forceSubmit = false) => {
     if (!forceSubmit && !confirm("Are you sure you want to submit your final assessment?")) return;
 
-    let score = 0;
-    questions.forEach((q) => {
-      if (selectedAnswers[q.id] === q.correct_index) {
-        score += (q.marks || 20);
-      }
-    });
-
-    const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 20), 0);
-    const passThreshold = course?.pass_marks || 60;
-    const percentage = Math.round((score / totalMarks) * 100);
-    const hasPassed = percentage >= passThreshold;
-
-    setFinalScore(score);
-    setPassed(hasPassed);
     setQuizState("result");
-
-    submitAttemptMutation.mutate({ score, passed: hasPassed });
+    submitAttemptMutation.mutate({ answers: selectedAnswers });
   };
 
   // Auto-submit countdown timer effect

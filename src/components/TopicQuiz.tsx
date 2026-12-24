@@ -6,33 +6,56 @@ interface Q {
   id: string;
   question: string;
   options: string[];
-  correct_index: number;
+  correct_index?: number;
   explanation?: string | null;
+}
+
+interface TopicQuizResult {
+  score: number;
+  total: number;
+  passed: boolean;
+  correctIndices?: Record<string, number>;
 }
 
 interface TopicQuizProps {
   questions: Q[];
-  onComplete: (score: number, total: number) => void;
+  onComplete: (
+    score: number,
+    total: number,
+    answers?: Record<string, number>
+  ) => Promise<TopicQuizResult | void> | TopicQuizResult | void;
 }
 
 export function TopicQuiz({ questions, onComplete }: TopicQuizProps) {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [score, setScore] = useState(0);
+  const [totalCount, setTotalCount] = useState(questions.length);
+  const [passedState, setPassedState] = useState(false);
+  const [correctIndices, setCorrectIndices] = useState<Record<string, number>>({});
 
   const allAnswered = questions.every((q) => answers[q.id] !== undefined);
 
-  const handleSubmit = () => {
-    let s = 0;
-    for (const q of questions) {
-      if (answers[q.id] === q.correct_index) s++;
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    try {
+      const serverRes = await onComplete(0, questions.length, answers);
+      if (serverRes && typeof serverRes.score === "number") {
+        setScore(serverRes.score);
+        setTotalCount(serverRes.total || questions.length);
+        setPassedState(Boolean(serverRes.passed));
+        if (serverRes.correctIndices) {
+          setCorrectIndices(serverRes.correctIndices);
+        }
+      }
+      setSubmitted(true);
+    } finally {
+      setSubmitting(false);
     }
-    setScore(s);
-    setSubmitted(true);
-    onComplete(s, questions.length);
   };
 
-  const passed = score >= questions.length;
+  const passed = passedState;
 
   if (submitted) {
     return (
@@ -42,13 +65,16 @@ export function TopicQuiz({ questions, onComplete }: TopicQuizProps) {
             {passed ? <CheckCircle2 className="size-5 text-emerald-600" /> : <XCircle className="size-5 text-red-600" />}
             <div>
               <p className="font-semibold text-sm">{passed ? "Passed!" : "Not quite"}</p>
-              <p className="text-xs text-muted-foreground">Score: {score}/{questions.length}</p>
+              <p className="text-xs text-muted-foreground">Score: {score}/{totalCount}</p>
             </div>
           </div>
         </div>
-        {questions.map((q, i) => (
+        {questions.map((q, i) => {
+          const correctIdx = correctIndices[q.id];
+          const isQuestionCorrect = correctIdx !== undefined && answers[q.id] === correctIdx;
+          return (
           <div key={q.id} className={`rounded-xl border p-3 text-xs ${
-            answers[q.id] === q.correct_index
+            isQuestionCorrect
               ? "border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20"
               : "border-red-200 bg-red-50/50 dark:bg-red-950/20"
           }`}>
@@ -56,14 +82,14 @@ export function TopicQuiz({ questions, onComplete }: TopicQuizProps) {
             <div className="space-y-1">
               {q.options.map((opt, oi) => (
                 <div key={oi} className={`px-3 py-1.5 rounded-lg ${
-                  oi === q.correct_index
+                  oi === correctIdx
                     ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300"
                     : oi === answers[q.id]
                     ? "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300"
                     : "bg-muted/30"
                 }`}>
                   {String.fromCharCode(65 + oi)}. {opt}
-                  {oi === q.correct_index && <CheckCircle2 className="size-3 inline ml-1 text-emerald-600" />}
+                  {oi === correctIdx && <CheckCircle2 className="size-3 inline ml-1 text-emerald-600" />}
                 </div>
               ))}
             </div>
@@ -74,7 +100,8 @@ export function TopicQuiz({ questions, onComplete }: TopicQuizProps) {
               </div>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
     );
   }

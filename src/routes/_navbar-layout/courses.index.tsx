@@ -115,13 +115,15 @@ function CoursesIndexPage() {
   const enrollMutation = useMutation({
     mutationFn: async (courseId: string) => {
       if (!user) throw new Error("Authentication required");
-      const { data, error } = await supabase
-        .from("enrollments")
-        .insert({ user_id: user.id, course_id: courseId, status: "enrolled", progress_percent: 0 })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      const res = await fetch("/api/enrollments", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed to enroll");
+      return json;
     },
     onSuccess: (_, courseId) => {
       toast.success("Successfully enrolled!");
