@@ -1,5 +1,5 @@
 import { dbQuery } from "./db.server";
-import { DOMAINS } from "./constants";
+import { DOMAINS, PRICING } from "./constants";
 
 export interface PublicPlatformStats {
   studentsEnrolled: number;
@@ -105,6 +105,59 @@ export async function getPublicPlatformStatsServer(): Promise<PublicPlatformStat
       certificatesIssuedDisplay: "0",
       completionRate: null,
       completionRateDisplay: null,
+    };
+  }
+}
+
+export interface PublicPricingInfo {
+  applicationFee: number;
+  certificateFee: { standard: number; premium: number };
+  durationsMonths: readonly number[];
+  first100Available: boolean;
+  first100Remaining: number;
+  first100Cap: number;
+}
+
+export async function getPublicPricingServer(): Promise<PublicPricingInfo> {
+  const cap = PRICING.first100.maxRedemptions;
+  try {
+    const res = await dbQuery(
+      `SELECT c.is_active, c.max_uses, c.current_uses,
+              (SELECT COUNT(*) FROM public.coupon_redemptions cr WHERE cr.coupon_id = c.id) AS redemption_count
+       FROM public.coupons c
+       WHERE UPPER(c.code) = 'FIRST100'
+       LIMIT 1`
+    );
+    if (!res.rows || res.rows.length === 0) {
+      return {
+        applicationFee: PRICING.applicationFee,
+        certificateFee: PRICING.certificateFee,
+        durationsMonths: PRICING.internshipDurationsMonths,
+        first100Available: false,
+        first100Remaining: 0,
+        first100Cap: cap,
+      };
+    }
+    const row = res.rows[0];
+    const effectiveCap = Number(row.max_uses || 0) > 0 ? Math.min(Number(row.max_uses), cap) : cap;
+    const used = Math.max(Number(row.current_uses || 0), Number(row.redemption_count || 0));
+    const remaining = Math.max(0, effectiveCap - used);
+    return {
+      applicationFee: PRICING.applicationFee,
+      certificateFee: PRICING.certificateFee,
+      durationsMonths: PRICING.internshipDurationsMonths,
+      first100Available: Boolean(row.is_active) && remaining > 0,
+      first100Remaining: remaining,
+      first100Cap: effectiveCap,
+    };
+  } catch {
+    return {
+      applicationFee: PRICING.applicationFee,
+      certificateFee: PRICING.certificateFee,
+      durationsMonths: PRICING.internshipDurationsMonths,
+      first100Available: false,
+      first100Remaining: 0,
+      first100Cap: cap,
     };
   }
 }

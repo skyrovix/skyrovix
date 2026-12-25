@@ -32,7 +32,7 @@ const ANNOUNCEMENT_ITEMS = [
   { icon: "🎓", label: "Project Completion & Skill Achievement Certificates", tag: "FREE CERTS" },
   { icon: "🌟", label: "Certificate of Appreciation & Performance Evaluation Report", tag: "FREE REPORT" },
   { icon: "📚", label: "Choose Duration: 3-Month & 6-Month Full Stack Development Tracks", tag: "NOW OPEN" },
-  { icon: "💰", label: "Zero Extra Charges for All 7 Documents • Only Application Fee Applies", tag: "NO EXTRA FEE" },
+  { icon: "💰", label: "₹0 Application Fee • Certificate Fee from ₹100 at Completion", tag: "TRANSPARENT" },
   { icon: "🚀", label: "Learn. Build. Practice. Achieve — Click to View Full Announcement", tag: "VIEW NOTICE", isNotice: true },
 ];
 

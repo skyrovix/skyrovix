@@ -1,7 +1,12 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { getPublicFeeSettings, type PublicFeeSettings } from "@/lib/fee-service";
-import { getPublicPlatformStats, type PublicPlatformStats } from "@/lib/platform-stats";
+import {
+  getPublicPlatformStats,
+  getPublicPricing,
+  type PublicPlatformStats,
+  type PublicPricingInfo,
+} from "@/lib/platform-stats";
 import { Button } from "@/components/ui/button";
 import { DOMAINS } from "@/lib/constants";
 import { useAuth } from "@/lib/auth";
@@ -160,7 +165,7 @@ const IMPACT_STAGES: Record<
     headline: "Master Industry-Demanded Tech Tracks",
     description:
       "Start with structured roadmaps across 25+ domains — Full Stack, AI/ML, Python, Cyber Security, Data Analytics, and UI/UX.",
-    highlights: ["Instant Offer Letter", "1–6 Month Roadmaps", "Zero Application Fee"],
+    highlights: ["Instant Offer Letter", "1–6 Month Roadmaps", "₹0 Application Fee"],
     ctaLabel: "Explore Internship Tracks",
     ctaTo: "/internship",
   },
@@ -376,6 +381,13 @@ function Landing() {
     refetchOnWindowFocus: true,
   });
 
+  const { data: pricing } = useQuery<PublicPricingInfo>({
+    queryKey: ["public-pricing"],
+    queryFn: () => getPublicPricing(),
+    staleTime: 1000 * 60 * 2,
+    refetchOnWindowFocus: true,
+  });
+
   const certFee = feeSettings?.certificateFee?.amount ?? 100;
   const premiumFee = feeSettings?.premiumPlan?.amount ?? 200;
 
@@ -587,31 +599,35 @@ function Landing() {
             </div>
           </HeroEntrance>
 
-          {/* Coupon Banner - Fixed wrap and legible on mobile */}
-          <HeroEntrance delay={0.32} duration={0.6} className="w-full">
-            <div className="mt-3 p-2.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50/60 to-amber-500/5 dark:from-amber-500/10 dark:via-[#201d22]/90 dark:to-transparent border border-amber-500/30 w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 backdrop-blur-md shadow-2xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="size-7.5 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                  <Sparkles className="size-3.5" />
-                </div>
-                <div className="text-left min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="text-[10.5px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">FIRST100 COUPON</p>
-                    <span className="text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded-full border border-amber-500/30 whitespace-nowrap inline-flex">Limited</span>
+          {/* Coupon Banner - Shown only while backend confirms FIRST100 redemptions < 100 */}
+          {pricing?.first100Available && (
+            <HeroEntrance delay={0.32} duration={0.6} className="w-full">
+              <div className="mt-3 p-2.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-50/60 to-amber-500/5 dark:from-amber-500/10 dark:via-[#201d22]/90 dark:to-transparent border border-amber-500/30 w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 backdrop-blur-md shadow-2xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="size-7.5 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                    <Sparkles className="size-3.5" />
                   </div>
-                  <p className="text-[9.5px] text-slate-600 dark:text-slate-400 font-medium">First 100 students get 100% Free Virtual Internship!</p>
+                  <div className="text-left min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-[10.5px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">FIRST100 COUPON</p>
+                      <span className="text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded-full border border-amber-500/30 whitespace-nowrap inline-flex">
+                        {pricing.first100Remaining} / {pricing.first100Cap} Left
+                      </span>
+                    </div>
+                    <p className="text-[9.5px] text-slate-600 dark:text-slate-400 font-medium">100% off the certificate fee for the first 100 redemptions!</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setApplyDomain(DOMAINS[0]?.slug)}
+                  className="w-full sm:w-auto shrink-0 px-3 py-1.5 rounded-xl bg-[#181619] hover:bg-[#f95c4b] dark:bg-[#f95c4b] text-white text-[10.5px] font-extrabold shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-1"
+                >
+                  <span>Apply with FIRST100</span>
+                  <ChevronRight className="size-3" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setApplyDomain(DOMAINS[0]?.slug)}
-                className="w-full sm:w-auto shrink-0 px-3 py-1.5 rounded-xl bg-[#181619] hover:bg-[#f95c4b] dark:bg-[#f95c4b] text-white text-[10.5px] font-extrabold shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-1"
-              >
-                <span>Apply with FIRST100</span>
-                <ChevronRight className="size-3" />
-              </button>
-            </div>
-          </HeroEntrance>
+            </HeroEntrance>
+          )}
         </div>
 
         {/* Continuous Running Letters Highlights Ticker on Mobile (Full Width at Bottom) */}
@@ -754,31 +770,35 @@ function Landing() {
                   </div>
                 </HeroEntrance>
 
-                {/* Coupon banner */}
-                <HeroEntrance delay={0.32} duration={0.65} className="w-full max-w-lg">
-                  <div className="mt-3.5 p-2.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-white/95 to-amber-500/5 dark:from-amber-500/10 dark:via-[#201d22]/90 dark:to-transparent border border-dashed border-amber-500/45 max-w-lg w-full flex flex-row items-center justify-between gap-2.5 backdrop-blur-md shadow-xs min-w-0 transition-all duration-300 hover:shadow-md hover:border-amber-500/70">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="size-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                        <Sparkles className="size-4" />
-                      </div>
-                      <div className="text-left min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">FIRST100 COUPON</p>
-                          <span className="text-[8.5px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.2 rounded-full border border-amber-500/30">Limited</span>
+                {/* Coupon banner - Shown only while backend confirms FIRST100 redemptions < 100 */}
+                {pricing?.first100Available && (
+                  <HeroEntrance delay={0.32} duration={0.65} className="w-full max-w-lg">
+                    <div className="mt-3.5 p-2.5 rounded-xl bg-gradient-to-r from-amber-500/10 via-white/95 to-amber-500/5 dark:from-amber-500/10 dark:via-[#201d22]/90 dark:to-transparent border border-dashed border-amber-500/45 max-w-lg w-full flex flex-row items-center justify-between gap-2.5 backdrop-blur-md shadow-xs min-w-0 transition-all duration-300 hover:shadow-md hover:border-amber-500/70">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="size-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                          <Sparkles className="size-4" />
                         </div>
-                        <p className="text-[10.5px] text-slate-600 dark:text-slate-400 font-medium truncate">First 100 students get 100% Free Virtual Internship!</p>
+                        <div className="text-left min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">FIRST100 COUPON</p>
+                            <span className="text-[8.5px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-800 dark:text-amber-300 px-1.5 py-0.2 rounded-full border border-amber-500/30">
+                              {pricing.first100Remaining} / {pricing.first100Cap} Left
+                            </span>
+                          </div>
+                          <p className="text-[10.5px] text-slate-600 dark:text-slate-400 font-medium truncate">100% off certificate fee for the first 100 redemptions!</p>
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setApplyDomain(DOMAINS[0]?.slug)}
+                        className="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg bg-[#181619] hover:bg-[#f95c4b] dark:bg-[#f95c4b] text-white text-xs font-extrabold shadow-sm transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 flex items-center gap-1"
+                      >
+                        <span>Apply with FIRST100</span>
+                        <ChevronRight className="size-3" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setApplyDomain(DOMAINS[0]?.slug)}
-                      className="whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg bg-[#181619] hover:bg-[#f95c4b] dark:bg-[#f95c4b] text-white text-xs font-extrabold shadow-sm transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 flex items-center gap-1"
-                    >
-                      <span>Apply with FIRST100</span>
-                      <ChevronRight className="size-3" />
-                    </button>
-                  </div>
-                </HeroEntrance>
+                  </HeroEntrance>
+                )}
 
               </div>
 
@@ -1449,7 +1469,7 @@ function Landing() {
               {
                 icon: Clock,
                 title: "Self-Paced",
-                desc: "Learn on your schedule. Finish in 2 weeks or take 2 months — it's up to you.",
+                desc: "Learn on your schedule across 1, 2, 3, or 6-month tracks — it's up to you.",
                 iconBg: "from-violet-400 to-purple-600 shadow-purple-500/25",
                 cornerTint: "bg-violet-50/90 dark:bg-violet-500/10",
                 ctaText: "Start Anytime",

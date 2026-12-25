@@ -402,7 +402,7 @@ export const FAQ_DATA = [
   {
     question: "Does Skyrovix provide a Letter of Recommendation?",
     answer:
-      "Yes. Top performers who complete all tasks with high quality submissions may receive a Letter of Recommendation (LOR) signed by the Founders in addition to their verified internship certificate.",
+      "Yes. Everyone who completes the internship and shares their verified certificate on LinkedIn receives a Letter of Recommendation (LOR) in addition to their internship certificate.",
   },
 ];
 

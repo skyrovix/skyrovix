@@ -191,11 +191,33 @@ export async function openCoursePortal(): Promise<void> {
   window.location.href = refQs ? `${targetOrigin}/?${refQs}` : targetOrigin;
 }
 
+export const PRICING = {
+  currency: "INR",
+  currencySymbol: "₹",
+  applicationFee: 0,
+  certificateFee: {
+    standard: 100,
+    premium: 200,
+  },
+  internshipDurationsMonths: [1, 2, 3, 6] as const,
+  courseCertificateFee: {
+    practical: 199,
+    theory: 99,
+    text: 0,
+  },
+  first100: {
+    code: "FIRST100",
+    discountPercent: 100,
+    appliesTo: "certificate",
+    maxRedemptions: 100,
+  },
+} as const;
+
 export const PAYMENT = {
   upiId: "hariharanmahesh34@oksbi",
   payeeName: "Hariharan Mahesh",
-  amount: 100,
-  currency: "INR",
+  amount: PRICING.certificateFee.standard,
+  currency: PRICING.currency,
 };
 
 export const DOMAINS = [

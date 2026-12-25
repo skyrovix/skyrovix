@@ -908,11 +908,25 @@ export async function claimFreeCouponCertificate(data: {
     }
     const c = cRes.rows[0];
 
+    const isFirst100 = String(c.code || "").trim().toUpperCase() === "FIRST100";
+    const effectiveCap = isFirst100
+      ? (Number(c.max_uses || 0) > 0 ? Math.min(Number(c.max_uses), 100) : 100)
+      : Number(c.max_uses || 0);
+
     if (c.expires_at && new Date(c.expires_at) < new Date()) {
       throw new Error("This coupon has expired");
     }
-    if (c.max_uses > 0 && c.current_uses >= c.max_uses) {
-      throw new Error("Coupon usage limit reached");
+
+    let usedCount = Number(c.current_uses || 0);
+    if (isFirst100) {
+      const totalRedRes = await client.query(
+        "SELECT COUNT(*) AS cnt FROM public.coupon_redemptions WHERE coupon_id = $1",
+        [c.id]
+      );
+      usedCount = Math.max(usedCount, Number(totalRedRes.rows[0]?.cnt || 0));
+    }
+    if (effectiveCap > 0 && usedCount >= effectiveCap) {
+      throw new Error(isFirst100 ? "FIRST100 limit (100 redemptions) has been reached" : "Coupon usage limit reached");
     }
 
     const redRes = await client.query(
@@ -923,10 +937,18 @@ export async function claimFreeCouponCertificate(data: {
       throw new Error("You have already redeemed this coupon");
     }
 
-    await client.query(
-      "UPDATE public.coupons SET current_uses = current_uses + 1, updated_at = now() WHERE id = $1",
-      [c.id]
-    );
+    const updRes = effectiveCap > 0
+      ? await client.query(
+          "UPDATE public.coupons SET current_uses = current_uses + 1, updated_at = now() WHERE id = $1 AND current_uses < $2",
+          [c.id, effectiveCap]
+        )
+      : await client.query(
+          "UPDATE public.coupons SET current_uses = current_uses + 1, updated_at = now() WHERE id = $1",
+          [c.id]
+        );
+    if (effectiveCap > 0 && Number((updRes as any).rowCount ?? (updRes as any).affectedRows ?? 0) === 0) {
+      throw new Error(isFirst100 ? "FIRST100 limit (100 redemptions) has been reached" : "Coupon usage limit reached");
+    }
 
     await consumeCheckoutVoucherTx(client, {
       code: c.code,
