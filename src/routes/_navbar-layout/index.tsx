@@ -38,6 +38,11 @@ import { EMAIL_ASSETS } from "@/lib/email-assets";
 import { COMPANY } from "@/lib/constants";
 import { QRCodeSVG } from "qrcode.react";
 
+const collegeLogoModules = import.meta.glob<string>(
+  "../../assets/college-logo-verified/*.png",
+  { eager: true, import: "default" }
+);
+
 const COLLEGE_DISPLAY_NAMES: Record<string, string> = {
   "aditya-univ": "Aditya University",
   "aktu": "AKTU Lucknow",
@@ -112,9 +117,21 @@ const COLLEGE_DISPLAY_NAMES: Record<string, string> = {
   "vtu": "VTU Belagavi",
 };
 
-const STUDENT_CAMPUS_NAMES = Object.values(COLLEGE_DISPLAY_NAMES).sort((a, b) =>
-  a.localeCompare(b)
-);
+const STUDENT_CAMPUS_LOGOS = Object.entries(collegeLogoModules)
+  .map(([filePath, src], idx) => {
+    const slug = filePath.split("/").pop()?.replace(/\.[^.]+$/, "") || `college-${idx}`;
+    const name = COLLEGE_DISPLAY_NAMES[slug] || slug.replace(/-/g, " ");
+    return {
+      id: slug,
+      src,
+      name,
+    };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const STUDENT_CAMPUS_SPLIT = Math.ceil(STUDENT_CAMPUS_LOGOS.length / 2);
+const STUDENT_CAMPUS_ROW_1 = STUDENT_CAMPUS_LOGOS.slice(0, STUDENT_CAMPUS_SPLIT);
+const STUDENT_CAMPUS_ROW_2 = STUDENT_CAMPUS_LOGOS.slice(STUDENT_CAMPUS_SPLIT);
 
 const FounderProfileView = lazy(() =>
   import("@/components/FounderProfileView").then((m) => ({ default: m.FounderProfileView }))
@@ -1081,41 +1098,102 @@ function Landing() {
         </section>
       </Reveal>
 
-      {/* ─── STUDENT CAMPUSES PLAIN-TEXT LIST (No Affiliation Claim) ─── */}
-      <section className="py-12 sm:py-16 border-b border-[#e5e7eb]/70 dark:border-white/10 bg-[#faf8f2]/70 dark:bg-[#181619]/60 overflow-hidden relative z-10">
-        <div className="mx-auto max-w-6xl px-4 text-center mb-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-[#f95c4b]/10 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#f95c4b] dark:text-[#ee9590] mb-3">
-            <GraduationCap className="size-3.5 text-[#f95c4b]" />
-            <span>STUDENT COMMUNITY • INDIA</span>
+      {/* ─── STUDENT CAMPUSES MARQUEE (Right-to-Left, Community Representation Only) ─── */}
+      {STUDENT_CAMPUS_LOGOS.length > 0 && (
+        <section className="py-12 sm:py-16 border-b border-[#e5e7eb]/70 dark:border-white/10 bg-[#faf8f2]/70 dark:bg-[#181619]/60 overflow-hidden relative z-10">
+          <div className="mx-auto max-w-6xl px-4 text-center mb-8">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-[#f95c4b]/10 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#f95c4b] dark:text-[#ee9590] mb-3">
+              <GraduationCap className="size-3.5 text-[#f95c4b]" />
+              <span>STUDENT COMMUNITY • 70+ CAMPUSES ACROSS INDIA</span>
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181619] dark:text-white">
+              Students From{" "}
+              <span className="text-[#f95c4b]">Campuses Across India</span>
+            </h2>
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+              Learners from engineering, arts, and science institutions across India independently enroll in Skyrovix to gain hands-on internship and project experience.
+            </p>
           </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181619] dark:text-white">
-            Students From{" "}
-            <span className="text-[#f95c4b]">Campuses Across India</span>
-          </h2>
-          <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-            Learners from engineering, arts, and science institutions across India independently enroll in Skyrovix to gain hands-on internship and project experience.
-          </p>
-        </div>
 
-        <div className="mx-auto max-w-6xl px-4">
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
-            {STUDENT_CAMPUS_NAMES.map((name) => (
-              <span
-                key={name}
-                className="px-3 py-1.5 rounded-full bg-white dark:bg-[#201d22] border border-[#f95c4b]/15 text-[11px] sm:text-xs font-semibold text-[#181619] dark:text-slate-200 shadow-2xs"
+          <div className="space-y-4">
+            {/* Row 1: Right-to-Left */}
+            <div className="college-marquee-container py-1">
+              <div
+                className="college-marquee-track items-center gap-4 sm:gap-5 px-3"
+                style={{ animationDuration: "62s" }}
               >
-                {name}
-              </span>
-            ))}
-          </div>
-        </div>
+                {[0, 1].map((dupIdx) => (
+                  <div
+                    key={dupIdx}
+                    aria-hidden={dupIdx === 1}
+                    className="flex items-center gap-4 sm:gap-5 shrink-0"
+                  >
+                    {STUDENT_CAMPUS_ROW_1.map((item) => (
+                      <div
+                        key={`r1-${dupIdx}-${item.id}`}
+                        title={item.name}
+                        className="h-22 sm:h-25 w-[170px] sm:w-[198px] px-3.5 py-2.5 rounded-2xl bg-white border border-[#f95c4b]/15 shadow-xs hover:border-[#f95c4b]/45 hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center gap-1.5 shrink-0 text-center"
+                      >
+                        <img
+                          src={item.src}
+                          alt={dupIdx === 0 ? `${item.name} emblem` : ""}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-10 sm:h-12 w-auto max-w-[140px] object-contain shrink-0"
+                        />
+                        <span className="text-[10.5px] sm:text-[11px] font-bold text-[#181619] leading-tight line-clamp-1 w-full">
+                          {item.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
 
-        <div className="mx-auto max-w-4xl px-4 mt-6 text-center">
-          <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            Note: Institutions listed above reflect colleges attended by learners who independently enrolled on Skyrovix. Skyrovix is not affiliated with, endorsed by, or partnered with these institutions.
-          </p>
-        </div>
-      </section>
+            {/* Row 2: Left-to-Right */}
+            <div className="college-marquee-container py-1">
+              <div
+                className="college-marquee-track-reverse items-center gap-4 sm:gap-5 px-3"
+                style={{ animationDuration: "62s" }}
+              >
+                {[0, 1].map((dupIdx) => (
+                  <div
+                    key={dupIdx}
+                    aria-hidden={dupIdx === 1}
+                    className="flex items-center gap-4 sm:gap-5 shrink-0"
+                  >
+                    {STUDENT_CAMPUS_ROW_2.map((item) => (
+                      <div
+                        key={`r2-${dupIdx}-${item.id}`}
+                        title={item.name}
+                        className="h-22 sm:h-25 w-[170px] sm:w-[198px] px-3.5 py-2.5 rounded-2xl bg-white border border-[#f95c4b]/15 shadow-xs hover:border-[#f95c4b]/45 hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center gap-1.5 shrink-0 text-center"
+                      >
+                        <img
+                          src={item.src}
+                          alt={dupIdx === 0 ? `${item.name} emblem` : ""}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-10 sm:h-12 w-auto max-w-[140px] object-contain shrink-0"
+                        />
+                        <span className="text-[10.5px] sm:text-[11px] font-bold text-[#181619] leading-tight line-clamp-1 w-full">
+                          {item.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mx-auto max-w-4xl px-4 mt-6 text-center">
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              *Logos shown above reflect colleges attended by enrolled learners and alumni on the platform. Skyrovix operates independently and does not claim official institutional partnership or endorsement.
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* ─── COMPACT ABOUT ─── */}
       <section className="py-20 sm:py-24 overflow-hidden relative z-10">
