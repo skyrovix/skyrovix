@@ -19,14 +19,14 @@ const STAGE_BADGES: {
   {
     id: "learn",
     label: "Learn",
-    sub: "25+ Domains",
+    sub: "24 Domains",
     posClass: "top-6 left-2 sm:left-4",
     Icon: GraduationCap,
   },
   {
     id: "build",
     label: "Build",
-    sub: "50+ Projects",
+    sub: "Real Projects",
     posClass: "bottom-12 left-1 sm:left-2",
     Icon: Code2,
   },

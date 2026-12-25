@@ -8,6 +8,8 @@ import { motion } from "framer-motion";
 import { transitions } from "@/lib/symboolic.com-motion.framer";
 import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/JsonLd";
 import { useRecentReviews, useSubmitReview, useUserReview } from "@/lib/reviews";
+import { getPublicPlatformStats } from "@/lib/platform-stats";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { DOMAINS, getDomain } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
@@ -499,6 +501,17 @@ function ReviewCard({
 
 function ReviewsPage() {
   const { data: liveReviews, isLoading } = useRecentReviews(24);
+  const { data: stats } = useQuery({
+    queryKey: ["public-platform-stats"],
+    queryFn: () => getPublicPlatformStats(),
+  });
+
+  const liveStats = [
+    { icon: Users, value: stats ? stats.studentsEnrolledDisplay : "—", label: "Students Enrolled", color: "text-blue-600", bg: "bg-blue-50" },
+    ...(stats?.averageRating ? [{ icon: Star, value: stats.averageRating, label: "Average Rating", color: "text-yellow-600", bg: "bg-yellow-50" }] : []),
+    ...(stats?.completionRateDisplay ? [{ icon: Award, value: stats.completionRateDisplay, label: "Completion Rate", color: "text-emerald-600", bg: "bg-emerald-50" }] : []),
+    { icon: TrendingUp, value: stats ? stats.collegesCountDisplay : "—", label: "Colleges Reached", color: "text-purple-600", bg: "bg-purple-50" },
+  ];
 
   const hasLiveReviews = !isLoading && liveReviews && liveReviews.length > 0;
 
@@ -531,7 +544,7 @@ function ReviewsPage() {
                 <span className="brand-text">Students Say</span>
               </h1>
               <p className="text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed break-words">
-                Over 1,000 students have enrolled in Skyrovix internships. Here's what they experienced — in their own words.
+                Read real experiences from students who have enrolled in Skyrovix internships — in their own words.
               </p>
               <div className="mt-6">
                 <a
@@ -547,7 +560,7 @@ function ReviewsPage() {
             {/* Stats Row */}
             <HeroEntrance delay={0.14}>
               <div className="mt-8 sm:mt-10 grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 max-w-3xl mx-auto w-full min-w-0">
-                {STATS.map((stat) => (
+                {liveStats.map((stat) => (
                   <div
                     key={stat.label}
                     className="flex flex-col items-center gap-1.5 sm:gap-2 rounded-2xl border border-slate-100 bg-white/80 backdrop-blur p-3 sm:p-4 shadow-sm motion-card-hover min-w-0"

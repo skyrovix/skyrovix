@@ -84,6 +84,7 @@ export default {
       // Forward unified multi-platform routes to shared-api (127.0.0.1:4000) when called via Internship origin
       const SHARED_API_PREFIXES = [
         "/api/auth/sso-",
+        "/api/public/",
         "/api/admin/unified-overview",
         "/api/admin/courses",
         "/api/admin/enrollments",

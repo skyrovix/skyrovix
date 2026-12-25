@@ -32,16 +32,15 @@ export function FounderProfileView() {
   };
 
   const stats = [
-    { icon: Users, value: "5,000+", label: "Interns Mentored", color: "text-violet-500 bg-violet-500/10" },
-    { icon: Target, value: "10+", label: "Learning Domains", color: "text-emerald-500 bg-emerald-500/10" },
-    { icon: ShieldCheck, value: "100%", label: "MSME-Registered", color: "text-blue-500 bg-blue-500/10" },
+    { icon: Target, value: "24", label: "Learning Domains", color: "text-emerald-500 bg-emerald-500/10" },
+    { icon: ShieldCheck, value: "UDYAM", label: "MSME Registered", color: "text-blue-500 bg-blue-500/10" },
     { icon: Award, value: "QR-Code", label: "Verified Certificates", color: "text-amber-500 bg-amber-500/10" },
   ];
 
   const milestones = [
     { year: "2024", title: "Founding Vision", desc: "Started Skyrovix with the mission to solve the student employability gap through practical, task-based learning." },
-    { year: "2025", title: "MSME Certification", desc: "Recognized as a registered training partner, launching standard curriculum guidelines across 10+ core technologies." },
-    { year: "2026", title: "Scale & Impact", desc: "Mentored over 5,000 college graduates and engineering students across India, building automated code evaluators." }
+    { year: "2025", title: "Udyam Registration", desc: "Registered as an Udyam MSME (UDYAM-TN-17-0076606), launching structured project tracks across core technologies." },
+    { year: "2026", title: "Scale & Impact", desc: "Serving engineering and degree students across India with automated code submission workflows and verifiable credentials." }
   ];
 
   return (

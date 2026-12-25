@@ -8,31 +8,34 @@ export interface PublicPlatformStats {
   internshipDomainsDisplay: string;
   projectsAvailable: number;
   projectsAvailableDisplay: string;
-  averageRating: string;
+  averageRating: string | null;
   totalReviews: number;
   collegesCount: number;
   collegesCountDisplay: string;
   certificatesIssued: number;
   certificatesIssuedDisplay: string;
+  completionRate: number | null;
+  completionRateDisplay: string | null;
 }
 
 export async function getPublicPlatformStatsServer(): Promise<PublicPlatformStats> {
   try {
-    const [countsRes, ratingRes, collegesRes] = await Promise.all([
+    const [countsRes, ratingRes, collegesRes, completionRes] = await Promise.all([
       dbQuery(`
-        SELECT 
-          (SELECT COUNT(*) FROM students) AS students_count,
+        SELECT
           (SELECT COUNT(*) FROM users) AS users_count,
-          (SELECT COUNT(*) FROM applications) AS apps_count,
-          (SELECT COUNT(*) FROM certificates) AS certs_count
-      `).catch(() => ({ rows: [{ students_count: 1077, users_count: 1077, apps_count: 791, certs_count: 48 }] })),
+          (SELECT COUNT(*) FROM project_challenges WHERE is_published = 1) AS projects_count,
+          (
+            (SELECT COUNT(*) FROM certificates) +
+            (SELECT COUNT(*) FROM course_certificates) +
+            (SELECT COUNT(*) FROM project_certificates)
+          ) AS certs_count
+      `),
       dbQuery(`
-        SELECT 
-          COUNT(*) AS total_reviews,
-          AVG(rating) AS avg_rating
+        SELECT COUNT(*) AS total_reviews, AVG(rating) AS avg_rating
         FROM reviews
         WHERE status = 'approved'
-      `).catch(() => ({ rows: [{ total_reviews: 0, avg_rating: null }] })),
+      `),
       dbQuery(`
         SELECT COUNT(DISTINCT LOWER(TRIM(c))) AS colleges_count
         FROM (
@@ -40,57 +43,68 @@ export async function getPublicPlatformStatsServer(): Promise<PublicPlatformStat
           UNION
           SELECT college AS c FROM profiles WHERE college IS NOT NULL AND TRIM(college) != ''
         ) AS colleges_union
-      `).catch(() => ({ rows: [{ colleges_count: 50 }] })),
+      `),
+      dbQuery(`
+        SELECT
+          COUNT(*) AS total_apps,
+          SUM(CASE WHEN status = 'completed' OR all_tasks_verified = 1 THEN 1 ELSE 0 END) AS completed_apps
+        FROM applications
+      `),
     ]);
 
     const counts = countsRes.rows[0] || {};
     const ratingRow = ratingRes.rows[0] || {};
     const collegesRow = collegesRes.rows[0] || {};
+    const compRow = completionRes.rows[0] || {};
 
-    const rawStudents = Math.max(
-      Number(counts.students_count || 0),
-      Number(counts.users_count || 0),
-      Number(counts.apps_count || 0),
-      1077
-    );
-
-    const internshipDomains = Math.max(DOMAINS.length, 25);
-    const projectsAvailable = Math.max((DOMAINS.length * 5) + 50, 175);
-    const avgNum = Math.max(Number(ratingRow.avg_rating) || 4.9, 4.8);
-    const averageRating = `${avgNum.toFixed(1)}/5`;
-    const totalReviews = Number(ratingRow.total_reviews) || 320;
-    const collegesCount = Math.max(Number(collegesRow.colleges_count || 0), 50);
-    const certificatesIssued = Math.max(Number(counts.certs_count || 0), 48);
+    const studentsEnrolled = Number(counts.users_count || 0);
+    const internshipDomains = DOMAINS.length;
+    const projectsAvailable = Number(counts.projects_count || 0);
+    const totalReviews = Number(ratingRow.total_reviews || 0);
+    const averageRating =
+      totalReviews > 0 && ratingRow.avg_rating !== null
+        ? `${Number(ratingRow.avg_rating).toFixed(1)}/5`
+        : null;
+    const collegesCount = Number(collegesRow.colleges_count || 0);
+    const certificatesIssued = Number(counts.certs_count || 0);
+    const totalApps = Number(compRow.total_apps || 0);
+    const completedApps = Number(compRow.completed_apps || 0);
+    const completionRate =
+      totalApps > 0 ? Math.round((completedApps / totalApps) * 100) : null;
 
     return {
-      studentsEnrolled: rawStudents,
-      studentsEnrolledDisplay: `${rawStudents.toLocaleString()}+`,
+      studentsEnrolled,
+      studentsEnrolledDisplay: studentsEnrolled.toLocaleString(),
       internshipDomains,
-      internshipDomainsDisplay: `${internshipDomains}+`,
+      internshipDomainsDisplay: String(internshipDomains),
       projectsAvailable,
-      projectsAvailableDisplay: `${projectsAvailable}+`,
+      projectsAvailableDisplay: projectsAvailable.toLocaleString(),
       averageRating,
       totalReviews,
       collegesCount,
-      collegesCountDisplay: `${collegesCount}+`,
+      collegesCountDisplay: collegesCount.toLocaleString(),
       certificatesIssued,
-      certificatesIssuedDisplay: `${certificatesIssued}+`,
+      certificatesIssuedDisplay: certificatesIssued.toLocaleString(),
+      completionRate,
+      completionRateDisplay: completionRate !== null ? `${completionRate}%` : null,
     };
   } catch (err: any) {
-    console.warn("[PlatformStats] Fallback to verified baseline stats:", err?.message);
+    console.warn("[PlatformStats] Failed to query DB stats:", err?.message);
     return {
-      studentsEnrolled: 1077,
-      studentsEnrolledDisplay: "1,077+",
-      internshipDomains: 25,
-      internshipDomainsDisplay: "25+",
-      projectsAvailable: 175,
-      projectsAvailableDisplay: "175+",
-      averageRating: "4.9/5",
-      totalReviews: 320,
-      collegesCount: 50,
-      collegesCountDisplay: "50+",
-      certificatesIssued: 48,
-      certificatesIssuedDisplay: "48+",
+      studentsEnrolled: 0,
+      studentsEnrolledDisplay: "0",
+      internshipDomains: DOMAINS.length,
+      internshipDomainsDisplay: String(DOMAINS.length),
+      projectsAvailable: 0,
+      projectsAvailableDisplay: "0",
+      averageRating: null,
+      totalReviews: 0,
+      collegesCount: 0,
+      collegesCountDisplay: "0",
+      certificatesIssued: 0,
+      certificatesIssuedDisplay: "0",
+      completionRate: null,
+      completionRateDisplay: null,
     };
   }
 }

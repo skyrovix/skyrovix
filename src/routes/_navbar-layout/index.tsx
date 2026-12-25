@@ -568,13 +568,17 @@ function Landing() {
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
-                <div className="flex text-amber-500">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="size-3 fill-amber-500 text-amber-500" />
-                  ))}
-                </div>
-                <span className="font-extrabold text-[#181619] dark:text-white text-[11px]"><RunningNumber value={stats?.averageRating || "4.9/5"} /></span>
-                <span className="text-[10px] text-muted-foreground font-medium">(<RunningNumber value={stats?.studentsEnrolledDisplay || "1,000+"} /> Students)</span>
+                {stats?.averageRating && (
+                  <>
+                    <div className="flex text-amber-500">
+                      {[...Array(5)].map((_, i) => (
+                        <Star key={i} className="size-3 fill-amber-500 text-amber-500" />
+                      ))}
+                    </div>
+                    <span className="font-extrabold text-[#181619] dark:text-white text-[11px]"><RunningNumber value={stats.averageRating} /></span>
+                  </>
+                )}
+                <span className="text-[10px] text-muted-foreground font-medium">(<RunningNumber value={stats ? stats.studentsEnrolledDisplay : "0"} /> Students)</span>
               </div>
 
               <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
@@ -726,16 +730,20 @@ function Landing() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <div className="flex text-amber-500">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} className="size-3.5 fill-amber-500 text-amber-500" />
-                        ))}
-                      </div>
-                      <span className="font-extrabold text-[#181619] dark:text-white text-xs tabular-nums">
-                        <RunningNumber value={stats?.averageRating || "4.8/5"} /> Rating
-                      </span>
+                      {stats?.averageRating && (
+                        <>
+                          <div className="flex text-amber-500">
+                            {[...Array(5)].map((_, i) => (
+                              <Star key={i} className="size-3.5 fill-amber-500 text-amber-500" />
+                            ))}
+                          </div>
+                          <span className="font-extrabold text-[#181619] dark:text-white text-xs tabular-nums">
+                            <RunningNumber value={stats.averageRating} /> Rating
+                          </span>
+                        </>
+                      )}
                       <span className="text-[11px] text-muted-foreground font-medium tabular-nums">
-                        (<RunningNumber value={stats?.studentsEnrolledDisplay || "1,084+"} /> Students)
+                        (<RunningNumber value={stats ? stats.studentsEnrolledDisplay : "0"} /> Students)
                       </span>
                     </div>
 
@@ -869,7 +877,7 @@ function Landing() {
                         <Star className="size-3.5 sm:size-4 fill-amber-500" />
                       </div>
                       <div className="text-sm sm:text-base font-extrabold text-[#181619] dark:text-white leading-tight tracking-tight">
-                        <RunningNumber value={stats?.averageRating || "4.9/5"} />
+                        <RunningNumber value={stats?.averageRating || "—"} />
                       </div>
                       <div className="mt-0.5 text-[9.5px] sm:text-[10px] text-muted-foreground font-bold leading-tight">Average Rating</div>
                     </div>
@@ -1038,11 +1046,15 @@ function Landing() {
                           <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                         </Link>
                         <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                          <span><RunningNumber value={stats?.studentsEnrolledDisplay || "1,077+"} /> Learners</span>
+                          <span><RunningNumber value={stats ? stats.studentsEnrolledDisplay : "0"} /> Learners</span>
                           <span>•</span>
-                          <span><RunningNumber value={stats?.collegesCountDisplay || "70+"} /> Campuses</span>
-                          <span>•</span>
-                          <span><RunningNumber value={stats?.averageRating || "4.9/5"} /> ★</span>
+                          <span><RunningNumber value={stats ? stats.collegesCountDisplay : "0"} /> Campuses</span>
+                          {stats?.averageRating && (
+                            <>
+                              <span>•</span>
+                              <span><RunningNumber value={stats.averageRating} /> ★</span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1175,16 +1187,16 @@ function Landing() {
                   </h2>
                   <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed font-medium">
                     Skyrovix runs a task-based virtual internship program across {stats?.internshipDomainsDisplay || "25+"} domains. Apply free, get
-                    an instant offer letter and ID card, complete {stats?.projectsAvailableDisplay || "175+"} real projects, earn a QR-verified
+                    an instant offer letter and ID card, complete {stats ? stats.projectsAvailableDisplay : "real"} projects, earn a QR-verified
                     certificate.
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   {[
-                    { value: stats?.internshipDomainsDisplay || "25+", label: "Domains", color: "text-violet-600 dark:text-violet-400", bg: "bg-violet-50/50 dark:bg-violet-950/20" },
-                    { value: stats?.projectsAvailableDisplay || "175+", label: "Projects", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50/50 dark:bg-emerald-950/20" },
+                    { value: stats ? stats.internshipDomainsDisplay : String(DOMAINS.length), label: "Domains", color: "text-violet-600 dark:text-violet-400", bg: "bg-violet-50/50 dark:bg-violet-950/20" },
+                    { value: stats ? stats.projectsAvailableDisplay : "0", label: "Projects", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-50/50 dark:bg-emerald-950/20" },
                     { value: "100%", label: "Online", color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-50/50 dark:bg-blue-950/20" },
-                    { value: stats?.collegesCountDisplay || "50+", label: "Colleges", color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50/50 dark:bg-amber-950/20" },
+                    { value: stats ? stats.collegesCountDisplay : "0", label: "Colleges", color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-50/50 dark:bg-amber-950/20" },
                   ].map((s) => (
                     <div
                       key={s.label}
@@ -1736,7 +1748,7 @@ function Landing() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-extrabold text-[#181619] dark:text-white tabular-nums">
-                      <RunningNumber value={stats?.averageRating || "4.8/5"} />
+                      <RunningNumber value={stats?.averageRating || "—"} />
                     </span>
                     <span className="text-[11px] font-medium text-muted-foreground">
                       Verified Rating
