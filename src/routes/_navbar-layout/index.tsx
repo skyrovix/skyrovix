@@ -2354,11 +2354,20 @@ function ReviewsMarquee() {
 
   if (allItems.length === 0) return null;
 
+  const useStaticGrid = allItems.length < 4;
+  const repeatToMin = (items: MarqueeItem[], min: number) => {
+    if (items.length === 0) return [];
+    const out: MarqueeItem[] = [];
+    while (out.length < min) out.push(...items);
+    return out;
+  };
+
   const mid = Math.ceil(allItems.length / 2);
-  const firstHalf = allItems.slice(0, mid);
-  const secondHalf = allItems.slice(mid);
+  const firstHalf = repeatToMin(allItems.slice(0, mid), 6);
+  const secondBase = allItems.slice(mid);
+  const secondHalf = repeatToMin(secondBase.length > 0 ? secondBase : allItems.slice(0, mid), 6);
   const row1 = [...firstHalf, ...firstHalf];
-  const row2 = [...(secondHalf.length > 0 ? secondHalf : firstHalf), ...(secondHalf.length > 0 ? secondHalf : firstHalf)];
+  const row2 = [...secondHalf, ...secondHalf];
 
   const duration1 = Math.max(28, row1.length * 4.5);
   const duration2 = Math.max(30, row2.length * 4.5);
@@ -2449,34 +2458,48 @@ function ReviewsMarquee() {
         </div>
       </div>
 
-      {/* Desktop: counter-scrolling dual marquee with background-matched fade edges */}
-      <div className="hidden sm:block relative">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 md:w-32 bg-gradient-to-r from-background to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 md:w-32 bg-gradient-to-l from-background to-transparent" />
-        <div className="space-y-5 overflow-hidden py-1">
-          <div className="marquee-track flex w-max items-stretch" style={{ animation: `reviews-marquee-left ${duration1}s linear infinite` }}>
-            {row1.map((item, i) => (
+      {/* Desktop: centered grid when < 4 reviews, counter-scrolling dual marquee when >= 4 */}
+      {useStaticGrid ? (
+        <div className="hidden sm:block mx-auto max-w-7xl px-4">
+          <div className="flex flex-wrap items-stretch justify-center gap-5">
+            {allItems.map((item) => (
               <ReviewShowcaseCard
-                key={`r1-${item.id}-${i}`}
+                key={`g-${item.id}`}
                 item={item}
-                className="w-[350px] shrink-0 mx-2.5"
-              />
-            ))}
-          </div>
-          <div className="marquee-track flex w-max items-stretch" style={{ animation: `reviews-marquee-right ${duration2}s linear infinite` }}>
-            {row2.map((item, i) => (
-              <ReviewShowcaseCard
-                key={`r2-${item.id}-${i}`}
-                item={item}
-                className="w-[350px] shrink-0 mx-2.5"
+                className="w-full sm:w-[350px] lg:w-[370px]"
               />
             ))}
           </div>
         </div>
-        <p className="mt-5 text-center text-[11px] font-medium text-muted-foreground">
-          Showing top verified reviews • Hover any card to pause
-        </p>
-      </div>
+      ) : (
+        <div className="hidden sm:block relative">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 md:w-32 bg-gradient-to-r from-background to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 md:w-32 bg-gradient-to-l from-background to-transparent" />
+          <div className="space-y-5 overflow-hidden py-1">
+            <div className="marquee-track flex w-max items-stretch" style={{ animation: `reviews-marquee-left ${duration1}s linear infinite` }}>
+              {row1.map((item, i) => (
+                <ReviewShowcaseCard
+                  key={`r1-${item.id}-${i}`}
+                  item={item}
+                  className="w-[350px] shrink-0 mx-2.5"
+                />
+              ))}
+            </div>
+            <div className="marquee-track flex w-max items-stretch" style={{ animation: `reviews-marquee-right ${duration2}s linear infinite` }}>
+              {row2.map((item, i) => (
+                <ReviewShowcaseCard
+                  key={`r2-${item.id}-${i}`}
+                  item={item}
+                  className="w-[350px] shrink-0 mx-2.5"
+                />
+              ))}
+            </div>
+          </div>
+          <p className="mt-5 text-center text-[11px] font-medium text-muted-foreground">
+            Showing top verified reviews • Hover any card to pause
+          </p>
+        </div>
+      )}
 
       <style>{`
         @keyframes reviews-marquee-left {
