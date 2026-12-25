@@ -56,99 +56,6 @@ export const Route = createFileRoute("/reviews")({
   component: ReviewsPage,
 });
 
-const STATIC_TESTIMONIALS = [
-  {
-    name: "Aisha Sharma",
-    college: "VIT Vellore",
-    domain: "Full Stack Development",
-    rating: 5,
-    title: "Best internship experience!",
-    content: "Skyrovix gave me my first real project experience. The tasks were structured and practical — I built a complete web app and got a certificate recognised by my placement team.",
-    initials: "AS",
-    color: "bg-blue-500",
-  },
-  {
-    name: "Rahul Menon",
-    college: "Amrita University",
-    domain: "Data Science",
-    rating: 5,
-    title: "Great platform for beginners",
-    content: "I had zero industry experience before Skyrovix. The step-by-step tasks helped me understand real data pipelines. Now I have a project to show in interviews!",
-    initials: "RM",
-    color: "bg-purple-500",
-  },
-  {
-    name: "Priya Nair",
-    college: "Anna University",
-    domain: "UI/UX Design",
-    rating: 5,
-    title: "Certificate accepted by top companies",
-    content: "The MSME-registered certificate from Skyrovix added real credibility to my portfolio. I got shortlisted in 3 companies citing my Skyrovix project!",
-    initials: "PN",
-    color: "bg-pink-500",
-  },
-  {
-    name: "Karthik Raj",
-    college: "SRM Institute",
-    domain: "AI & Machine Learning",
-    rating: 4,
-    title: "Practical and industry-relevant",
-    content: "The AI/ML track was genuinely challenging. I worked on a real NLP classification task and learned things my college curriculum missed. Highly recommended.",
-    initials: "KR",
-    color: "bg-emerald-500",
-  },
-  {
-    name: "Sneha Patel",
-    college: "Gujarat Technological University",
-    domain: "Python Development",
-    rating: 5,
-    title: "Completed in 30 days, loved it",
-    content: "I loved the self-paced format. Completed the entire Python track in a month alongside my semester. The tasks were well-designed and the certificate arrived instantly.",
-    initials: "SP",
-    color: "bg-orange-500",
-  },
-  {
-    name: "Akash Verma",
-    college: "Delhi Technological University",
-    domain: "Cyber Security",
-    rating: 5,
-    title: "Gained real security skills",
-    content: "Skyrovix's Cyber Security track gave me hands-on exposure to ethical hacking concepts I couldn't find anywhere else at this price point. Worth every rupee.",
-    initials: "AV",
-    color: "bg-red-500",
-  },
-  {
-    name: "Divya Krishnan",
-    college: "PSG College of Technology",
-    domain: "Cloud Computing",
-    rating: 4,
-    title: "Good structure and support",
-    content: "The cloud track covered AWS fundamentals really well. Tasks were practical with clear instructions. Customer support was quick and helpful when I had queries.",
-    initials: "DK",
-    color: "bg-cyan-500",
-  },
-  {
-    name: "Rohan Singh",
-    college: "BITS Pilani",
-    domain: "Java Development",
-    rating: 5,
-    title: "Perfect for college students",
-    content: "Skyrovix fits perfectly into a student's schedule. I completed the Java internship while attending classes and now my resume has a real project instead of just college assignments.",
-    initials: "RS",
-    color: "bg-indigo-500",
-  },
-  {
-    name: "Meera Iyer",
-    college: "Madras Institute of Technology",
-    domain: "Full Stack Development",
-    rating: 5,
-    title: "Certificate helped me land a job",
-    content: "My interviewer specifically mentioned the Skyrovix project and certificate. It showed I had actual experience beyond classroom theory. Thank you Skyrovix team!",
-    initials: "MI",
-    color: "bg-teal-500",
-  },
-];
-
 const STATS = [
   { icon: Users, value: "1,077+", label: "Students Enrolled", color: "text-blue-600", bg: "bg-blue-50" },
   { icon: Star, value: "4.9/5", label: "Average Rating", color: "text-yellow-600", bg: "bg-yellow-50" },
@@ -464,7 +371,16 @@ function ReviewCard({
   content,
   initials,
   color,
-}: (typeof STATIC_TESTIMONIALS)[0]) {
+}: {
+  name: string;
+  college: string;
+  domain: string;
+  rating: number;
+  title: string;
+  content: string;
+  initials: string;
+  color: string;
+}) {
   return (
     <div
       className="flex flex-col gap-4 rounded-2xl border border-[#e5e7eb] dark:border-white/10 bg-white dark:bg-[#201d22] p-6 shadow-sm motion-card-hover cursor-default h-full"
@@ -647,25 +563,6 @@ function ReviewsPage() {
         </section>
       )}
 
-      {/* Static Featured Testimonials */}
-      <section className={`py-14 ${hasLiveReviews ? "bg-[#f8fafc]" : "bg-white"}`}>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <FadeUp>
-            <div className="mb-10 text-center">
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-                {hasLiveReviews ? "Featured Stories" : "Student Testimonials"}
-              </h2>
-              <p className="text-sm text-slate-500 mt-2">Experiences shared by students across India</p>
-            </div>
-          </FadeUp>
-          <div className="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {STATIC_TESTIMONIALS.map((testimonial) => (
-              <ReviewCard key={testimonial.name} {...testimonial} />
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* CTA Banner (Skyrovix Theme) */}
       <section className="py-14 sm:py-18 bg-[#faf8f2] dark:bg-[#141316] px-4">
         <div className="mx-auto max-w-5xl">
@@ -684,7 +581,7 @@ function ReviewsPage() {
                   Ready to Start Your <span className="brand-text">Internship?</span>
                 </h2>
                 <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base mb-8 max-w-xl mx-auto leading-relaxed">
-                  Get hands-on experience, earn a Govt. MSME registered certificate, and build the skills employers are looking for.
+                  Get hands-on experience, earn a QR-verified certificate, and build the skills employers are looking for.
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                   <motion.div

@@ -392,7 +392,7 @@ export function OfferLetterPreviewDialog({ app, open, onOpenChange }: Props) {
                       src={msme}
                       alt="MSME Logo"
                       className="h-9 sm:h-11 w-auto object-contain"
-                      title="MSME Registered: UDYAM-TN-17-0076606"
+                      title="Udyam registered MSME: UDYAM-TN-17-0076606"
                     />
                     <img
                       src={vinix}
@@ -406,7 +406,7 @@ export function OfferLetterPreviewDialog({ app, open, onOpenChange }: Props) {
                       This is an officially electronically generated document.
                     </p>
                     <p className="text-xs sm:text-[13px] font-bold text-[#181619]/85 mt-1">
-                      Skyrovix <span className="text-[#f95c4b]">•</span> UDYAM-TN-17-0076606 <span className="text-[#f95c4b]">•</span> www.skyrovix.in
+                      Udyam registered MSME: UDYAM-TN-17-0076606 <span className="text-[#f95c4b]">•</span> www.skyrovix.in
                     </p>
                   </div>
 
@@ -415,12 +415,6 @@ export function OfferLetterPreviewDialog({ app, open, onOpenChange }: Props) {
                       src={yrTech}
                       alt="YR Nova Tech"
                       className="h-8 sm:h-9 w-auto object-contain"
-                    />
-                    <img
-                      src={msmeLogo2}
-                      alt="Ministry of MSME, Govt. of India"
-                      className="h-10 sm:h-12 w-auto object-contain"
-                      title="Ministry of MSME, Govt. of India"
                     />
                   </div>
                 </div>

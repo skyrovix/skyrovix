@@ -23,7 +23,7 @@ interface VerificationViewProps {
   canonicalPath?: string;
 }
 
-export function VerificationView({ initialId = "", canonicalPath = "/verify-certificate" }: VerificationViewProps) {
+export function VerificationView({ initialId = "", canonicalPath = "/verify" }: VerificationViewProps) {
   const [id, setId] = useState(initialId);
   const [result, setResult] = useState<VerificationState>({ state: "idle" });
   const hasAutoVerified = useRef(false);
@@ -253,7 +253,7 @@ export function VerificationView({ initialId = "", canonicalPath = "/verify-cert
                 {/* Footer trust badge */}
                 <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#faf8f2] dark:bg-card/60 border border-border/40 px-4 py-3 text-xs text-muted-foreground">
                   <Award className="size-4 text-[#f95c4b] dark:text-[#ee9590]" />
-                  <span>Digitally verified by Skyrovix — MSME-registered IT company (UDYAM-TN-17-0076606)</span>
+                  <span>Digitally verified by Skyrovix — Udyam registered MSME: UDYAM-TN-17-0076606</span>
                 </div>
               </div>
             </FadeUp>
@@ -305,7 +305,7 @@ export function VerificationView({ initialId = "", canonicalPath = "/verify-cert
                 {/* Footer trust badge */}
                 <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#faf8f2] dark:bg-card/60 border border-border/40 px-4 py-3 text-xs text-muted-foreground">
                   <Award className="size-4 text-[#f95c4b] dark:text-[#ee9590]" />
-                  <span>Digitally verified by Skyrovix — MSME-registered IT company (UDYAM-TN-17-0076606)</span>
+                  <span>Digitally verified by Skyrovix — Udyam registered MSME: UDYAM-TN-17-0076606</span>
                 </div>
               </div>
             </FadeUp>
@@ -403,7 +403,7 @@ export function VerificationView({ initialId = "", canonicalPath = "/verify-cert
                 {/* Footer trust badge */}
                 <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#faf8f2] dark:bg-card/60 border border-border/40 px-4 py-3 text-xs text-muted-foreground">
                   <Award className="size-4 text-[#f95c4b] dark:text-[#ee9590]" />
-                  <span>Digitally verified by SKYROVIX — MSME-registered IT company (UDYAM-TN-17-0076606)</span>
+                  <span>Digitally verified by SKYROVIX — Udyam registered MSME: UDYAM-TN-17-0076606</span>
                 </div>
               </div>
             </FadeUp>
@@ -493,7 +493,7 @@ export function VerificationView({ initialId = "", canonicalPath = "/verify-cert
                 {/* Footer trust badge */}
                 <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#faf8f2] dark:bg-card/60 border border-border/40 px-4 py-3 text-xs text-muted-foreground">
                   <Award className="size-4 text-[#f95c4b] dark:text-[#ee9590]" />
-                  <span>Digitally verified by Skyrovix IT Solutions — Registered under Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)</span>
+                  <span>Digitally verified by Skyrovix IT Solutions — Udyam registered MSME: UDYAM-TN-17-0076606</span>
                 </div>
               </div>
             </FadeUp>

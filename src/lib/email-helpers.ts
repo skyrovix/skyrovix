@@ -199,7 +199,7 @@ export function getOfferLetterEmailHtml(params: {
           <tr>
             <td style="background-color: #181619; padding: 22px 32px; text-align: center;">
               <p style="margin: 0 0 6px 0; color: #ee9590; font-size: 11px; font-weight: 600;">
-                Registered under MSME, Government of India (UDYAM-TN-17-0076606)
+                Udyam registered MSME: UDYAM-TN-17-0076606
               </p>
               <p style="margin: 0; color: #94a3b8; font-size: 11px; line-height: 1.5;">
                 This is an official automated notification regarding your internship enrollment with Skyrovix. If you need assistance, please contact <a href="mailto:skyrovix@gmail.com" style="color: #ffd8c8; text-decoration: underline;">skyrovix@gmail.com</a>.<br>
@@ -364,7 +364,7 @@ export function getCertificateEmailHtml(params: {
           <tr>
             <td style="background-color: #181619; padding: 22px 32px; text-align: center;">
               <p style="margin: 0 0 6px 0; color: #ee9590; font-size: 11px; font-weight: 600;">
-                Registered under MSME, Government of India
+                Udyam registered MSME: UDYAM-TN-17-0076606
               </p>
               <p style="margin: 0; color: #9ca3af; font-size: 11px;">
                 © ${new Date().getFullYear()} Skyrovix. All rights reserved. · <a href="https://www.skyrovix.in" style="color: #ffd8c8; text-decoration: none;">www.skyrovix.in</a>
@@ -688,7 +688,7 @@ export function getOfferCouponEmailHtml(params: {
                 Founder & CEO, Skyrovix
               </p>
               <p style="margin: 0 0 12px 0; color: #94a3b8; font-size: 11px;">
-                Registered under MSME, Govt. of India (UDYAM-TN-17-0076606)
+                Udyam registered MSME: UDYAM-TN-17-0076606
               </p>
               <p style="margin: 0; color: #94a3b8; font-size: 11px;">
                 Need assistance? Reach us at <a href="mailto:support@skyrovix.in" style="color: #7c3aed; text-decoration: none;">support@skyrovix.in</a> or visit <a href="https://www.skyrovix.in" style="color: #7c3aed; text-decoration: none;">www.skyrovix.in</a>
@@ -880,7 +880,7 @@ export function getAccountJoinOfferEmailHtml(params: {
 
           <tr>
             <td style="padding: 18px 28px; background-color: #faf8f2; border-top: 1px solid #e5e7eb; font-size: 11.5px; color: #64748b; text-align: center;">
-              Issued by Skyrovix (Ministry of MSME, Govt. of India — UDYAM-TN-17-0076606)<br/>
+              Issued by Skyrovix (Udyam registered MSME: UDYAM-TN-17-0076606)<br/>
               www.skyrovix.in • Offer code is valid once per account before your first internship completion.
             </td>
           </tr>

@@ -935,7 +935,7 @@ export function StudentKitDashboardView({
           </div>
           <div>
             <p className="text-xs font-extrabold text-[#181619] dark:text-white">
-              Govt MSME Registered
+              Udyam registered MSME: UDYAM-TN-17-0076606
             </p>
             <p className="text-[11px] text-muted-foreground font-medium">
               Official Skyrovix Educational Asset

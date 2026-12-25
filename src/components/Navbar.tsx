@@ -44,7 +44,7 @@ const NAV = [
   { to: "/about", label: "About", icon: Info },
   { to: "/reviews", label: "Reviews", icon: MessageSquare },
   { to: "/contact", label: "Contact", icon: Mail },
-  { to: "/verify-certificate", label: "Verify", icon: BadgeCheck },
+  { to: "/verify", label: "Verify", icon: BadgeCheck },
 ] as const;
 
 const NAV_BADGES: Record<string, { text: string; variant: "coral" | "emerald" }> = {
@@ -734,7 +734,7 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                 </Link>
               )}
               <div className="flex items-center justify-center gap-2 text-[11px] font-medium text-slate-400">
-                <span>MSME Registered</span>
+                <span>Udyam Registered MSME</span>
                 <span>•</span>
                 <span>Verified Certificates</span>
                 <span>•</span>

@@ -723,10 +723,10 @@ export function CertificateDoc({ fullName, internId, domain, certId, issuedAt, v
               <View style={{ flex: 1, alignItems: "center" }}>
                 <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
                 <Text style={{ fontSize: 7.5, fontFamily: "Helvetica-Bold", color: "#334155", letterSpacing: 1.1, marginTop: 2 }}>
-                  Skill Development & Future Tech Innovations • MSME Certified
+                  Skill Development & Future Tech Innovations
                 </Text>
                 <Text style={{ fontSize: 7, fontFamily: "Helvetica-Bold", color: "#f95c4b", letterSpacing: 0.6, marginTop: 1.5 }}>
-                  Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
+                  Udyam registered MSME: UDYAM-TN-17-0076606
                 </Text>
               </View>
               <View style={{ width: 155, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
@@ -845,10 +845,10 @@ export function CertificateDoc({ fullName, internId, domain, certId, issuedAt, v
             {/* Bottom Security Footer */}
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 6, paddingTop: 5, borderTopWidth: 0.75, borderTopColor: "#e2e8f0" }}>
               <Text style={{ fontSize: 6.8, color: "#64748b" }}>
-                A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam Registered – Ministry of MSME, Govt. of India).
+                A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam registered MSME: UDYAM-TN-17-0076606).
               </Text>
               <Text style={{ fontSize: 6.8, color: "#64748b" }}>
-                Official verification portal: <Text style={{ fontFamily: "Helvetica-Bold", color: "#f95c4b" }}>https://skyrovix.in/verify-certificate</Text>
+                Official verification portal: <Text style={{ fontFamily: "Helvetica-Bold", color: "#f95c4b" }}>https://skyrovix.in/verify</Text>
               </Text>
             </View>
 
@@ -1002,7 +1002,7 @@ export function CourseCertificateDoc({ fullName, courseName, score, total, certI
                 <Image src={qrCodeDataUri} style={{ width: 44, height: 44 }} />
                 <View>
                   <Text style={{ fontSize: 8, fontWeight: 700, color: "#f95c4b" }}>Digitally Verified Credential</Text>
-                  <Text style={{ fontSize: 6.8, color: "#64748b" }}>Scan QR or verify at skyrovix.in/verify-certificate</Text>
+                  <Text style={{ fontSize: 6.8, color: "#64748b" }}>Scan QR or verify at skyrovix.in/verify</Text>
                 </View>
               </View>
             )}
@@ -1034,7 +1034,7 @@ export function CourseCertificateDoc({ fullName, courseName, score, total, certI
               </View>
               <View style={{ flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                 <Text>Issued: <Text style={{ color: "#181619", fontWeight: 700 }}>{formattedDate}</Text></Text>
-                <Text>Verify at: <Text style={{ color: "#f95c4b", fontWeight: 700 }}>www.skyrovix.in/verify-certificate</Text></Text>
+                <Text>Verify at: <Text style={{ color: "#f95c4b", fontWeight: 700 }}>skyrovix.in/verify</Text></Text>
               </View>
             </View>
 

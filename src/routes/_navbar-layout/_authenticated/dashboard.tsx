@@ -3521,7 +3521,7 @@ function HeroSection({
                     domain: domain?.name ?? app.domain,
                     certId: cert.certificate_id,
                     issuedAt: cert.issued_at,
-                    verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
+                    verifyUrl: `${getPublicSiteUrl()}/verify`,
                   }) : undefined}
                   disabled={!cert}
                   className={`flex flex-col items-center justify-center p-2 rounded-2xl ${cert ? "bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-90 border-emerald-400/30 cursor-pointer shadow-sm hover:shadow-emerald-500/20" : "bg-white/[0.03] border-white/5 opacity-40 cursor-not-allowed"} border transition-all text-center group`}
@@ -3572,7 +3572,7 @@ function HeroSection({
                     domain: domain?.name ?? app.domain,
                     certId: cert.certificate_id,
                     issuedAt: cert.issued_at,
-                    verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
+                    verifyUrl: `${getPublicSiteUrl()}/verify`,
                   })}>
                   <Award className="size-4 text-emerald-100" /> Download Certificate
                 </Button>
@@ -4091,12 +4091,12 @@ function UnlockedCertificateCard({
                 domain: domain?.name ?? app?.domain ?? "",
                 certId: certId,
                 issuedAt: cert.issued_at,
-                verifyUrl: `${getPublicSiteUrl()}/verify-certificate`,
+                verifyUrl: `${getPublicSiteUrl()}/verify`,
               })}>
               <Download className="size-4" /> Download PDF
             </Button>
             <Button asChild size="sm" variant="outline" className="rounded-2xl border-border/60 h-10 px-6 font-semibold gap-1.5 bg-white/40 cursor-pointer">
-              <Link to="/verify-certificate"><ExternalLink className="size-4" /> Verify Certificate</Link>
+              <Link to="/verify"><ExternalLink className="size-4" /> Verify Certificate</Link>
             </Button>
           </div>
         </div>
@@ -4172,7 +4172,7 @@ function UnlockedCertificateCard({
                   variant="outline"
                   className="rounded-2xl border-border/60 h-10 px-6 font-semibold gap-1.5 bg-white/40 cursor-pointer"
                 >
-                  <Link to="/verify-certificate">
+                  <Link to="/verify">
                     <ExternalLink className="size-4" /> Verify Document
                   </Link>
                 </Button>
@@ -4568,13 +4568,13 @@ function CertificateSection({ cert, app, compact }: any) {
               domain: domain?.name ?? app.domain,
               certId: cert.certificate_id,
               issuedAt: cert.issued_at,
-              verifyUrl: `${getPublicSiteUrl()}/verify-certificate`
+              verifyUrl: `${getPublicSiteUrl()}/verify`
             })}>
             <Download className="mr-1.5 size-4" /> Download PDF
           </Button>
         )}
         <Button asChild size="sm" variant="outline" className="w-full rounded-xl border-border/60 h-9 bg-white">
-          <Link to="/verify-certificate"><ExternalLink className="mr-1.5 size-4" /> Verify Certificate</Link>
+          <Link to="/verify"><ExternalLink className="mr-1.5 size-4" /> Verify Certificate</Link>
         </Button>
       </div>
     </>
@@ -4757,7 +4757,7 @@ function WelcomeDashboard({ user, onCreated }: { user: any; onCreated: () => voi
           <p className="mt-4 font-bold text-foreground">Internship Streams</p>
           <p className="text-xs text-muted-foreground mt-1">Pick an internship domain to specialise in.</p>
         </Link>
-        <Link to="/verify-certificate" className="group rounded-3xl border border-border/45 bg-white/60 p-5 backdrop-blur transition-all duration-300 hover:shadow-lg hover:-translate-y-1 dark:bg-slate-900/60">
+        <Link to="/verify" className="group rounded-3xl border border-border/45 bg-white/60 p-5 backdrop-blur transition-all duration-300 hover:shadow-lg hover:-translate-y-1 dark:bg-slate-900/60">
           <div className="grid size-11 place-items-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"><Shield className="size-5" /></div>
           <p className="mt-4 font-bold text-foreground">Verify Certificate</p>
           <p className="text-xs text-muted-foreground mt-1">Check any Skyrovix certificate ID.</p>

@@ -364,7 +364,7 @@ function TermsPage() {
                   <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                     Premium Track <Crown className="size-4 text-amber-500" />
                   </h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Advanced full-stack capstone track with priority 1-on-1 mentorship</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Advanced full-stack capstone track with priority mentor feedback on submissions</p>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
@@ -396,7 +396,7 @@ function TermsPage() {
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="size-3.5 text-amber-500 shrink-0 mt-0.5" />
-                    <span><strong>VIP Mentorship:</strong> Priority queue, 1-on-1 guidance &amp; architecture review.</span>
+                    <span><strong>Priority Feedback:</strong> Priority queue, mentor feedback on submissions &amp; architecture review.</span>
                   </li>
                 </ul>
               </div>
@@ -461,7 +461,7 @@ function TermsPage() {
                     <CheckCircle2 className="size-3.5 text-emerald-500" /> What the Fee Covers
                   </h4>
                   <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
-                    <li>Government MSME Registered credential verification.</li>
+                    <li>Udyam registered MSME (UDYAM-TN-17-0076606) credential verification.</li>
                     <li>Cryptographically signed Certificate of Completion with unique Certificate ID (e.g. <code>SK-CERT-XXXXX</code>).</li>
                     <li>Permanent live QR code verification hosted on <code>skyrovix.in/verify</code>.</li>
                     <li>Official Letter of Recommendation (LOR) &amp; Performance Evaluation Report signed by Founders.</li>
@@ -477,7 +477,7 @@ function TermsPage() {
                     <li>The fee is <strong>never charged upfront</strong> during registration.</li>
                     <li>Payment is unlocked only after 100% of project tasks are submitted, evaluated, and approved by mentors.</li>
                     <li>Students who do not wish to claim a verified certificate are under no obligation to pay.</li>
-                    <li>Standard certificate fee is nominally fixed at <strong>₹100</strong> (inclusive of verification, cloud hosting, and MSME compliance), which can be waived to <strong>₹0 (100% Free)</strong> with valid scholarship coupons.</li>
+                    <li>Standard certificate fee is nominally fixed at <strong>₹100</strong> (inclusive of verification and cloud hosting), which can be waived to <strong>₹0 (100% Free)</strong> with valid scholarship coupons.</li>
                   </ul>
                 </div>
               </div>
@@ -538,13 +538,13 @@ function TermsPage() {
 
               <ul className="text-xs sm:text-sm space-y-2 list-disc pl-5">
                 <li>
-                  <strong>All-Inclusive Fixed Fee:</strong> The ₹200 fee covers the entire program from start to finish, including curriculum, priority reviews, verified MSME certificate, LOR, and digital credentials with <strong>no separate certificate fee at the end</strong>.
+                  <strong>All-Inclusive Fixed Fee:</strong> The ₹200 fee covers the entire program from start to finish, including curriculum, priority reviews, verified certificate, LOR, and digital credentials with <strong>no separate certificate fee at the end</strong>.
                 </li>
                 <li>
                   <strong>Advanced Capstone Track:</strong> Unlocks comprehensive sequential tracks featuring <strong>15 projects (3-Month track)</strong> or <strong>20 projects (6-Month track)</strong> with architecture reviews and production deployment standards.
                 </li>
                 <li>
-                  <strong>Priority Mentor Guidance &amp; Speed Reviews:</strong> Premium students receive expedited task reviews, priority 1-on-1 code feedback, and dedicated interview preparation resources.
+                  <strong>Priority Mentor Guidance &amp; Speed Reviews:</strong> Premium students receive expedited task reviews, priority mentor feedback on submissions, and dedicated interview preparation resources.
                 </li>
                 <li>
                   <strong>Exclusive Offer Coupons:</strong> Students can apply Premium-specific discount coupons during payment, such as <code>PREM50</code> (Flat ₹50 OFF &rarr; ₹150 payable), <code>PREM25</code> (Flat ₹25 OFF &rarr; ₹175 payable), or <code>PREMFREE</code> (100% Free Waiver &rarr; ₹0 payable).
@@ -571,7 +571,7 @@ function TermsPage() {
                   <strong>Manual UPI Verification:</strong> Students opting for direct UPI QR payment must enter their authentic bank UTR / Reference ID for manual admin verification within 12–24 hours.
                 </li>
                 <li>
-                  <strong>Non-Refundable Policy Upon Generation:</strong> Because official certificates, LORs, and verification QR codes are cryptographically generated, registered under Ministry of MSME guidelines, and permanently indexed in the public registry for employer verification, certificate fees are <strong>strictly non-refundable</strong> once generated.
+                  <strong>Non-Refundable Policy Upon Generation:</strong> Because official certificates, LORs, and verification QR codes are cryptographically generated and permanently indexed in the public registry for employer verification, certificate fees are <strong>strictly non-refundable</strong> once generated.
                 </li>
                 <li>
                   <strong>Duplicate Payment Guarantee:</strong> In the rare event that a bank network delay causes an accidental duplicate charge for the same student ID, <strong>100% of the duplicate amount is refunded immediately</strong> upon UTR submission to <a href="mailto:skyrovix@gmail.com" className="text-blue-600 font-semibold hover:underline">skyrovix@gmail.com</a>.

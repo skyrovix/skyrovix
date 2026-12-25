@@ -4,7 +4,7 @@ export const SITE_URL = "https://skyrovix.in";
 export const SITE_NAME = "Skyrovix";
 export const SITE_TITLE = "Skyrovix | Virtual Internship with Certificate & Real Projects";
 export const SITE_DESCRIPTION =
-  "Skyrovix (skyrovix.in) is an MSME-registered virtual internship platform founded by Hariharan S and co-founded by Maheshwaran S, offering hands-on projects, instant offer letters, digital ID cards, mentor support, and QR-verified certificates in Full Stack, AI, Python, Data Science, Cyber Security, Cloud, UI/UX, and 25+ domains.";
+  "Skyrovix (skyrovix.in) is an Udyam registered MSME (UDYAM-TN-17-0076606) virtual internship platform founded by Hariharan S and co-founded by Maheshwaran S, offering hands-on projects, instant offer letters, digital ID cards, mentor feedback on submissions, and QR-verified certificates in Full Stack, AI, Python, Data Science, Cyber Security, Cloud, UI/UX, and 25+ domains.";
 
 // ─── Primary Keywords ───────────────────────────────────────────────────────
 export const PRIMARY_KEYWORDS = [
@@ -117,9 +117,9 @@ export const ROUTE_SEO: Record<
     keywords: PRIMARY_KEYWORDS,
   },
   "/about": {
-    title: "About Skyrovix — MSME-Registered Virtual Internship Platform India",
+    title: "About Skyrovix — Virtual Internship & Skill Platform India",
     description:
-      "Skyrovix is an MSME-registered virtual internship and training platform helping college students, engineering students, CSE/IT students, and job seekers gain real-world skills through project-based internships.",
+      "Skyrovix (Udyam registered MSME: UDYAM-TN-17-0076606) is a virtual internship and training platform helping college students, engineering students, CSE/IT students, and job seekers gain real-world skills through project-based internships.",
     keywords: [
       "about skyrovix",
       "skyrovix internship platform",
@@ -190,7 +190,7 @@ export const ROUTE_SEO: Record<
       "Skyrovix refund and cancellation policy. Learn about course refund eligibility, cancellation periods, internship fee refund rules, and refund processing timelines.",
     keywords: ["skyrovix refund policy", "cancellation policy", "course refund", "internship refund", "refund timeline"],
   },
-  "/verify-certificate": {
+  "/verify": {
     title: "Verify Skyrovix Certificate — Instant Online Certificate Verification",
     description:
       "Verify the authenticity of a Skyrovix internship certificate online. Enter your certificate ID or intern ID to confirm authenticity instantly. QR-verified certificates for all domains.",
@@ -352,12 +352,12 @@ export const FAQ_DATA = [
   {
     question: "What is Skyrovix?",
     answer:
-      "Skyrovix (skyrovix.in) is an MSME-registered (UDYAM-TN-17-0076606) virtual internship and practical skill development platform based in Tamil Nadu, India. It provides task-based remote internships in 25+ technical streams with instant offer letters, digital student ID cards, and QR-verifiable certificates.",
+      "Skyrovix (skyrovix.in) is an Udyam registered MSME (UDYAM-TN-17-0076606) virtual internship and practical skill development platform based in Tamil Nadu, India. It provides task-based remote internships in 25+ technical streams with instant offer letters, digital student ID cards, and QR-verifiable certificates.",
   },
   {
-    question: "Is Skyrovix recognized by the Government of India as an MSME?",
+    question: "Is Skyrovix an Udyam registered MSME?",
     answer:
-      "Yes. Skyrovix is an officially registered enterprise under the Ministry of Micro, Small and Medium Enterprises (MSME), Government of India, with Udyam Registration Number UDYAM-TN-17-0076606.",
+      "Udyam registered MSME: UDYAM-TN-17-0076606.",
   },
   {
     question: "How do I apply for an internship at Skyrovix?",

@@ -38,11 +38,6 @@ import { EMAIL_ASSETS } from "@/lib/email-assets";
 import { COMPANY } from "@/lib/constants";
 import { QRCodeSVG } from "qrcode.react";
 
-const collegeLogoModules = import.meta.glob<string>(
-  "../../assets/college-logo-verified/*.png",
-  { eager: true, import: "default" }
-);
-
 const COLLEGE_DISPLAY_NAMES: Record<string, string> = {
   "aditya-univ": "Aditya University",
   "aktu": "AKTU Lucknow",
@@ -117,21 +112,9 @@ const COLLEGE_DISPLAY_NAMES: Record<string, string> = {
   "vtu": "VTU Belagavi",
 };
 
-const STUDENT_CAMPUS_LOGOS = Object.entries(collegeLogoModules)
-  .map(([filePath, src], idx) => {
-    const slug = filePath.split("/").pop()?.replace(/\.[^.]+$/, "") || `college-${idx}`;
-    const name = COLLEGE_DISPLAY_NAMES[slug] || slug.replace(/-/g, " ");
-    return {
-      id: slug,
-      src,
-      name,
-    };
-  })
-  .sort((a, b) => a.name.localeCompare(b.name));
-
-const STUDENT_CAMPUS_SPLIT = Math.ceil(STUDENT_CAMPUS_LOGOS.length / 2);
-const STUDENT_CAMPUS_ROW_1 = STUDENT_CAMPUS_LOGOS.slice(0, STUDENT_CAMPUS_SPLIT);
-const STUDENT_CAMPUS_ROW_2 = STUDENT_CAMPUS_LOGOS.slice(STUDENT_CAMPUS_SPLIT);
+const STUDENT_CAMPUS_NAMES = Object.values(COLLEGE_DISPLAY_NAMES).sort((a, b) =>
+  a.localeCompare(b)
+);
 
 const FounderProfileView = lazy(() =>
   import("@/components/FounderProfileView").then((m) => ({ default: m.FounderProfileView }))
@@ -155,7 +138,7 @@ const IMPACT_STAGES: Record<
     description: string;
     highlights: string[];
     ctaLabel: string;
-    ctaTo: "/internship" | "/projects" | "/verify-certificate";
+    ctaTo: "/internship" | "/projects" | "/verify";
   }
 > = {
   learn: {
@@ -187,9 +170,9 @@ const IMPACT_STAGES: Record<
     headline: "Graduate with Dual Verified Credentials",
     description:
       "Unlock QR-verifiable Completion & Skill Achievement Certificates, LORs, and Earn & Learn rewards built for recruiters.",
-    highlights: ["QR Verified Credentials", "MSME Registered", "Earn & Learn Rewards"],
+    highlights: ["QR Verified Credentials", "Udyam Registered MSME", "Earn & Learn Rewards"],
     ctaLabel: "Verify a Credential",
-    ctaTo: "/verify-certificate",
+    ctaTo: "/verify",
   },
 };
 
@@ -208,7 +191,7 @@ export const Route = createFileRoute("/_navbar-layout/")({
       return {
         meta: [
           { title: "Hariharan S & Maheshwaran S | Founder & Co-Founder of Skyrovix | Leadership Profile" },
-          { name: "description", content: "Hariharan S (Founder & CEO) and Maheshwaran S (Co-Founder & Lead Architect) of Skyrovix (skyrovix.in), leading virtual skill development, MSME-registered internships, and code-sandbox learning ecosystems." },
+          { name: "description", content: "Hariharan S (Founder & CEO) and Maheshwaran S (Co-Founder & Lead Architect) of Skyrovix (skyrovix.in), leading virtual skill development, Udyam registered MSME (UDYAM-TN-17-0076606) internships, and code-sandbox learning ecosystems." },
           { name: "keywords", content: "Hariharan S, Maheshwaran S, Skyrovix Founder, Skyrovix Co-Founder, Hariharan Skyrovix, Maheshwaran Skyrovix, Hariharan S CEO, virtual internship founder, India skill development leadership, Skyrovix CEO profile" },
           { name: "robots", content: "index, follow" },
           { property: "og:type", content: "profile" },
@@ -236,13 +219,13 @@ export const Route = createFileRoute("/_navbar-layout/")({
       ],
       meta: [
         { title: "Skyrovix | Virtual Internship with Certificate & Real Projects (skyrovix.in)" },
-        { name: "description", content: "Skyrovix (skyrovix.in) is an MSME-registered virtual internship platform founded by Hariharan S and co-founded by Maheshwaran S, offering hands-on projects, instant offer letters, digital ID cards, and QR-verified certificates in Full Stack, AI, Python, Data Science, Cyber Security, Cloud, UI/UX, and 25+ domains." },
+        { name: "description", content: "Skyrovix (skyrovix.in) is an Udyam registered MSME (UDYAM-TN-17-0076606) virtual internship platform founded by Hariharan S and co-founded by Maheshwaran S, offering hands-on projects, instant offer letters, digital ID cards, and QR-verified certificates in Full Stack, AI, Python, Data Science, Cyber Security, Cloud, UI/UX, and 25+ domains." },
         { name: "keywords", content: "Skyrovix, skyrovix.in, Hariharan S, Maheshwaran S, Skyrovix Founder, Skyrovix Co-Founder, Skyrovix Internship, Skyrovix Virtual Internship, Skyrovix IT Solutions Internship, online internship India, virtual internship with certificate, remote internship for students, project based internship, full stack development internship, Python internship, Java internship, AI internship, machine learning internship, data science internship, cyber security internship, cloud computing internship, React internship, MERN stack internship, UI UX internship, graphic design internship, internship with offer letter, internship with certificate, internship with real projects, internship for college students, engineering internship, computer science internship, free internship, work from home internship, summer internship 2026, internship program India, best virtual internship for engineering students, online internship with certificate and offer letter, internship with QR verified certificate, internship for CSE students, internship for IT students, web development internship India" },
         { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" },
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "Skyrovix" },
         { property: "og:title", content: "Skyrovix: Virtual Internship with Certificate & Real Projects | skyrovix.in" },
-        { property: "og:description", content: "Skyrovix (skyrovix.in) is an MSME-registered virtual internship platform with hands-on projects, offer letters, and certificates in Full Stack, AI, Python, Data Science, Cyber Security, Cloud, UI/UX & more." },
+        { property: "og:description", content: "Skyrovix (skyrovix.in) is an Udyam registered MSME (UDYAM-TN-17-0076606) virtual internship platform with hands-on projects, offer letters, and certificates in Full Stack, AI, Python, Data Science, Cyber Security, Cloud, UI/UX & more." },
         { property: "og:url", content: "https://skyrovix.in/" },
         { property: "og:image", content: "https://skyrovix.in/og-default.png" },
         { property: "og:image:width", content: "1200" },
@@ -381,6 +364,8 @@ function Landing() {
     refetchOnWindowFocus: true,
   });
 
+  const { data: liveReviews = [] } = useRecentReviews(24);
+
   const { data: pricing } = useQuery<PublicPricingInfo>({
     queryKey: ["public-pricing"],
     queryFn: () => getPublicPricing(),
@@ -517,7 +502,7 @@ function Landing() {
           {/* Sub-headline description */}
           <HeroEntrance delay={0.14} duration={0.6}>
             <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed text-left font-medium">
-              Skyrovix empowers students and aspiring engineers with hands-on capstone projects, 1-on-1 mentor guidance, and verified MSME credentials that accelerate your tech career.
+              Skyrovix empowers students and aspiring engineers with hands-on capstone projects, mentor feedback on submissions, and QR-verified credentials that accelerate your tech career.
             </p>
           </HeroEntrance>
 
@@ -526,8 +511,8 @@ function Landing() {
             <div className="mt-3 grid grid-cols-2 gap-2 w-full">
               {[
                 { label: "Real-world Projects", icon: Code2, desc: "GitHub Tasks", color: "text-[#f95c4b]" },
-                { label: "Mentor Guidance", icon: Users, desc: "1-on-1 Review", color: "text-[#f95c4b] dark:text-[#ee9590]" },
-                { label: "Certificate & LOR", icon: FileText, desc: "MSME Verified", color: "text-emerald-600 dark:text-emerald-400" },
+                { label: "Mentor Feedback", icon: Users, desc: "On Submissions", color: "text-[#f95c4b] dark:text-[#ee9590]" },
+                { label: "Certificate & LOR", icon: FileText, desc: "QR Verified", color: "text-emerald-600 dark:text-emerald-400" },
                 { label: "100% Remote", icon: Globe, desc: "Self Paced", color: "text-[#f95c4b]" },
               ].map((item, idx) => (
                 <div
@@ -594,7 +579,7 @@ function Landing() {
               </div>
 
               <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
-                <CheckCircle2 className="size-3" /> Govt MSME Registered
+                <CheckCircle2 className="size-3" /> Udyam Registered MSME
               </span>
             </div>
           </HeroEntrance>
@@ -680,7 +665,7 @@ function Landing() {
                 {/* Sub-headline description */}
                 <HeroEntrance delay={0.14} duration={0.65}>
                   <p className="mt-2.5 sm:mt-3 max-w-xl text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed text-left font-medium break-words">
-                    Skyrovix empowers students and aspiring engineers with hands-on capstone projects, 1-on-1 mentor guidance, and verified MSME credentials that accelerate your tech career.
+                    Skyrovix empowers students and aspiring engineers with hands-on capstone projects, mentor feedback on submissions, and QR-verified credentials that accelerate your tech career.
                   </p>
                 </HeroEntrance>
 
@@ -689,8 +674,8 @@ function Landing() {
                   <div className="mt-3 sm:mt-3.5 grid grid-cols-2 gap-1.5 sm:gap-2 max-w-lg w-full min-w-0">
                     {[
                       { label: "Real-world Projects", icon: Code2, desc: "GitHub Tasks", color: "text-[#f95c4b]", bg: "bg-white/90 dark:bg-[#201d22]/90 border-border/60 hover:border-[#f95c4b]/40" },
-                      { label: "Mentor Guidance", icon: Users, desc: "1-on-1 Review", color: "text-[#403b42] dark:text-[#ee9590]", bg: "bg-white/90 dark:bg-[#201d22]/90 border-border/60 hover:border-[#f95c4b]/40" },
-                      { label: "Certificate & LOR", icon: FileText, desc: "MSME Verified", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-white/90 dark:bg-[#201d22]/90 border-border/60 hover:border-[#f95c4b]/40" },
+                      { label: "Mentor Feedback", icon: Users, desc: "On Submissions", color: "text-[#403b42] dark:text-[#ee9590]", bg: "bg-white/90 dark:bg-[#201d22]/90 border-border/60 hover:border-[#f95c4b]/40" },
+                      { label: "Certificate & LOR", icon: FileText, desc: "QR Verified", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-white/90 dark:bg-[#201d22]/90 border-border/60 hover:border-[#f95c4b]/40" },
                       { label: "100% Remote", icon: Globe, desc: "Self Paced", color: "text-[#f95c4b]", bg: "bg-white/90 dark:bg-[#201d22]/90 border-border/60 hover:border-[#f95c4b]/40" },
                     ].map((item, idx) => (
                       <div
@@ -765,7 +750,7 @@ function Landing() {
 
                     <span className="hidden sm:inline text-muted-foreground/30">•</span>
                     <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
-                      <CheckCircle2 className="size-3.5" /> Govt MSME Registered
+                      <CheckCircle2 className="size-3.5" /> Udyam Registered MSME
                     </span>
                   </div>
                 </HeroEntrance>
@@ -1096,102 +1081,41 @@ function Landing() {
         </section>
       </Reveal>
 
-      {/* ─── STUDENT CAMPUSES MARQUEE (Right-to-Left, Community Representation Only) ─── */}
-      {STUDENT_CAMPUS_LOGOS.length > 0 && (
-        <section className="py-12 sm:py-16 border-b border-[#e5e7eb]/70 dark:border-white/10 bg-[#faf8f2]/70 dark:bg-[#181619]/60 overflow-hidden relative z-10">
-          <div className="mx-auto max-w-6xl px-4 text-center mb-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-[#f95c4b]/10 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#f95c4b] dark:text-[#ee9590] mb-3">
-              <GraduationCap className="size-3.5 text-[#f95c4b]" />
-              <span>STUDENT COMMUNITY • 70+ CAMPUSES ACROSS INDIA</span>
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181619] dark:text-white">
-              Students From{" "}
-              <span className="text-[#f95c4b]">Campuses Across India</span>
-            </h2>
-            <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-              Learners from engineering, arts, and science institutions across India independently enroll in Skyrovix to gain hands-on internship and project experience.
-            </p>
+      {/* ─── STUDENT CAMPUSES PLAIN-TEXT LIST (No Affiliation Claim) ─── */}
+      <section className="py-12 sm:py-16 border-b border-[#e5e7eb]/70 dark:border-white/10 bg-[#faf8f2]/70 dark:bg-[#181619]/60 overflow-hidden relative z-10">
+        <div className="mx-auto max-w-6xl px-4 text-center mb-8">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#f95c4b]/25 bg-[#f95c4b]/10 px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#f95c4b] dark:text-[#ee9590] mb-3">
+            <GraduationCap className="size-3.5 text-[#f95c4b]" />
+            <span>STUDENT COMMUNITY • INDIA</span>
           </div>
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#181619] dark:text-white">
+            Students From{" "}
+            <span className="text-[#f95c4b]">Campuses Across India</span>
+          </h2>
+          <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+            Learners from engineering, arts, and science institutions across India independently enroll in Skyrovix to gain hands-on internship and project experience.
+          </p>
+        </div>
 
-          <div className="space-y-4">
-            {/* Row 1: Right-to-Left */}
-            <div className="college-marquee-container py-1">
-              <div
-                className="college-marquee-track items-center gap-4 sm:gap-5 px-3"
-                style={{ animationDuration: "62s" }}
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+            {STUDENT_CAMPUS_NAMES.map((name) => (
+              <span
+                key={name}
+                className="px-3 py-1.5 rounded-full bg-white dark:bg-[#201d22] border border-[#f95c4b]/15 text-[11px] sm:text-xs font-semibold text-[#181619] dark:text-slate-200 shadow-2xs"
               >
-                {[0, 1].map((dupIdx) => (
-                  <div
-                    key={dupIdx}
-                    aria-hidden={dupIdx === 1}
-                    className="flex items-center gap-4 sm:gap-5 shrink-0"
-                  >
-                    {STUDENT_CAMPUS_ROW_1.map((item) => (
-                      <div
-                        key={`r1-${dupIdx}-${item.id}`}
-                        title={item.name}
-                        className="h-22 sm:h-25 w-[170px] sm:w-[198px] px-3.5 py-2.5 rounded-2xl bg-white border border-[#f95c4b]/15 shadow-xs hover:border-[#f95c4b]/45 hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center gap-1.5 shrink-0 text-center"
-                      >
-                        <img
-                          src={item.src}
-                          alt={dupIdx === 0 ? `${item.name} emblem` : ""}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-10 sm:h-12 w-auto max-w-[140px] object-contain shrink-0"
-                        />
-                        <span className="text-[10.5px] sm:text-[11px] font-bold text-[#181619] leading-tight line-clamp-1 w-full">
-                          {item.name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 2: Left-to-Right */}
-            <div className="college-marquee-container py-1">
-              <div
-                className="college-marquee-track-reverse items-center gap-4 sm:gap-5 px-3"
-                style={{ animationDuration: "62s" }}
-              >
-                {[0, 1].map((dupIdx) => (
-                  <div
-                    key={dupIdx}
-                    aria-hidden={dupIdx === 1}
-                    className="flex items-center gap-4 sm:gap-5 shrink-0"
-                  >
-                    {STUDENT_CAMPUS_ROW_2.map((item) => (
-                      <div
-                        key={`r2-${dupIdx}-${item.id}`}
-                        title={item.name}
-                        className="h-22 sm:h-25 w-[170px] sm:w-[198px] px-3.5 py-2.5 rounded-2xl bg-white border border-[#f95c4b]/15 shadow-xs hover:border-[#f95c4b]/45 hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center gap-1.5 shrink-0 text-center"
-                      >
-                        <img
-                          src={item.src}
-                          alt={dupIdx === 0 ? `${item.name} emblem` : ""}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-10 sm:h-12 w-auto max-w-[140px] object-contain shrink-0"
-                        />
-                        <span className="text-[10.5px] sm:text-[11px] font-bold text-[#181619] leading-tight line-clamp-1 w-full">
-                          {item.name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
+                {name}
+              </span>
+            ))}
           </div>
+        </div>
 
-          <div className="mx-auto max-w-4xl px-4 mt-6 text-center">
-            <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              *Logos shown above reflect colleges attended by enrolled learners and alumni on the platform. Skyrovix operates independently and does not claim official institutional partnership or endorsement.
-            </p>
-          </div>
-        </section>
-      )}
+        <div className="mx-auto max-w-4xl px-4 mt-6 text-center">
+          <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            Note: Institutions listed above reflect colleges attended by learners who independently enrolled on Skyrovix. Skyrovix is not affiliated with, endorsed by, or partnered with these institutions.
+          </p>
+        </div>
+      </section>
 
       {/* ─── COMPACT ABOUT ─── */}
       <section className="py-20 sm:py-24 overflow-hidden relative z-10">
@@ -1203,7 +1127,7 @@ function Landing() {
                 <div>
                   <p className="inline-flex items-center gap-1.5 rounded-full border border-[#f95c4b]/20 bg-[#f95c4b]/10 px-3.5 py-1 text-xs font-bold tracking-widest text-[#f95c4b] dark:text-[#ee9590] uppercase mb-5">About Skyrovix</p>
                   <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-800 dark:text-white">
-                    MSME-registered. <span className="bg-gradient-to-r from-[#f95c4b] to-[#ee9590] bg-clip-text text-transparent">Student-built.</span>
+                    Udyam registered. <span className="bg-gradient-to-r from-[#f95c4b] to-[#ee9590] bg-clip-text text-transparent">Student-built.</span>
                   </h2>
                   <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed font-medium">
                     Skyrovix runs a task-based virtual internship program across {stats?.internshipDomainsDisplay || "25+"} domains. Apply free, get
@@ -1484,12 +1408,12 @@ function Landing() {
                 cornerTint: "bg-emerald-50/90 dark:bg-emerald-500/10",
                 ctaText: "Verify Now",
                 ctaColor: "text-emerald-600 dark:text-emerald-400",
-                to: "/verify-certificate" as const,
+                to: "/verify" as const,
               },
               {
                 icon: ShieldCheck,
-                title: "MSME Registered",
-                desc: "Issued by a registered IT company. Adds real weight to your resume and LinkedIn.",
+                title: "Udyam Registered",
+                desc: "Udyam registered MSME: UDYAM-TN-17-0076606. Adds real weight to your resume and LinkedIn.",
                 iconBg: "from-[#f95c4b] to-orange-500 shadow-[#f95c4b]/25",
                 cornerTint: "bg-orange-50/90 dark:bg-orange-500/10",
                 ctaText: "About Skyrovix",
@@ -1741,7 +1665,8 @@ function Landing() {
       </section>
 
 
-      {/* ─── TESTIMONIALS ─── */}
+      {/* ─── TESTIMONIALS (DB-only; hidden if no approved reviews exist) ─── */}
+      {liveReviews.filter(isShowcaseQualityReview).length > 0 && (
       <section className="py-14 sm:py-24 overflow-hidden bg-background relative z-10">
         <div className="mx-auto max-w-7xl px-4">
           <Reveal>
@@ -1792,6 +1717,7 @@ function Landing() {
         </div>
         <ReviewsMarquee />
       </section>
+      )}
 
       {/* ─── FAQ ─── */}
       <section className="border-y border-[#e5e7eb] dark:border-white/10 bg-[#faf8f2] dark:bg-[#181619] py-20 sm:py-24">
@@ -2066,18 +1992,15 @@ function Landing() {
                                     </div>
                                   )}
                                   <p className="text-[4.2px] sm:text-[6.5px] font-bold tracking-wider text-slate-700 mt-0.5 truncate max-w-full">
-                                    Skill Development &amp; Future Tech Innovations • MSME Certified
+                                    Skill Development &amp; Future Tech Innovations
                                   </p>
                                   <p className="text-[3.8px] sm:text-[5.5px] text-[#f95c4b] font-semibold tracking-wide truncate max-w-full">
-                                    Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
+                                    Udyam registered MSME: UDYAM-TN-17-0076606
                                   </p>
                                 </div>
 
                                 <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                                   <img src={yrTechLogo} alt="YR Novatech" className="h-4.5 sm:h-7.5 w-auto object-contain" />
-                                  {EMAIL_ASSETS?.msmeLogo2 && (
-                                    <img src={EMAIL_ASSETS.msmeLogo2} alt="MSME India" className="h-3 sm:h-5.5 w-auto object-contain rounded-xs" />
-                                  )}
                                 </div>
                               </div>
 
@@ -2153,7 +2076,7 @@ function Landing() {
 
                                 <div className="text-center">
                                   <div className="p-0.5 inline-block rounded bg-white border border-slate-200">
-                                    <QRCodeSVG value={`https://skyrovix.in/verify-certificate?sample=${activeDomain.verifySlug}`} size={16} />
+                                    <QRCodeSVG value={`https://skyrovix.in/verify/${activeDomain.verifySlug}`} size={16} />
                                   </div>
                                   <p className="font-bold text-[4px] sm:text-[6.2px] text-slate-600 leading-tight truncate">Digitally Verified</p>
                                   <p className="text-[3.6px] sm:text-[5.2px] text-slate-500 font-mono leading-tight truncate">Scan QR</p>
@@ -2171,8 +2094,8 @@ function Landing() {
 
                               {/* Security Footer */}
                               <div className="flex items-center justify-between text-[3.8px] sm:text-[5.5px] text-slate-500 pt-0.5 sm:pt-1 border-t border-slate-200 mt-0.5 sm:mt-1 gap-1 sm:gap-2">
-                                <span className="truncate">Digitally verifiable credential issued by SKYROVIX (Ministry of MSME, Govt. of India).</span>
-                                <span className="shrink-0">Verify: <span className="text-[#f95c4b] font-bold">skyrovix.in/verify-certificate</span></span>
+                                <span className="truncate">Digitally verifiable credential issued by SKYROVIX (Udyam registered MSME: UDYAM-TN-17-0076606).</span>
+                                <span className="shrink-0">Verify: <span className="text-[#f95c4b] font-bold">skyrovix.in/verify</span></span>
                               </div>
                             </div>
                           </div>
@@ -2186,7 +2109,7 @@ function Landing() {
 
                           {/* Floating Bottom-Right Verified & Valid Pill positioned cleanly below the certificate */}
                           <Link
-                            to="/verify-certificate"
+                            to="/verify"
                             className="animate-float-badge-2 absolute -bottom-4 sm:-bottom-6 right-1.5 sm:right-3 bg-white text-[#181619] rounded-xl border border-[#f95c4b]/25 shadow-xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2 sm:gap-2.5 z-20 hover:border-[#f95c4b] hover:shadow-2xl transition-all duration-200"
                           >
                             <div className="size-6 sm:size-7.5 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
@@ -2225,21 +2148,6 @@ function Landing() {
     </div>
   );
 }
-
-const STATIC_REVIEWS = [
-  { id: "s1", rating: 5, content: "The Skyrovix Virtual Internship gave me practical experience through real-world tasks. The structured learning path, quick support, and verified certificate made it an excellent learning experience.", name: "Vishal R", role: "Full Stack Development" },
-  { id: "s2", rating: 5, content: "I improved my AI and prompt engineering skills significantly during this internship. The tasks were well designed and the certificate verification made it more valuable.", name: "Gandhi Rajan", role: "Prompt Engineering" },
-  { id: "s3", rating: 5, content: "The internship provided hands-on assignments that helped me understand real cybersecurity concepts. I highly recommend Skyrovix to students looking for practical learning.", name: "Rohit", role: "Cyber Security" },
-  { id: "s4", rating: 5, content: "I enjoyed completing the project-based tasks. The dashboard, offer letter, and certificate verification system were smooth and professional.", name: "Sivaraman", role: "Python Development" },
-  { id: "s5", rating: 5, content: "The internship helped me strengthen both frontend and backend skills. The learning was organized and the admin verification process ensured quality throughout.", name: "Manikandan", role: "Full Stack Development" },
-  { id: "s6", rating: 5, content: "Skyrovix provides an excellent platform for students to gain industry-oriented experience. The practical projects and mentor feedback were extremely helpful.", name: "Sharik", role: "AI & Machine Learning" },
-  { id: "s7", rating: 5, content: "Completed the UI/UX track in just 3 weeks. The design tasks were real-world and challenging. My portfolio looks 10x better now thanks to Skyrovix!", name: "Priya N", role: "UI/UX Design" },
-  { id: "s8", rating: 5, content: "Got my certificate the same day I finished. The QR verification impressed my placement officer. Skyrovix is legit and highly recommended!", name: "Arjun M", role: "Data Science" },
-  { id: "s9", rating: 4, content: "Very well structured internship. The tasks pushed me to learn Docker, CI/CD and REST APIs. I came out a much better developer than I was before.", name: "Karan P", role: "Backend Development" },
-  { id: "s10", rating: 5, content: "The cloud computing track was fantastic. AWS basics to advanced — all covered. Perfect for anyone wanting a cloud career.", name: "Divya K", role: "Cloud Computing" },
-  { id: "s11", rating: 5, content: "Self-paced format was a lifesaver during my semester exams. Completed it on weekends and still got a great certificate. 10/10!", name: "Sneha R", role: "Python Development" },
-  { id: "s12", rating: 5, content: "The Java internship tasks were industry-relevant. Got hands-on with Spring Boot and REST APIs. Best investment I've spent for my career.", name: "Aditya S", role: "Java Development" },
-];
 
 type MarqueeItem = { id: string; rating: number; content: string; name: string; role: string };
 
@@ -2364,11 +2272,9 @@ function ReviewsMarquee() {
       role: r.target_type === "internship" ? "Internship Track" : "Course Track",
     }));
 
-  const seenContent = new Set(curatedLive.map((c) => c.content.toLowerCase()));
-  const allItems: MarqueeItem[] = [
-    ...curatedLive,
-    ...STATIC_REVIEWS.filter((s) => !seenContent.has(s.content.toLowerCase())),
-  ];
+  const allItems: MarqueeItem[] = curatedLive;
+
+  if (allItems.length === 0) return null;
 
   const mid = Math.ceil(allItems.length / 2);
   const firstHalf = allItems.slice(0, mid);

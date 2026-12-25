@@ -130,7 +130,7 @@ export function OrganizationJsonLd() {
         },
         image: `${SITE_URL}/og-default.png`,
         description:
-          "Skyrovix (skyrovix.in) is an MSME-registered (UDYAM-TN-17-0076606) virtual internship and practical skill development platform in India offering task-based remote internships in Full Stack Development, AI/ML, Data Science, Python, Java, Cloud Computing, Cyber Security, UI/UX, and 25+ streams with instant offer letters, digital ID cards, and QR-verified certificates.",
+          "Skyrovix (skyrovix.in) is an Udyam registered MSME (UDYAM-TN-17-0076606) virtual internship and practical skill development platform in India offering task-based remote internships in Full Stack Development, AI/ML, Data Science, Python, Java, Cloud Computing, Cyber Security, UI/UX, and 25+ streams with instant offer letters, digital ID cards, and QR-verified certificates.",
         slogan: "Learn. Build. Experience. Grow.",
         taxID: "UDYAM-TN-17-0076606",
         email: `mailto:${COMPANY.email}`,
@@ -370,7 +370,7 @@ export function LocalBusinessJsonLd() {
         logo: LOGO_URL,
         image: `${SITE_URL}/og-default.png`,
         description:
-          "MSME-registered virtual internship and training platform for students across India.",
+          "Udyam registered MSME (UDYAM-TN-17-0076606) virtual internship and training platform for students across India.",
         email: COMPANY.email,
         address: {
           "@type": "PostalAddress",

@@ -33,13 +33,13 @@ export function FounderProfileView() {
 
   const stats = [
     { icon: Target, value: "24", label: "Learning Domains", color: "text-emerald-500 bg-emerald-500/10" },
-    { icon: ShieldCheck, value: "UDYAM", label: "MSME Registered", color: "text-blue-500 bg-blue-500/10" },
+    { icon: ShieldCheck, value: "UDYAM", label: "Udyam Registered", color: "text-blue-500 bg-blue-500/10" },
     { icon: Award, value: "QR-Code", label: "Verified Certificates", color: "text-amber-500 bg-amber-500/10" },
   ];
 
   const milestones = [
     { year: "2024", title: "Founding Vision", desc: "Started Skyrovix with the mission to solve the student employability gap through practical, task-based learning." },
-    { year: "2025", title: "Udyam Registration", desc: "Registered as an Udyam MSME (UDYAM-TN-17-0076606), launching structured project tracks across core technologies." },
+    { year: "2025", title: "Udyam Registration", desc: "Udyam registered MSME: UDYAM-TN-17-0076606, launching structured project tracks across core technologies." },
     { year: "2026", title: "Scale & Impact", desc: "Serving engineering and degree students across India with automated code submission workflows and verifiable credentials." }
   ];
 
@@ -335,7 +335,7 @@ export function FounderProfileView() {
       {/* Footer */}
       <footer className="py-8 text-center text-xs text-slate-600 border-t border-slate-900/80 bg-slate-950">
         <p>&copy; {new Date().getFullYear()} Skyrovix IT Solutions. All rights reserved.</p>
-        <p className="mt-1 text-[10px] text-slate-700">MSME Udyam Registration: UDYAM-TN-17-0076606 · Official Platform: skyrovix.in</p>
+        <p className="mt-1 text-[10px] text-slate-700">Udyam registered MSME: UDYAM-TN-17-0076606 · Official Platform: skyrovix.in</p>
       </footer>
 
     </div>

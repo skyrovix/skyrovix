@@ -48,7 +48,7 @@ export function Footer() {
                 <span>Start Internship</span>
               </Link>
               <Link 
-                to="/verify-certificate"
+                to="/verify"
                 className="flex items-center justify-center gap-2 w-full h-10 rounded-lg bg-white dark:bg-[#201d22] border border-[#e5e7eb] dark:border-white/10 text-[#181619] dark:text-[#f2f0e9] text-[13px] font-semibold shadow-sm hover:bg-[#f2f0e9] dark:hover:bg-white/5 hover:border-[#ee9590] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
               >
                 <ShieldCheck className="size-3.5 text-slate-600" />
@@ -167,7 +167,7 @@ export function Footer() {
             <div className="pt-3">
               <ul className="space-y-2.5">
                 {[
-                  { to: "/verify-certificate", label: "Verify Certificate", icon: Award },
+                  { to: "/verify", label: "Verify Certificate", icon: Award },
                   { to: "/dashboard", label: "Student Dashboard", icon: LayoutDashboard },
                   { to: "/privacy", label: "Privacy Policy", icon: Lock },
                   { to: "/terms", label: "Terms & Conditions", icon: FileSignature },
@@ -221,10 +221,9 @@ export function Footer() {
                 </li>
               </ul>
               <div className="flex flex-col gap-2">
-                {/* MSME Registered */}
+                {/* Udyam Registered MSME */}
                 <div className="flex items-center gap-2">
-                  <img src={msme} alt="MSME" width={96} height={96} className="size-24 object-contain" />
-                  <span className="text-[12px] font-semibold text-slate-800 dark:text-slate-200">MSME Registered</span>
+                  <span className="text-[12px] font-semibold text-slate-800 dark:text-slate-200">Udyam registered MSME: UDYAM-TN-17-0076606</span>
                 </div>
               </div>
             </div>

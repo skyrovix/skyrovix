@@ -233,7 +233,7 @@ export function MyDocumentsSection({
               My Advanced Documents
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl leading-relaxed">
-              Official, digitally verifiable academic and professional credentials issued by Skyrovix IT Solutions (MSME Certified). Each document includes a unique document ID, anti-tamper hash, and QR code verification.
+              Official, digitally verifiable academic and professional credentials issued by Skyrovix IT Solutions (Udyam registered MSME: UDYAM-TN-17-0076606). Each document includes a unique document ID, anti-tamper hash, and QR code verification.
             </p>
           </div>
 
@@ -494,7 +494,7 @@ export function MyDocumentsSection({
           </span>
         </div>
         <span className="text-[11px] font-semibold text-slate-600 shrink-0">
-          MSME UDYAM-TN-17-0076606
+          Udyam registered MSME: UDYAM-TN-17-0076606
         </span>
       </div>
 

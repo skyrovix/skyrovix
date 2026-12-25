@@ -88,10 +88,10 @@ export function CompletionCertificateSheet({
               </h1>
             )}
             <p className="text-[7.5px] sm:text-[8.5px] font-bold tracking-wider text-slate-700 mt-0.5">
-              Skill Development & Future Tech Innovations • MSME Certified
+              Skill Development & Future Tech Innovations
             </p>
             <p className="text-[6.5px] sm:text-[7px] text-[#f95c4b] font-semibold tracking-wide mt-0.5">
-              Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
+              Udyam registered MSME: UDYAM-TN-17-0076606
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -173,8 +173,8 @@ export function CompletionCertificateSheet({
 
         {/* Security Footer */}
         <div className="flex items-center justify-between text-[6px] sm:text-[7px] text-slate-500 pt-1.5 border-t border-slate-200 mt-1">
-          <span>A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam Registered – Ministry of MSME, Govt. of India).</span>
-          <span>Official verification portal: <span className="text-[#f95c4b] font-bold">https://skyrovix.in/verify-certificate</span></span>
+          <span>A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam registered MSME: UDYAM-TN-17-0076606).</span>
+          <span>Official verification portal: <span className="text-[#f95c4b] font-bold">https://skyrovix.in/verify</span></span>
         </div>
       </div>
     </div>
@@ -344,7 +344,7 @@ export function OfferLetterSheet({
                   src={msmeImg}
                   alt="MSME Logo"
                   className="h-9 sm:h-11 w-auto object-contain"
-                  title="MSME Registered: UDYAM-TN-17-0076606"
+                  title="Udyam registered MSME: UDYAM-TN-17-0076606"
                 />
               )}
               {vinixImg && <img src={vinixImg} alt="Vinix" className="h-8 sm:h-9 w-auto object-contain" />}
@@ -364,9 +364,9 @@ export function OfferLetterSheet({
               {msmeLogo2Img && (
                 <img
                   src={msmeLogo2Img}
-                  alt="Ministry of MSME, Govt. of India"
+                  alt="Udyam registered MSME: UDYAM-TN-17-0076606"
                   className="h-10 sm:h-12 w-auto object-contain"
-                  title="Ministry of MSME, Govt. of India"
+                  title="Udyam registered MSME: UDYAM-TN-17-0076606"
                 />
               )}
             </div>
@@ -457,7 +457,7 @@ export function LorSheet({
               <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-[#181619]">
                 SKYROVIX
               </div>
-              <div className="text-[11px] text-slate-600 font-medium mt-0.5">Govt. of India Recognized MSME Entity</div>
+              <div className="text-[11px] text-slate-600 font-medium mt-0.5">Udyam registered MSME: UDYAM-TN-17-0076606</div>
               <div className="text-[11px] text-[#f95c4b] font-semibold mt-0.5">UDYAM Reg: UDYAM-TN-17-0076606</div>
             </div>
           </div>
@@ -546,7 +546,7 @@ export function LorSheet({
                   src={msmeImg}
                   alt="MSME Logo"
                   className="h-9 sm:h-11 w-auto object-contain"
-                  title="MSME Registered: UDYAM-TN-17-0076606"
+                  title="Udyam registered MSME: UDYAM-TN-17-0076606"
                 />
               )}
               {vinixImg && <img src={vinixImg} alt="Vinix" className="h-8 sm:h-9 w-auto object-contain" />}
@@ -564,9 +564,9 @@ export function LorSheet({
               {msmeLogo2Img && (
                 <img
                   src={msmeLogo2Img}
-                  alt="Ministry of MSME, Govt. of India"
+                  alt="Udyam registered MSME: UDYAM-TN-17-0076606"
                   className="h-10 sm:h-12 w-auto object-contain"
-                  title="Ministry of MSME, Govt. of India"
+                  title="Udyam registered MSME: UDYAM-TN-17-0076606"
                 />
               )}
             </div>
@@ -746,7 +746,7 @@ export function ExperienceLetterSheet({
 
             <div className="flex items-center gap-3.5 shrink-0">
               {yrTechImg && <img src={yrTechImg} alt="YR Nova Tech" className="h-8 sm:h-9 w-auto object-contain" />}
-              {msmeLogo2Img && <img src={msmeLogo2Img} alt="Ministry of MSME, Govt. of India" className="h-10 sm:h-12 w-auto object-contain" />}
+              {msmeLogo2Img && <img src={msmeLogo2Img} alt="Udyam registered MSME: UDYAM-TN-17-0076606" className="h-10 sm:h-12 w-auto object-contain" />}
             </div>
           </div>
         </div>
@@ -816,10 +816,10 @@ export function ProjectCertificateSheet({
               </h1>
             )}
             <p className="text-[7.5px] sm:text-[8.5px] font-bold tracking-wider text-slate-700 mt-0.5">
-              Skill Development & Future Tech Innovations • MSME Certified
+              Skill Development & Future Tech Innovations
             </p>
             <p className="text-[6.5px] sm:text-[7px] text-[#f95c4b] font-semibold tracking-wide mt-0.5">
-              UDYAM-TN-17-0076606 • Ministry of MSME, Govt. of India
+              Udyam registered MSME: UDYAM-TN-17-0076606
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -1133,7 +1133,7 @@ export function PerformanceReportSheet({
 
             <div className="flex items-center gap-2 shrink-0">
               {yrTechImg && <img src={yrTechImg} alt="YR Nova Tech" className="h-5 sm:h-6 w-auto object-contain" />}
-              {msmeLogo2Img && <img src={msmeLogo2Img} alt="Ministry of MSME, Govt. of India" className="h-7 sm:h-8 w-auto object-contain" />}
+              {msmeLogo2Img && <img src={msmeLogo2Img} alt="Udyam registered MSME: UDYAM-TN-17-0076606" className="h-7 sm:h-8 w-auto object-contain" />}
             </div>
           </div>
         </div>
@@ -1203,10 +1203,10 @@ export function AppreciationCertificateSheet({
               </h1>
             )}
             <p className="text-[7.5px] sm:text-[8.5px] font-bold tracking-wider text-slate-700 mt-0.5">
-              Skill Development & Future Tech Innovations • MSME Certified
+              Skill Development & Future Tech Innovations
             </p>
             <p className="text-[6.5px] sm:text-[7px] text-[#f95c4b] font-semibold tracking-wide mt-0.5">
-              Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
+              Udyam registered MSME: UDYAM-TN-17-0076606
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -1354,10 +1354,10 @@ export function SkillCertificateSheet({
               </h1>
             )}
             <p className="text-[7.5px] sm:text-[8.5px] font-bold tracking-wider text-slate-700 mt-0.5">
-              Skill Development & Future Tech Innovations • MSME Certified
+              Skill Development & Future Tech Innovations
             </p>
             <p className="text-[6.5px] sm:text-[7px] text-[#f95c4b] font-semibold tracking-wide mt-0.5">
-              UDYAM-TN-17-0076606 • Ministry of MSME, Govt. of India
+              Udyam registered MSME: UDYAM-TN-17-0076606
             </p>
           </div>
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">

@@ -247,10 +247,10 @@ export function CertificatePreviewDialog({ data, open, onOpenChange }: Props) {
                     </h1>
                   )}
                   <p className="text-[8px] sm:text-[9.5px] font-bold tracking-wider text-slate-700 mt-0.5">
-                    Skill Development & Future Tech Innovations • MSME Certified
+                    Skill Development & Future Tech Innovations
                   </p>
                   <p className="text-[7px] sm:text-[8px] text-[#f95c4b] font-semibold tracking-wide mt-0.5">
-                    Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
+                    Udyam registered MSME: UDYAM-TN-17-0076606
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -354,12 +354,12 @@ export function CertificatePreviewDialog({ data, open, onOpenChange }: Props) {
               {/* Bottom Security Footer */}
               <div className="flex items-center justify-between text-[7px] sm:text-[8px] text-slate-500 pt-2 border-t border-slate-200 mt-2">
                 <span>
-                  A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam Registered – Ministry of MSME, Government of India).
+                  A digitally verifiable credential issued by SKYROVIX IT Solutions (Udyam registered MSME: UDYAM-TN-17-0076606).
                 </span>
                 <span>
                   Official verification portal:{" "}
-                  <a href="https://skyrovix.in/verify-certificate" target="_blank" rel="noreferrer" className="text-[#f95c4b] font-bold underline">
-                    https://skyrovix.in/verify-certificate
+                  <a href="https://skyrovix.in/verify" target="_blank" rel="noreferrer" className="text-[#f95c4b] font-bold underline">
+                    https://skyrovix.in/verify
                   </a>
                 </span>
               </div>

@@ -1097,7 +1097,7 @@ export async function submitCertificateLinkedInPostAndClaimLorServer(input: {
         studentId: app.intern_id,
         documentType: "letter_of_recommendation",
         subject: `Skyrovix Letter of Recommendation (LOR) - ${app.full_name} (${app.intern_id})`,
-        body: `Dear ${app.full_name},\n\nCongratulations on completing your internship and sharing your verified certificate on LinkedIn!\n\nAs promised, attached is your official Letter of Recommendation (LOR) signed by Skyrovix IT Solutions leadership (Govt MSME Registered).\n\nYou can also verify and download this credential at any time using your public verification link:\n${verifyUrl}\n\nWe wish you great success in your career!\n\nWarm regards,\nSkyrovix IT Solutions Team`,
+        body: `Dear ${app.full_name},\n\nCongratulations on completing your internship and sharing your verified certificate on LinkedIn!\n\nAs promised, attached is your official Letter of Recommendation (LOR) signed by Skyrovix IT Solutions leadership (Udyam registered MSME: UDYAM-TN-17-0076606).\n\nYou can also verify and download this credential at any time using your public verification link:\n${verifyUrl}\n\nWe wish you great success in your career!\n\nWarm regards,\nSkyrovix IT Solutions Team`,
         referenceId: docId,
         advancedDocData: lorPayload,
       });

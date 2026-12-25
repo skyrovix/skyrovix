@@ -18,11 +18,11 @@ export const Route = createFileRoute("/_navbar-layout/about")({
       { title: "About Skyrovix | Transforming Students Through Real-World Learning & Internships" },
       { 
         name: "description", 
-        content: "Learn about Skyrovix (skyrovix.in) — an MSME-registered virtual internship platform founded by Hariharan S and co-founded by Maheshwaran S, helping students develop practical skills, build portfolios, and earn verified credentials." 
+        content: "Learn about Skyrovix (skyrovix.in) — Udyam registered MSME: UDYAM-TN-17-0076606, founded by Hariharan S and co-founded by Maheshwaran S, helping students develop practical skills, build portfolios, and earn verified credentials." 
       },
       { 
         name: "keywords", 
-        content: "about skyrovix, skyrovix.in, Hariharan S, Maheshwaran S, Skyrovix Founder, Skyrovix Co-Founder, skyrovix virtual internship, student training platform, practical learning, project based learning, technical skills, career readiness, MSME registered training, UDYAM-TN-17-0076606, virtual internship India" 
+        content: "about skyrovix, skyrovix.in, Hariharan S, Maheshwaran S, Skyrovix Founder, Skyrovix Co-Founder, skyrovix virtual internship, student training platform, practical learning, project based learning, technical skills, career readiness, UDYAM-TN-17-0076606, virtual internship India" 
       },
       { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1" },
       { property: "og:type", content: "website" },
@@ -115,7 +115,7 @@ function AboutPage() {
           <div className="size-6 rounded-full bg-[#f95c4b]/10 flex items-center justify-center text-[#f95c4b]">
             <ShieldCheck className="size-3.5" />
           </div>
-          <span>MSME Registered Entity</span>
+          <span>Udyam registered MSME: UDYAM-TN-17-0076606</span>
         </div>
 
         <div className="hidden md:flex animate-float-badge-2 absolute top-24 right-[5%] xl:right-[8%] items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/85 dark:bg-[#201d22]/85 border border-[#e5e7eb] dark:border-white/10 shadow-lg backdrop-blur-md text-xs font-bold text-slate-800 dark:text-slate-200 z-10 cursor-default hover:scale-105 transition-transform">
@@ -183,7 +183,7 @@ function AboutPage() {
                 { title: "Practical Skills", desc: "Hands-on projects with modern tech stacks", icon: Code, color: "text-[#f95c4b]", bg: "bg-[#f95c4b]/10" },
                 { title: "Mentor Reviews", desc: "Constructive feedback on every milestone", icon: UserCheck, color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
                 { title: "Portfolio Ready", desc: "Production code shipped to your GitHub", icon: Briefcase, color: "text-purple-600 dark:text-purple-400", bg: "bg-purple-500/10" },
-                { title: "MSME Certified", desc: "Tamper-proof verifiable QR credentials", icon: ShieldCheck, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500/10" },
+                { title: "QR Verified", desc: "Tamper-proof verifiable QR credentials", icon: ShieldCheck, color: "text-blue-600 dark:text-blue-400", bg: "bg-blue-500/10" },
               ].map((p, i) => (
                 <div
                   key={i}
@@ -301,7 +301,7 @@ function AboutPage() {
                 <div className="rounded-2xl sm:rounded-3xl border border-[#f95c4b]/20 bg-gradient-to-br from-orange-50/70 via-rose-50/40 to-amber-50/70 dark:from-[#26171b] dark:via-[#1e1722] dark:to-[#17141b] p-6 text-center shadow-xs">
                   <img src={msme} alt="MSME Registered Enterprise" className="h-12 w-auto mx-auto object-contain mb-3" />
                   <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    Govt. MSME Certified
+                    Udyam Registered MSME
                   </p>
                   <p className="text-[11px] font-mono text-muted-foreground mt-1">
                     UDYAM-TN-17-0076606

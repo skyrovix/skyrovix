@@ -221,7 +221,7 @@ function AuthPage() {
           <div className="relative z-10 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md border border-white/10">
               <Sparkles className="size-3.5 text-amber-300 animate-pulse" />
-              <span>MSME Registered Internship Platform</span>
+              <span>Udyam registered MSME: UDYAM-TN-17-0076606</span>
             </div>
             
             <h2 className="font-display text-3xl font-extrabold leading-[1.2] tracking-tight">

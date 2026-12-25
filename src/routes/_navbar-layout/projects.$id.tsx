@@ -143,7 +143,7 @@ function ProjectDetailPage() {
   };
 
   const renderCompletionDoc = (cert: ProjectCertificateItem) => {
-    const verifyUrl = `${getPublicSiteUrl()}/verify-certificate?cert=${cert.cert_id}`;
+    const verifyUrl = `${getPublicSiteUrl()}/verify/${cert.cert_id}`;
     return (
       <ProjectCompletionCert
         participantName={cert.participant_name}
@@ -161,7 +161,7 @@ function ProjectDetailPage() {
   };
 
   const renderSkillDoc = (cert: ProjectCertificateItem) => {
-    const verifyUrl = `${getPublicSiteUrl()}/verify-certificate?cert=${cert.cert_id}`;
+    const verifyUrl = `${getPublicSiteUrl()}/verify/${cert.cert_id}`;
     return (
       <ProjectSkillAchievementCert
         participantName={cert.participant_name}

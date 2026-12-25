@@ -677,7 +677,7 @@ function DomainsPage() {
             <FadeUp y={20} duration={0.7} delay={0.05}>
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#f95c4b]/10 text-[#f95c4b] mb-5 border border-[#f95c4b]/20 shadow-sm backdrop-blur-md">
                 <ShieldCheck className="size-3.5" />
-                <span>MSME Registered • {DOMAINS.length} Virtual Internships</span>
+                <span>Udyam Registered MSME • {DOMAINS.length} Virtual Internships</span>
               </div>
             </FadeUp>
 

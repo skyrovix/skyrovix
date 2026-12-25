@@ -752,7 +752,7 @@ export function LorDoc(props: AdvancedDocData) {
           </View>
           <View style={lorStyles.headerRight}>
             <Text style={lorStyles.orgTitle}>SKYROVIX</Text>
-            <Text style={lorStyles.orgMeta}>Govt. of India Recognized MSME Entity</Text>
+            <Text style={lorStyles.orgMeta}>Udyam registered MSME: UDYAM-TN-17-0076606</Text>
             <Text style={lorStyles.orgMetaCoral}>UDYAM Reg: UDYAM-TN-17-0076606</Text>
           </View>
         </View>
@@ -1105,10 +1105,10 @@ export function ProjectCertificateDoc(props: AdvancedDocData) {
               <View style={{ flex: 1, alignItems: "center" }}>
                 <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
                 <Text style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold", color: "#334155", letterSpacing: 1.1, marginTop: 2 }}>
-                  Skill Development & Future Tech Innovations • MSME Certified
+                  Skill Development & Future Tech Innovations
                 </Text>
                 <Text style={{ fontSize: 6.8, fontFamily: "Helvetica-Bold", color: "#f95c4b", letterSpacing: 0.6, marginTop: 1 }}>
-                  UDYAM-TN-17-0076606 • Ministry of MSME, Govt. of India
+                  Udyam registered MSME: UDYAM-TN-17-0076606
                 </Text>
               </View>
               <View style={{ width: 155, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
@@ -1515,10 +1515,10 @@ export function AppreciationCertificateDoc(props: AdvancedDocData) {
               <View style={{ flex: 1, alignItems: "center" }}>
                 <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
                 <Text style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold", color: "#334155", letterSpacing: 1.1, marginTop: 2 }}>
-                  Skill Development & Future Tech Innovations • MSME Certified
+                  Skill Development & Future Tech Innovations
                 </Text>
                 <Text style={{ fontSize: 6.8, fontFamily: "Helvetica-Bold", color: "#f95c4b", letterSpacing: 0.6, marginTop: 1 }}>
-                  Registered under MSME, Ministry of MSME, Govt. of India (UDYAM-TN-17-0076606)
+                  Udyam registered MSME: UDYAM-TN-17-0076606
                 </Text>
               </View>
               <View style={{ width: 155, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
@@ -1688,10 +1688,10 @@ export function SkillCertificateDoc(props: AdvancedDocData) {
               <View style={{ flex: 1, alignItems: "center" }}>
                 <Image src={imageAssets?.skyrovixLogo ?? skyrovixLogoImg} style={{ height: 34, width: 116, objectFit: "contain" }} />
                 <Text style={{ fontSize: 7.2, fontFamily: "Helvetica-Bold", color: "#334155", letterSpacing: 1.1, marginTop: 2 }}>
-                  Skill Development & Future Tech Innovations • MSME Certified
+                  Skill Development & Future Tech Innovations
                 </Text>
                 <Text style={{ fontSize: 6.8, fontFamily: "Helvetica-Bold", color: "#f95c4b", letterSpacing: 0.6, marginTop: 1 }}>
-                  UDYAM-TN-17-0076606 • Ministry of MSME, Govt. of India
+                  Udyam registered MSME: UDYAM-TN-17-0076606
                 </Text>
               </View>
               <View style={{ width: 155, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
