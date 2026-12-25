@@ -141,12 +141,17 @@ export function getCoursePortalUrl(): string {
   return "https://skyrovix.online";
 }
 
+export function getCoursesListingUrl(): string {
+  return `${getCoursePortalUrl()}/courses`;
+}
+
 /**
  * Navigates from Skyrovix Internship to Skyrovix Course, handing off the active session via SSO if signed in.
  */
-export async function openCoursePortal(): Promise<void> {
+export async function openCoursePortal(path: string = "/courses"): Promise<void> {
   const targetOrigin = getCoursePortalUrl();
   if (typeof window === "undefined") return;
+  const cleanPath = path.startsWith("/") ? path : `/${path}`;
 
   const refQs = (() => {
     try {
@@ -180,7 +185,7 @@ export async function openCoursePortal(): Promise<void> {
         const data = await res.json();
         if (data?.ticket) {
           const suffix = refQs ? `&${refQs}` : "";
-          window.location.href = `${targetOrigin}/?sso_ticket=${encodeURIComponent(data.ticket)}${suffix}`;
+          window.location.href = `${targetOrigin}${cleanPath}?sso_ticket=${encodeURIComponent(data.ticket)}${suffix}`;
           return;
         }
       }
@@ -188,7 +193,7 @@ export async function openCoursePortal(): Promise<void> {
   } catch {
     // Fallback to direct navigation
   }
-  window.location.href = refQs ? `${targetOrigin}/?${refQs}` : targetOrigin;
+  window.location.href = refQs ? `${targetOrigin}${cleanPath}?${refQs}` : `${targetOrigin}${cleanPath}`;
 }
 
 export const PRICING = {

@@ -1,6 +1,7 @@
 import { Logo } from "./Logo";
 import msme from "@/assets/msme.webp";
 import { Link } from "@tanstack/react-router";
+import { getCoursesListingUrl, openCoursePortal } from "@/lib/constants";
 import { useQuery } from "@tanstack/react-query";
 import { getPublicPlatformStats, type PublicPlatformStats } from "@/lib/platform-stats";
 import { RunningNumber } from "@/components/motion";
@@ -151,6 +152,19 @@ export function Footer() {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <a
+                    href={getCoursesListingUrl()}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      void openCoursePortal("/courses");
+                    }}
+                    className="group flex items-center gap-2 text-[13px] text-[#403b42] dark:text-[#f2f0e9]/80 hover:text-[#f95c4b] dark:hover:text-[#ee9590] transition-colors duration-150"
+                  >
+                    <BookOpen className="size-3.5 text-[#403b42]/60 dark:text-[#f2f0e9]/50 shrink-0 group-hover:text-[#f95c4b] transition-colors" />
+                    <span>Courses</span>
+                  </a>
+                </li>
               </ul>
             </div>
           </details>

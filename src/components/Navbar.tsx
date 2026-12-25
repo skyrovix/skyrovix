@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { getCoursePortalUrl, getPublicSiteUrl, openCoursePortal } from "@/lib/constants";
+import { getCoursesListingUrl, getPublicSiteUrl, openCoursePortal } from "@/lib/constants";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { transitions, easings, durations } from "@/lib/symboolic.com-motion.framer";
 import { cn } from "@/lib/utils";
@@ -268,7 +268,7 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
   const goTo = (to: string, search?: Record<string, string>) => {
     if (to === "/courses") {
       setOpen(false);
-      void openCoursePortal();
+      void openCoursePortal("/courses");
       return;
     }
     navigate({ to, search });
@@ -385,10 +385,10 @@ export function Navbar({ variant }: { variant?: "public" | "auto" } = {}) {
                 >
                   {isExternalCourses ? (
                     <a
-                      href={getCoursePortalUrl()}
+                      href={getCoursesListingUrl()}
                       onClick={(e) => {
                         e.preventDefault();
-                        void openCoursePortal();
+                        void openCoursePortal("/courses");
                       }}
                       className={linkClass}
                     >
